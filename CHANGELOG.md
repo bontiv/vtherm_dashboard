@@ -8,7 +8,17 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.2.0]
+The first stable release, with the VTherm appearance.
+
+### Added
+- A VTherm palette of `--vtherm-*` custom properties, extracted from the HOLM Solar Optimizer card: a blue `#5f9df7`, a teal `#00b8a9` and an amber `#e0a63c` accent, mixed into `--card-background-color` so a light theme gets pale tints and a dark theme deep tints. It is the default appearance.
+- An appearance control in the top bar, beside the configuration entry: **VTherm** and **Home Assistant**. The choice is kept in the browser and applied to the whole panel.
+- A thermostat tile carries two facts on two visual channels: the background follows `hvac_action`, and the top border follows `hvac_mode` — orange heat, blue cool, green any other active mode, grey off. A thermostat set to heat that reached its setpoint keeps its orange border on a neutral card.
+- Every overview widget block gets a 3 px top border tinted from a rotation of five pastel colors (blue, teal, amber, violet, pink), assigned by a stable hash of the contribution identifier, so a block keeps its tint when the placements change.
+
 ### Changed
+- The VTherm appearance replaces the previous "theme-derived accents only" baseline of `minimum-ui-styling`, and the dashboard now inherits a recognizable color identity. The Home Assistant theme stays available and unchanged as a user choice.
 - The embedded description follows Versatile Thermostat `11.0.0` and its configuration `2.5`: a thermostat written by `11.x` is editable
   again, and one written by `10.x` is now read-only. The TPI tab keeps only the heating time (`heater_heating_time`) and the continuous
   Kext (`auto_tpi_continuous_kext`) as the settings of Auto TPI: the learning type, the aggressiveness, the cooling time, the heating
@@ -28,12 +38,19 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   another plugin can call the services of Home Assistant and draw commands, and a configuration tab of another plugin can write its own
   data (for example the entities of its plugin) without going through the draft. The native widgets and tabs are checked by a test
   (`frontend/test/plugin-write-access.test.ts`).
+- The requirement on `vtherm_api` is raised to `>=0.13.1`.
+
+### For contributors
+- `frontend/src/components/appearance.ts` is the only file of the frontend that may hold a color literal: every component reads a `--vtherm-*` property. The theme guard test enforces it.
+- The five tints of the widget blocks were measured: their `-ink` variant reaches 4.10:1 to 9.36:1 on a white card and on a dark card, clear of the 3:1 required of a graphic mark.
 
 ### For plugin authors
 - A widget (`global_widget`, `thermostat_widget`) can call `hass.callService` and draw commands, and a component of `general_config`
   or `thermostat_config` can write by itself, without the draft and without `save_config`. The dashboard does not stop them and does not
   count their writes in the draft: a tab that writes by itself shows its own state, its own error and its own undo. Nothing changes for
   a plugin that does not write.
+- A widget keeps its rendering contract with the palette: the dashboard adds a top border and a tint to the card that hosts it and
+  never depends on what the widget draws, so a widget that paints no color of its own reads correctly in both appearances.
 
 ## [0.1.0-beta4]
 The fourth beta.

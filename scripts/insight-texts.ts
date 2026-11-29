@@ -80,14 +80,14 @@ export const INSIGHT_TPI: Readonly<Record<string, Text>> = {
     de: "Die Pause wäre kürzer als die minimale Deaktivierungsverzögerung: Das Heizgerät bleibt den ganzen Zyklus an.",
   },
   "insight.tpi.note.threshold_stop": {
-    en: "The room is above the setpoint plus the high threshold while it warms up: the heating stops.",
-    fr: "La pièce dépasse la consigne plus le seuil haut alors qu'elle se réchauffe : le chauffage s'arrête.",
-    de: "Der Raum liegt über dem Sollwert plus der oberen Schwelle, während er sich erwärmt: Das Heizen stoppt.",
+    en: "The room went above the setpoint plus the high threshold: the heating stops until it falls back under the setpoint plus the low threshold.",
+    fr: "La pièce est montée au-dessus de la consigne plus le seuil haut : le chauffage s'arrête jusqu'à ce qu'elle redescende sous la consigne plus le seuil bas.",
+    de: "Der Raum ist über den Sollwert plus die obere Schwelle gestiegen: Das Heizen stoppt, bis er unter den Sollwert plus die untere Schwelle fällt.",
   },
   "insight.tpi.note.threshold_hold": {
     en: "The heating stays stopped until the room falls below the setpoint plus the low threshold.",
     fr: "Le chauffage reste arrêté jusqu'à ce que la pièce redescende sous la consigne plus le seuil bas.",
-    de: "Das Heizen bleibt aus, bis der Raum unter den Sollwert plus der unteren Schwelle fällt.",
+    de: "Das Heizen bleibt aus, bis der Raum unter den Sollwert plus die untere Schwelle fällt.",
   },
   "insight.tpi.note.no_outdoor": {
     en: "Without an outdoor sensor, only the room part counts.",

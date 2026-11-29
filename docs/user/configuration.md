@@ -107,7 +107,7 @@ applies to the thermostat. The sections of the general settings show no check ma
 | Main attributes | always | Name, temperature sensors, cycle, and whether the thermostat uses the central configuration. |
 | Underlyings | thermostat only | The devices that the thermostat controls. The form depends on the type. |
 | Presets | switch, climate and valve thermostats | The temperature of each preset, in a table. They are `number` entities, saved after the configuration. See [The presets table](#the-presets-table). |
-| TPI parameters | the proportional function is TPI, or a valve regulates | The TPI coefficients, and Auto TPI with its learning type. |
+| TPI parameters | the proportional function is TPI, or a valve regulates | The TPI coefficients, and Auto TPI with the heating time of the heater and the continuous outdoor coefficient (Kext). |
 | Valve regulation | a climate that regulates with a valve | The valves, their offsets and their opening. |
 | Safety and manual override | always | The safety mode, the manual override and the repair of an incorrect state. Versatile Thermostat calls this section "Advanced parameters". |
 

@@ -1,7 +1,7 @@
 import { selectorOf } from "@vtherm/dashboard-sdk";
 import { describe, expect, it } from "vitest";
 
-import { autoTpiDefaults, defaultOf, definitionOf, entityChoices, formatInput, missingRequired, parseInput, shownValue, valueForSelector, valueFromSelector } from "../src/native/fields.ts";
+import { defaultOf, definitionOf, entityChoices, formatInput, missingRequired, parseInput, shownValue, valueForSelector, valueFromSelector } from "../src/native/fields.ts";
 import type { FieldSpec } from "../src/native/schemas.ts";
 import { fieldsOf } from "../src/native/schemas.ts";
 
@@ -71,15 +71,12 @@ describe("required fields", () => {
 });
 
 describe("Auto TPI", () => {
-  it("gives the values of Versatile Thermostat for each type of learning", () => {
-    expect(autoTpiDefaults("discovery")).toEqual({ auto_tpi_calculation_method: "average", auto_tpi_avg_initial_weight: 1 });
-    expect(autoTpiDefaults("fine_tuning")).toEqual({ auto_tpi_calculation_method: "ema", auto_tpi_ema_alpha: 0.08, auto_tpi_ema_decay_rate: 0.12 });
-    expect(autoTpiDefaults("other")).toEqual({});
-  });
-
-  it("matches the defaults of the advanced EMA form of Versatile Thermostat", () => {
-    const ema = fieldsOf("STEP_AUTO_TPI_EMA_SETTINGS_SCHEMA");
-    expect(Object.fromEntries(ema.map((item) => [item.key, [item.default, item.min, item.max]]))).toMatchObject({ auto_tpi_continuous_kext_alpha: [0.04, 0.005, 0.2] });
+  it("describes the two fields that the form of Versatile Thermostat keeps", () => {
+    const form = fieldsOf("STEP_AUTO_TPI_CONFIGURATION_SCHEMA");
+    expect(form.map((item) => [item.key, item.default])).toEqual([
+      ["heater_heating_time", 5],
+      ["auto_tpi_continuous_kext", false],
+    ]);
   });
 });
 

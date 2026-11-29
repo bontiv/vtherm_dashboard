@@ -68,27 +68,36 @@ describe("tpiDecision", () => {
     expect(decision.notes).toContain("off_too_short");
   });
 
-  it("stops above the target plus the high threshold while the room warms (Seuil d'arrêt)", () => {
+  it("stops above the target plus the high threshold, whatever the slope (Seuil d'arrêt)", () => {
     const settings = { ...SETTINGS, thresholdLow: 0.2, thresholdHigh: 0.5 };
-    const decision = tpiDecision(settings, { room: 20.6, target: 20, outdoor: -20, slope: 0.3 });
+    // Versatile Thermostat 11 dropped the slope from the thresholds: the overshoot alone sets the cut.
+    const decision = tpiDecision(settings, { room: 20.6, target: 20, outdoor: -20 });
     expect(decision.raw).toBeGreaterThan(0);
     expect(decision.percent).toBe(0);
     expect(decision.onSec).toBe(0);
+    expect(decision.cut).toBe(true);
     expect(decision.notes).toContain("threshold_stop");
   });
 
-  it("stays stopped above the low threshold while the room cools, and heats again under it", () => {
+  it("stays stopped between the thresholds, and heats again under the low one", () => {
     const settings = { ...SETTINGS, thresholdLow: 0.2, thresholdHigh: 0.5 };
-    expect(tpiDecision(settings, { room: 20.3, target: 20, outdoor: 5, slope: -0.3 }).notes).toContain("threshold_hold");
-    const resumed = tpiDecision(settings, { room: 20.1, target: 20, outdoor: 5, slope: -0.3 });
+    const held = tpiDecision(settings, { room: 20.3, target: 20, outdoor: 5, cut: true });
+    expect(held.percent).toBe(0);
+    expect(held.cut).toBe(true);
+    expect(held.notes).toContain("threshold_hold");
+    const resumed = tpiDecision(settings, { room: 20.1, target: 20, outdoor: 5, cut: true });
     expect(resumed.percent).toBe(0.09);
+    expect(resumed.cut).toBe(false);
     expect(resumed.notes).toEqual([]);
   });
 
-  it("applies the thresholds only when both are set and the slope is known", () => {
-    const state = { room: 20.6, target: 20, outdoor: -20, slope: 0.3 };
+  it("applies the thresholds only when both are set", () => {
+    const state = { room: 20.6, target: 20, outdoor: -20 };
     expect(tpiDecision({ ...SETTINGS, thresholdLow: 0, thresholdHigh: 0.5 }, state).percent).toBe(0.04);
-    expect(tpiDecision({ ...SETTINGS, thresholdLow: 0.2, thresholdHigh: 0.5 }, { room: 20.6, target: 20, outdoor: -20 }).percent).toBe(0.04);
+    const off = tpiDecision({ ...SETTINGS, thresholdLow: 0, thresholdHigh: 0.5 }, state);
+    expect(off.cut).toBe(false);
+    // A cut that is kept from a previous calculation is released when the thresholds are off.
+    expect(tpiDecision({ ...SETTINGS, thresholdLow: 0, thresholdHigh: 0.5 }, { ...state, cut: true }).percent).toBe(0.04);
   });
 
   it("caps the share to 0..1 and to max_on_percent", () => {

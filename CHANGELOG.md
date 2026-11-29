@@ -9,6 +9,19 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 ## [Unreleased]
 
 ### Changed
+- The embedded description follows Versatile Thermostat `11.0.0` and its configuration `2.5`: a thermostat written by `11.x` is editable
+  again, and one written by `10.x` is now read-only. The TPI tab keeps only the heating time (`heater_heating_time`) and the continuous
+  Kext (`auto_tpi_continuous_kext`) as the settings of Auto TPI: the learning type, the aggressiveness, the cooling time, the heating
+  rate and the fine settings of the average (weight, alpha, decay, continuous Kext alpha) are gone with the forms that held them.
+- A configuration is editable when its configuration major version and the major version of the installed Versatile Thermostat package
+  (`11`) are the supported ones, whatever its minor version. An entry in `2.5` on Versatile Thermostat `11.x` is editable, and an entry
+  of `2.5` on `10.x` is read-only. A package version that is absent or unreadable, or another major version, leaves the configuration
+  read-only, with a message that says the installed version could not be verified. The reason `config_version_newer` is unchanged.
+- `ws_get_thermostats` adds `supported_vtherm_major`. `supported_config_version` is now `[2, 5]` and names the configuration version
+  that the embedded schema describes, which is not the editing rule.
+- The setting insight of TPI follows the thresholds of Versatile Thermostat 11: they no longer read the slope of the room, and keep the
+  heating stopped from the high threshold down to the low one (a hysteresis), so the replay of "What VT would do" can now stay off
+  where it used to heat.
 - The documentation separates three terms: a UI plugin (the unit registered with `register_ui_plugin` and loaded by the dashboard), a plugin
   package (the integration and project that ships it) and a VTherm add-on. See the terminology in the guide to developing a UI plugin.
 - Only the widgets and the configuration tabs of the native plugins are limited to what the dashboard saves or shows. A widget of

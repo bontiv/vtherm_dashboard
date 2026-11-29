@@ -498,30 +498,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       de: "Auto TPI beobachtet, wie der Raum auf das Heizen reagiert, und berechnet die beiden Koeffizienten für Sie. Das Lernen startet nicht von selbst: Starten Sie eine Sitzung mit der Auto-TPI-Lernkarte oder mit der Aktion set_auto_tpi_mode, nachdem Sie die Dokumentation gelesen haben.",
     },
   },
-  auto_tpi_learning_type: {
-    hint: {
-      en: "Discovery for a first learning, Fine tuning to adjust coefficients that already work.",
-      fr: "Découverte pour un premier apprentissage, Réglage fin pour ajuster des coefficients qui fonctionnent déjà.",
-      de: "Entdeckung für ein erstes Lernen, Feinabstimmung für Koeffizienten, die schon funktionieren.",
-    },
-    info: {
-      en: "Discovery quickly finds coefficients for a new installation, from a weighted average of the cycles. Fine tuning refines coefficients that already work, with a smoothed average that changes them slowly. If the coefficients drift or the comfort gets worse, start a new session in Discovery.",
-      fr: "Découverte trouve vite des coefficients pour une nouvelle installation, par une moyenne pondérée des cycles. Réglage fin affine des coefficients qui fonctionnent déjà, par une moyenne lissée qui les change lentement. Si les coefficients dérivent ou si le confort se dégrade, relancez une session en Découverte.",
-      de: "Entdeckung findet schnell Koeffizienten für eine neue Anlage, aus einem gewichteten Mittel der Zyklen. Feinabstimmung verfeinert Koeffizienten, die schon funktionieren, mit einem geglätteten Mittel, das sie langsam ändert. Driften die Koeffizienten oder sinkt der Komfort, starten Sie eine neue Sitzung im Modus Entdeckung.",
-    },
-  },
-  auto_tpi_aggressiveness: {
-    hint: {
-      en: "Reduces the coefficients found, from 0.5 to 1, to limit overshooting the target.",
-      fr: "Réduit les coefficients trouvés, de 0,5 à 1, pour limiter les dépassements de consigne.",
-      de: "Verringert die gefundenen Koeffizienten, von 0,5 bis 1, um Überschwingen zu begrenzen.",
-    },
-    info: {
-      en: "The coefficients learned are multiplied by this value: 1 keeps them as found, 0.8 keeps 80 % of them. Lower it, for example to 0.8, if the room often goes above its target after the learning.",
-      fr: "Les coefficients appris sont multipliés par cette valeur : 1 les garde tels quels, 0,8 en garde 80 %. Baissez-la, par exemple à 0,8, si la pièce dépasse souvent sa consigne après l'apprentissage.",
-      de: "Die gelernten Koeffizienten werden mit diesem Wert multipliziert: 1 behält sie unverändert, 0,8 behält 80 % davon. Senken Sie ihn, z. B. auf 0,8, wenn der Raum nach dem Lernen oft über den Sollwert steigt.",
-    },
-  },
   heater_heating_time: {
     hint: {
       en: "Time that the heater needs to reach its full power, in minutes.",
@@ -534,30 +510,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       de: "Auto TPI unterscheidet damit die Wirkung des Heizens von seiner Verzögerung. Übliche Werte: 5 Minuten für einen Elektroheizkörper, 15 für einen Wasserheizkörper, 30 für eine Fußbodenheizung.",
     },
   },
-  heater_cooling_time: {
-    hint: {
-      en: "Time that the heater needs to cool down after it stops, in minutes.",
-      fr: "Temps dont le radiateur a besoin pour refroidir après son arrêt, en minutes.",
-      de: "Zeit, die das Heizgerät nach dem Abschalten zum Abkühlen braucht, in Minuten.",
-    },
-    info: {
-      en: "Auto TPI uses it to know how long the heater keeps warming the room after it stops. Typical values: 7 minutes for an electric radiator, 20 for a water radiator, 45 for underfloor heating.",
-      fr: "Auto TPI s'en sert pour savoir combien de temps le radiateur chauffe encore la pièce après son arrêt. Valeurs courantes : 7 minutes pour un radiateur électrique, 20 pour un radiateur à eau, 45 pour un plancher chauffant.",
-      de: "Auto TPI weiß damit, wie lange das Heizgerät den Raum nach dem Abschalten noch wärmt. Übliche Werte: 7 Minuten für einen Elektroheizkörper, 20 für einen Wasserheizkörper, 45 für eine Fußbodenheizung.",
-    },
-  },
-  auto_tpi_heating_rate: {
-    hint: {
-      en: "How fast the heater warms the room, per hour; 0 lets the thermostat learn it.",
-      fr: "Vitesse à laquelle le radiateur réchauffe la pièce, par heure ; 0 laisse le thermostat l'apprendre.",
-      de: "Wie schnell das Heizgerät den Raum erwärmt, pro Stunde; 0 lässt das Thermostat es lernen.",
-    },
-    info: {
-      en: "It is the rise of the room temperature per hour when the heater runs at full power. Leave 0: the thermostat then measures it from the history, or with a few heating cycles at full power at the start of the learning. Set it only if you know it.",
-      fr: "C'est la montée de la température de la pièce par heure quand le radiateur chauffe à pleine puissance. Laissez 0 : le thermostat la mesure alors d'après l'historique, ou par quelques cycles à pleine puissance au début de l'apprentissage. Ne la réglez que si vous la connaissez.",
-      de: "Das ist der Anstieg der Raumtemperatur pro Stunde, wenn das Heizgerät mit voller Leistung läuft. Lassen Sie 0: Das Thermostat misst ihn dann aus dem Verlauf oder mit einigen Zyklen bei voller Leistung zu Beginn des Lernens. Setzen Sie ihn nur, wenn Sie ihn kennen.",
-    },
-  },
   auto_tpi_continuous_kext: {
     hint: {
       en: "Keeps adjusting the outdoor coefficient between the learning sessions.",
@@ -565,59 +517,9 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       de: "Passt den Außenkoeffizienten auch zwischen den Lernsitzungen weiter an.",
     },
     info: {
-      en: "Once a learning session has measured the effect of the outdoor temperature, this option keeps correcting the outdoor coefficient little by little in normal use. It follows the seasons and the changes of the insulation without a new session. Its speed is set by the continuous Kext alpha.",
-      fr: "Une fois qu'une session d'apprentissage a mesuré l'effet de la température extérieure, cette option continue de corriger peu à peu le coefficient extérieur en usage normal. Elle suit les saisons et les changements de l'isolation sans nouvelle session. Sa vitesse se règle avec l'alpha du Kext continu.",
-      de: "Hat eine Lernsitzung die Wirkung der Außentemperatur gemessen, korrigiert diese Option den Außenkoeffizienten im normalen Betrieb nach und nach weiter. Sie folgt den Jahreszeiten und Änderungen der Dämmung ohne neue Sitzung. Ihre Geschwindigkeit wird mit dem Alpha des kontinuierlichen Kext eingestellt.",
-    },
-  },
-  auto_tpi_enable_advanced_settings: {
-    hint: {
-      en: "Shows the fine settings of the learning: weight, alpha and decay.",
-      fr: "Affiche les réglages fins de l'apprentissage : poids, alpha et décroissance.",
-      de: "Zeigt die Feineinstellungen des Lernens: Gewicht, Alpha und Abnahme.",
-    },
-  },
-  auto_tpi_avg_initial_weight: {
-    hint: {
-      en: "Weight of the current coefficients against the new ones, in Discovery.",
-      fr: "Poids des coefficients actuels face aux nouveaux, en Découverte.",
-      de: "Gewicht der aktuellen Koeffizienten gegenüber den neuen, im Modus Entdeckung.",
-    },
-    info: {
-      en: "At 1, the coefficients found replace the current ones almost entirely: the learning is fast but sensitive to disturbances. At 50, the current coefficients weigh much more: the learning is very slow but stable. Keep 1 for a first learning; use about 25 to resume an interrupted learning without losing its progress.",
-      fr: "À 1, les coefficients trouvés remplacent presque entièrement les actuels : l'apprentissage est rapide mais sensible aux perturbations. À 50, les coefficients actuels pèsent bien plus : l'apprentissage est très lent mais stable. Gardez 1 pour un premier apprentissage ; utilisez environ 25 pour reprendre un apprentissage interrompu sans perdre ses progrès.",
-      de: "Bei 1 ersetzen die gefundenen Koeffizienten die aktuellen fast vollständig: Das Lernen ist schnell, aber störanfällig. Bei 50 wiegen die aktuellen Koeffizienten viel mehr: Das Lernen ist sehr langsam, aber stabil. Behalten Sie 1 für ein erstes Lernen; nehmen Sie etwa 25, um ein unterbrochenes Lernen fortzusetzen, ohne seinen Fortschritt zu verlieren.",
-    },
-  },
-  auto_tpi_ema_alpha: {
-    hint: {
-      en: "How much each new cycle changes the coefficients in Fine tuning, from 0 to 1.",
-      fr: "À quel point chaque nouveau cycle change les coefficients en Réglage fin, de 0 à 1.",
-      de: "Wie stark jeder neue Zyklus die Koeffizienten in der Feinabstimmung ändert, von 0 bis 1.",
-    },
-    info: {
-      en: "A higher value follows the recent changes faster, but reacts more to disturbances such as a sunny afternoon. 0.15, the default, is a good balance.",
-      fr: "Une valeur plus haute suit plus vite les changements récents, mais réagit davantage aux perturbations, comme un après-midi ensoleillé. 0,15, la valeur par défaut, est un bon compromis.",
-      de: "Ein höherer Wert folgt den jüngsten Änderungen schneller, reagiert aber stärker auf Störungen wie einen sonnigen Nachmittag. 0,15, der Standardwert, ist ein guter Kompromiss.",
-    },
-  },
-  auto_tpi_ema_decay_rate: {
-    hint: {
-      en: "How fast the alpha decreases over time, to settle on stable coefficients.",
-      fr: "Vitesse à laquelle l'alpha diminue avec le temps, pour se stabiliser sur des coefficients fiables.",
-      de: "Wie schnell das Alpha mit der Zeit sinkt, um sich auf stabile Koeffizienten einzupendeln.",
-    },
-  },
-  auto_tpi_continuous_kext_alpha: {
-    hint: {
-      en: "Speed of the continuous adjustment of the outdoor coefficient, from 0.005 to 0.2.",
-      fr: "Vitesse de l'ajustement continu du coefficient extérieur, de 0,005 à 0,2.",
-      de: "Geschwindigkeit der laufenden Anpassung des Außenkoeffizienten, von 0,005 bis 0,2.",
-    },
-    info: {
-      en: "The default, 0.04, adapts in about 3 to 5 days. A higher value follows the changes of the weather faster, but reacts more to unusual days.",
-      fr: "La valeur par défaut, 0,04, s'adapte en 3 à 5 jours environ. Une valeur plus haute suit plus vite les changements de météo, mais réagit davantage aux journées inhabituelles.",
-      de: "Der Standardwert 0,04 passt sich in etwa 3 bis 5 Tagen an. Ein höherer Wert folgt Wetteränderungen schneller, reagiert aber stärker auf ungewöhnliche Tage.",
+      en: "Once a learning session has measured the effect of the outdoor temperature, this option keeps correcting the outdoor coefficient little by little in normal use. It follows the seasons and the changes of the insulation without a new session.",
+      fr: "Une fois qu'une session d'apprentissage a mesuré l'effet de la température extérieure, cette option continue de corriger peu à peu le coefficient extérieur en usage normal. Elle suit les saisons et les changements de l'isolation sans nouvelle session.",
+      de: "Hat eine Lernsitzung die Wirkung der Außentemperatur gemessen, korrigiert diese Option den Außenkoeffizienten im normalen Betrieb nach und nach weiter. Sie folgt den Jahreszeiten und Änderungen der Dämmung ohne neue Sitzung.",
     },
   },
   // Presets.
@@ -1150,9 +1052,7 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
     ...AUTO_TPI_WIDGET_TEXTS,
     ...helpOf([
       "use_tpi_central_config", "tpi_coef_int", "tpi_coef_ext", "minimal_activation_delay", "minimal_deactivation_delay", "tpi_threshold_low",
-      "tpi_threshold_high", "auto_tpi_mode", "auto_tpi_learning_type", "auto_tpi_aggressiveness", "heater_heating_time", "heater_cooling_time",
-      "auto_tpi_heating_rate", "auto_tpi_continuous_kext", "auto_tpi_enable_advanced_settings", "auto_tpi_avg_initial_weight", "auto_tpi_ema_alpha",
-      "auto_tpi_ema_decay_rate", "auto_tpi_continuous_kext_alpha",
+      "tpi_threshold_high", "auto_tpi_mode", "heater_heating_time", "auto_tpi_continuous_kext",
     ]),
     ...INSIGHT_COMMON,
     ...INSIGHT_TPI,
@@ -1340,9 +1240,9 @@ export const ERROR_TEXTS: Readonly<Record<string, Text>> = {
   unknown_tab: { en: "This section does not exist.", fr: "Cette section n'existe pas.", de: "Dieser Abschnitt existiert nicht." },
   not_found: { en: "This configuration no longer exists.", fr: "Cette configuration n'existe plus.", de: "Diese Konfiguration existiert nicht mehr." },
   config_version_unsupported: {
-    en: "This configuration was made by a newer Versatile Thermostat and cannot be changed here.",
-    fr: "Cette configuration provient d'une version plus récente de Versatile Thermostat et ne peut pas être modifiée ici.",
-    de: "Diese Konfiguration stammt von einer neueren Version von Versatile Thermostat und kann hier nicht geändert werden.",
+    en: "This configuration cannot be verified: the installed Versatile Thermostat version is not one this dashboard can edit, so it cannot be changed here.",
+    fr: "Cette configuration ne peut pas être vérifiée : la version installée de Versatile Thermostat n'est pas une version que ce tableau de bord sait éditer, elle ne peut donc pas être modifiée ici.",
+    de: "Diese Konfiguration kann nicht überprüft werden: Die installierte Version von Versatile Thermostat kann mit diesem Dashboard nicht bearbeitet werden, daher kann sie hier nicht geändert werden.",
   },
   central_config_exists: { en: "A central configuration already exists.", fr: "Une configuration centrale existe déjà.", de: "Es gibt bereits eine zentrale Konfiguration." },
   unknown_thermostat_type: { en: "This type of thermostat does not exist.", fr: "Ce type de thermostat n'existe pas.", de: "Dieser Thermostattyp existiert nicht." },

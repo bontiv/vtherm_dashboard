@@ -2,8 +2,46 @@
 
 Audience: plugin authors. The terms are defined in the [terminology](plugin-development.md#terminology).
 
-The dashboard looks like the Home Assistant theme of the user: it has no color of its own, and it follows a change of theme
-without reloading. A plugin should do the same.
+The dashboard has two appearances, and the user picks one with the **Color theme** control of the top bar:
+
+- **VTherm**, the default one, which draws its own palette of `--vtherm-*` properties on top of the theme of Home Assistant.
+- **Home Assistant**, which uses the theme of the user and maps every `--vtherm-*` property onto a variable of that theme.
+
+Either way, the dashboard follows a change of theme without reloading, and no component writes a color literal: every color comes
+from a `--vtherm-*` property. A plugin should do the same, and it should read the `--vtherm-*` properties rather than
+`--primary-color`, so that its own surfaces and states follow the appearance that the user chose.
+
+## The palette of the dashboard
+
+These properties are defined by the dashboard on the host of the panel, so they are readable in every component, including the ones
+of a plugin. The dashboard defines `--vtherm-block-1` to `--vtherm-block-5` with a value; their `-ink` variant draws the border and
+must reach a contrast of 3:1 on a card, so prefer it over the plain tint for a mark.
+
+| Variable | Use |
+| --- | --- |
+| `--vtherm-accent` | The accent of an interactive element and of an active state. |
+| `--vtherm-surface` | The background of a card. |
+| `--vtherm-surface-accent` | The background of a group inside a card, or of an active tile. |
+| `--vtherm-border` | The border of a card and the line between its parts. |
+| `--vtherm-heating-ink` | The state of a thermostat that heats, as a graphic mark: a dot or a border. |
+| `--vtherm-cooling-ink` | The same state as a graphic mark. |
+| `--vtherm-idle-ink` | The same state as a graphic mark. |
+| `--vtherm-off-ink` | The same state as a graphic mark. |
+| `--vtherm-heating-surface` | The tint of the background of a tile of thermostat that heats. |
+| `--vtherm-cooling-surface` | The tint of the background of a tile of thermostat that cools. |
+| `--vtherm-idle-surface` | The tint of the background of a tile of thermostat that is idle or off. |
+| `--vtherm-mode-heat` | The top border of a tile of thermostat in the heat mode. |
+| `--vtherm-mode-cool` | The top border of a tile of thermostat in the cool mode. |
+| `--vtherm-mode-active` | The top border of a tile of thermostat in another active mode. |
+| `--vtherm-mode-off` | The top border of a tile of thermostat that is off. |
+| `--vtherm-block-1-ink`, `--vtherm-block-2-ink`, `--vtherm-block-3-ink`, `--vtherm-block-4-ink`, `--vtherm-block-5-ink` | The 3 px top border of a widget block, from the rotation of five tints. |
+| `--vtherm-widget-columns` | The number of columns of the grid of the widgets, set by the dashboard from the width of the page. |
+| `--vtherm-widget-gap` | The gap of the grid of the widgets, set by the dashboard. |
+
+The palette also declares `--vtherm-accent-contrast`, `--vtherm-accent-secondary` and `--vtherm-accent-warm`, the plain
+`--vtherm-heating` / `--vtherm-cooling` / `--vtherm-idle` / `--vtherm-off` fills, the plain `--vtherm-block-1` to
+`--vtherm-block-5` tints and `--vtherm-widget-row`, which the components do not read yet. Write a mark with the `-ink` variant of a
+state rather than the plain fill, because the plain tint does not reach the 3:1 that a graphic mark needs on a pale card.
 
 ## Use the variables of the theme
 
@@ -58,7 +96,8 @@ These are the variables that the components of the dashboard use. They are defin
 
 The dashboard draws its controls with the components of Home Assistant: `ha-selector` for the fields, `ha-button`, `ha-card`,
 `ha-alert` for the messages, `ha-dialog` for the confirmations, `ha-expansion-panel`, `ha-md-list-item` for the menus and `ha-spinner`.
-These components follow the theme and the dark mode by themselves, so the dashboard sets no color of its own on them. Do the same in a plugin:
+These components follow the theme and the dark mode by themselves, so the dashboard sets no color literal on them: it only gives
+them the `--vtherm-*` properties above. Do the same in a plugin:
 
 - Draw a field of configuration with `ha-selector`, from the field contract of the SDK (`selectorOf`). See
   [the fields of configuration](plugin-development.md#fields-of-configuration).

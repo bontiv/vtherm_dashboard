@@ -7,13 +7,13 @@ How a version of the dashboard and of its SDK `@vtherm/dashboard-sdk` is publish
 ## One version for everything
 The dashboard, the SDK and the manifest share one version, which the tag states. These files must have exactly the same `version`:
 
-| File | What it versions |
-| --- | --- |
-| `custom_components/vtherm_dashboard/manifest.json` | The integration, which Home Assistant and HACS read. |
-| `package.json` (root) | The workspace. |
-| `packages/sdk/package.json` | The SDK on npm. |
-| `frontend/package.json` | The frontend. |
-| `examples/vtherm_sample_plugin/ui/package.json` | The sample plugin, which is not a workspace: the CI builds it with the SDK of the commit, and its range `^0.2.0` is the one that a plugin author copies. |
+| File                                               | What it versions                                                                                                                                         |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `custom_components/vtherm_dashboard/manifest.json` | The integration, which Home Assistant and HACS read.                                                                                                     |
+| `package.json` (root)                              | The workspace.                                                                                                                                           |
+| `packages/sdk/package.json`                        | The SDK on npm.                                                                                                                                          |
+| `frontend/package.json`                            | The frontend.                                                                                                                                            |
+| `examples/vtherm_sample_plugin/ui/package.json`    | The sample plugin, which is not a workspace: the CI builds it with the SDK of the commit, and its range `^0.2.0` is the one that a plugin author copies. |
 
 The frontend reads the version of the manifest at build time, and the server sends the same version to the frontend, which warns when
 they differ (a browser that kept an old bundle).
@@ -32,13 +32,13 @@ A tag is `v` and a semantic version, without build metadata (`+build`): npm igno
 ## What the workflow does
 The tag starts `release.yml`. The jobs follow one another, and the one that cannot be undone comes last.
 
-| Job | What it does | Rights |
-| --- | --- | --- |
-| `validate` | Checks the format of the tag, compares it to the `version` of each file above, and for a stable tag checks that the commit is in `master`. It fails with the file and the two values. | read |
-| `ci` | Calls `ci.yml`: tests, the checks, `hassfest` and the HACS action. | read |
-| `package` | Builds the frontend, copies `custom_components/vtherm_dashboard/` without tests and caches, and zips it with `manifest.json` at the root. The archive is `vtherm_dashboard.zip`, as `hacs.json` says (`zip_release`). | read |
-| `publish` | Creates the GitHub Release with generated notes, marked pre-release when the tag has a suffix. If the Release exists, it replaces the archive. | `contents: write`, only this job |
-| `publish-npm` | Publishes `@vtherm/dashboard-sdk` with `npm publish --workspace packages/sdk`. | `id-token: write`, no token |
+| Job           | What it does                                                                                                                                                                                                          | Rights                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `validate`    | Checks the format of the tag, compares it to the `version` of each file above, and for a stable tag checks that the commit is in `master`. It fails with the file and the two values.                                 | read                             |
+| `ci`          | Calls `ci.yml`: tests, the checks, `hassfest` and the HACS action.                                                                                                                                                    | read                             |
+| `package`     | Builds the frontend, copies `custom_components/vtherm_dashboard/` without tests and caches, and zips it with `manifest.json` at the root. The archive is `vtherm_dashboard.zip`, as `hacs.json` says (`zip_release`). | read                             |
+| `publish`     | Creates the GitHub Release with generated notes, marked pre-release when the tag has a suffix. If the Release exists, it replaces the archive.                                                                        | `contents: write`, only this job |
+| `publish-npm` | Publishes `@vtherm/dashboard-sdk` with `npm publish --workspace packages/sdk`.                                                                                                                                        | `id-token: write`, no token      |
 
 The npm tag is `latest` for a stable version and `next` for a pre-release, so that `npm install @vtherm/dashboard-sdk` does not give
 a pre-release. A pre-release tag on a commit that is not in `master` is a test tag: `publish-npm` then runs `npm publish --dry-run`,

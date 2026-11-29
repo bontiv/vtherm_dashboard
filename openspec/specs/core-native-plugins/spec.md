@@ -121,19 +121,19 @@ Le plugin `core_tpi` SHALL fournir l'onglet TPI pour la fonction proportionnelle
 - **THEN** l'onglet TPI n'est pas affiché
 
 ### Requirement: Auto TPI
-L'onglet TPI d'un thermostat SHALL proposer l'apprentissage automatique (Auto TPI) : le type d'apprentissage (découverte ou réglage fin), l'agressivité (0,5 à 1,0), les temps de chauffe et de refroidissement (défaut 5), le taux de chauffe, le Kext continu et les paramètres avancés (méthode de calcul moyenne pondérée ou EMA avec ses paramètres).
+L'onglet TPI d'un thermostat SHALL proposer les seuls réglages Auto TPI que le formulaire de Versatile Thermostat conserve : le temps de chauffe du radiateur (défaut 5) et le Kext continu (désactivé par défaut). Les réglages retirés par Versatile Thermostat SHALL NOT être proposés : type d'apprentissage, agressivité, temps de refroidissement, taux de chauffe, méthode de calcul, paramètres avancés et leurs formes EMA et moyenne pondérée.
 
 #### Scenario: Valeurs selon le type d'apprentissage
-- **WHEN** le type d'apprentissage passe à "découverte"
-- **THEN** la méthode devient "moyenne pondérée" avec un poids initial de 1
+- **WHEN** une entrée écrite avant la version 2.5 de configuration est ouverte dans l'onglet TPI
+- **THEN** les valeurs des réglages retirés ne sont ni proposées ni réinjectées, et les deux réglages conservés gardent leur valeur : temps de chauffe 5 et Kext continu désactivé
 
 #### Scenario: Réglage fin
-- **WHEN** le type d'apprentissage passe à "réglage fin"
-- **THEN** la méthode devient EMA avec alpha 0,08 et décroissance 0,12
+- **WHEN** l'onglet TPI est affiché
+- **THEN** aucun réglage fin n'est proposé : ni méthode de calcul, ni alpha, ni décroissance, ni alpha du Kext continu
 
 #### Scenario: Paramètres avancés
-- **WHEN** les paramètres avancés sont activés avec la méthode EMA
-- **THEN** alpha (0,15), décroissance (0,08) et alpha du Kext continu (0,04, de 0,005 à 0,2) sont proposés
+- **WHEN** l'onglet TPI est affiché
+- **THEN** aucun basculement vers des paramètres avancés n'est proposé, la forme conservée se limitant au temps de chauffe et au Kext continu
 
 ### Requirement: Plugin `core_presets`
 Le plugin `core_presets` SHALL fournir l'onglet des presets : l'option "utiliser les presets centraux" et, sans héritage, la modification des températures de preset du thermostat. Dans la configuration générale, il SHALL permettre de modifier les températures de preset centrales. Ces températures sont des entités `number.*` de Versatile Thermostat, hors du config flow. Elles SHALL être présentées dans un tableau à une ligne par preset et une colonne par situation.

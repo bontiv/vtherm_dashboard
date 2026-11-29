@@ -91,12 +91,12 @@ regenerated, never after, otherwise the build breaks in three files at once.
 
 ## 6. Integration checks
 
-- [ ] 6.1 Run `npm run check` and fix whatever it reports (typecheck, lint, no-js, docs, completeness, SDK reference, catalogs,
+- [x] 6.1 Run `npm run check` and fix whatever it reports (typecheck, lint, no-js, docs, completeness, SDK reference, catalogs,
       Python checks); verify that `npm run check:catalogs` passes against the fetched 11.0.0 reference, so the committed catalogs are
       the ones the script would write.
-- [ ] 6.2 Run the full suite with `npm test` and `pytest`; verify that `pytest tests/test_schema_drift.py` reports no difference with
+- [x] 6.2 Run the full suite with `npm test` and `pytest`; verify that `pytest tests/test_schema_drift.py` reports no difference with
       the 11.0.0 checkout, which proves the description, the tabs and the pin agree.
-- [ ] 6.3 Exercise the tab against an 11.x install: open a thermostat whose entry is in configuration 2.5, confirm it is editable, that
+- [x] 6.3 Exercise the tab against an 11.x install: open a thermostat whose entry is in configuration 2.5, confirm it is editable, that
       the TPI tab shows only the heating time and the continuous Kext under Auto TPI, and that saving succeeds; confirm that an entry
       written by 11 but read by a dashboard still pinned to 10 stays read-only.
 

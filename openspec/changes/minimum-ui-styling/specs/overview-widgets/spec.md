@@ -18,19 +18,19 @@ Native and third-party widgets SHALL expose a compact visual hierarchy that dist
 - **THEN** the host preserves the shared card surface, border, radius, and theme variables while leaving the plugin's own content implementation intact
 
 ### Requirement: Restrained widget state accents
-The dashboard SHALL use restrained theme-derived accents to indicate active and semantic states. Fixed VTherm brand colors SHALL NOT replace Home Assistant theme colors, and status color SHALL NOT be the only state signal.
+The dashboard SHALL indicate active and semantic states with a clear accent, drawn from the VTherm palette when the VTherm appearance is selected and from the Home Assistant theme otherwise, and status color SHALL NOT be the only state signal.
 
 #### Scenario: Active state
 - **WHEN** an active state is displayed in a widget
-- **THEN** the accent uses `var(--primary-color)` or an equivalent theme-derived surface
+- **THEN** the accent uses the accent of the current appearance, together with its accessible text or icon
 
 #### Scenario: Semantic alert
 - **WHEN** warning, error, or success information is displayed
-- **THEN** the dashboard uses `var(--warning-color)`, `var(--error-color)`, or `var(--success-color)` together with an accessible text or icon
+- **THEN** the dashboard uses the semantic color of the appearance together with an accessible text or icon
 
 #### Scenario: Unchanged light and dark themes
 - **WHEN** the user changes or reloads a Home Assistant theme
-- **THEN** widget surfaces and state accents follow the new theme without fixed visual overrides
+- **THEN** widget surfaces and state accents stay readable in the new theme, without any fixed background or text color
 
 ### Requirement: Compact widget presentation
 Widget card content SHALL use consistent title, block, and control spacing without reducing the existing minimum touch target or changing grid dimensions.

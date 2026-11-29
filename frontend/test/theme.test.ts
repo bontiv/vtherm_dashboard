@@ -2,16 +2,35 @@ import { describe, expect, it } from "vitest";
 
 import { ownVariables, sourceStyles, usedVariables } from "./support/css-variables.ts";
 
+/**
+ * The only module of the frontend that holds a color literal: the definition of the palette of the VTherm appearance. Every other
+ * component reads the `--vtherm-*` properties that it declares, so a color lives in one place and both appearances share one token
+ * vocabulary.
+ */
+const PALETTE_MODULE = "appearance.ts";
+
 describe("the theme", () => {
   it("uses no color of its own: only the variables of the theme of Home Assistant", () => {
     const offenders: string[] = [];
     for (const { file, css } of sourceStyles()) {
+      if (file.endsWith(PALETTE_MODULE)) {
+        continue;
+      }
       const colors = css.match(/#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(|:\s*(?:white|black|red|green|blue|gray|grey|orange|yellow|purple)\b/g);
       if (colors !== null) {
         offenders.push(`${file}: ${colors.join(", ")}`);
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("keeps every color literal in the palette module alone", () => {
+    const holders = sourceStyles()
+      .filter(({ css }) => /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(/.test(css))
+      .map(({ file }) => file.replace(/^.*[\\/]/, ""))
+      .sort();
+    // A second module that held a color would let the palette of one appearance leak into another component.
+    expect(holders).toEqual([PALETTE_MODULE]);
   });
 
   it("gives no color as the fallback of a variable", () => {

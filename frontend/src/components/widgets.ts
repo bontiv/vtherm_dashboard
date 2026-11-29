@@ -9,6 +9,7 @@ import "./contribution-host.ts";
 import { defineElement } from "./define.ts";
 import { isDefined } from "./ha.ts";
 import { NARROW_QUERY, narrowStyles } from "./narrow-styles.ts";
+import { SURFACE_BACKGROUND, SURFACE_BORDER, SURFACE_RADIUS } from "./surface-styles.ts";
 
 /** The smallest width of a column of the grid of the widgets, in pixels. */
 export const WIDGET_MIN_WIDTH = 280;
@@ -101,9 +102,9 @@ export class VThermWidgets extends LitElement {
         overflow: hidden;
         box-sizing: border-box;
         color: var(--primary-text-color);
-        background-color: var(--card-background-color);
-        border: 1px solid var(--divider-color);
-        border-radius: var(--ha-card-border-radius, 12px);
+        background-color: ${unsafeCSS(SURFACE_BACKGROUND)};
+        border: ${unsafeCSS(SURFACE_BORDER)};
+        border-radius: ${unsafeCSS(SURFACE_RADIUS)};
       }
       @media ${unsafeCSS(NARROW_QUERY)} {
         :host {

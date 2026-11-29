@@ -1,9 +1,10 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 
 import { defineElement } from "../define.ts";
 import { renderProgress } from "../ha.ts";
 import { narrowStyles } from "../narrow-styles.ts";
+import { COMPACT_GAP, TIGHT_GAP } from "../surface-styles.ts";
 import { MISSING } from "./format.ts";
 import type { WidgetText } from "./format.ts";
 
@@ -38,7 +39,7 @@ export class VThermWidgetCard extends LitElement {
       section {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: ${unsafeCSS(COMPACT_GAP)};
         box-sizing: border-box;
         min-width: 0;
         height: 100%;
@@ -47,10 +48,23 @@ export class VThermWidgetCard extends LitElement {
       h3 {
         margin: 0;
         font-size: 1rem;
-        font-weight: 500;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--primary-text-color);
         overflow-wrap: anywhere;
       }
+      /* The primary value of the widget dominates its title and its secondary rows. */
+      ::slotted(.value),
+      ::slotted([role="meter"]) {
+        font-size: 1.5rem;
+        line-height: 1.15;
+      }
       .state {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: ${unsafeCSS(TIGHT_GAP)};
+        margin: 0;
         color: var(--secondary-text-color);
         overflow-wrap: anywhere;
       }

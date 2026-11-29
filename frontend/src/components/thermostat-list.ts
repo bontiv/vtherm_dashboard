@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 
 import { NEW_THERMOSTAT, buildPath } from "../router.ts";
@@ -13,6 +13,7 @@ import { defineElement } from "./define.ts";
 import { narrowStyles } from "./narrow-styles.ts";
 import { isDefined, renderAlert } from "./ha.ts";
 import { renderIcon } from "./icon.ts";
+import { FOCUS_OUTLINE, SURFACE_BACKGROUND, SURFACE_BORDER, SURFACE_RADIUS } from "./surface-styles.ts";
 
 /** How the list orders the thermostats: grouped by area of Home Assistant, or by name. */
 export type Grouping = "area" | "name";
@@ -37,6 +38,12 @@ const TYPE_ICONS: Readonly<Record<ThermostatInfo["type"], string>> = {
 const ACTIONS = ["heating", "cooling", "idle", "off"] as const;
 const PRESETS = ["none", "frost", "eco", "comfort", "boost", "activity", "safety", "power"] as const;
 
+/**
+ * What a tile shows at a glance: the mode and the action of the climate entity, folded into one visual state. The color only
+ * reinforces the state; the action text and the alert icon stay in the tile.
+ */
+export type TileVisual = "heating" | "cooling" | "idle" | "off" | "unavailable";
+
 /** What a tile shows of the climate entity of a thermostat. */
 export interface TileState {
   readonly current: number | undefined;
@@ -44,12 +51,38 @@ export interface TileState {
   /** `heating`, `cooling`, `idle` or `off`. */
   readonly action: (typeof ACTIONS)[number] | undefined;
   readonly preset: string | undefined;
+  /** The mode of the climate entity, such as `heat`, `cool` or `off`. */
+  readonly mode: string | undefined;
+  /** The state that the tile shows: the mode and the action read together. */
+  readonly visual: "heating" | "cooling" | "idle" | "off";
 }
 
 /** The states of Home Assistant, as far as a tile reads them. */
 type States = Readonly<Record<string, { readonly state: string; readonly attributes: Readonly<Record<string, unknown>> }>>;
 
 const numberOf = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
+
+/**
+ * Fold the mode and the action of a climate entity into the one state that its tile shows.
+ *
+ * The action is the finest signal, so it wins when it says that the entity is heating or cooling. The mode then decides between off
+ * and idle. An active mode whose action is missing or unknown is idle, since the entity is on but does nothing right now.
+ *
+ * @param mode - The state of the climate entity, such as `heat`, `cool` or `off`.
+ * @param action - The `hvac_action` attribute, such as `heating`, `cooling` or `idle`.
+ */
+function visualState(mode: string, action: unknown): "heating" | "cooling" | "idle" | "off" {
+  if (action === "heating") {
+    return "heating";
+  }
+  if (action === "cooling") {
+    return "cooling";
+  }
+  if (mode === "off") {
+    return "off";
+  }
+  return "idle";
+}
 
 /**
  * Read the state of the climate entity of a thermostat for its tile, or undefined when the entity is unavailable or unknown.
@@ -67,7 +100,14 @@ export function tileState(states: States | undefined, entityId: string | null | 
   // An entity that is off is off, whatever its last action.
   const action = entity.state === "off" ? "off" : ACTIONS.find((candidate) => candidate === reported);
   const preset = typeof attributes["preset_mode"] === "string" && attributes["preset_mode"] !== "" ? attributes["preset_mode"] : undefined;
-  return { current: numberOf(attributes["current_temperature"]), target: numberOf(attributes["temperature"]), action, preset };
+  return {
+    current: numberOf(attributes["current_temperature"]),
+    target: numberOf(attributes["temperature"]),
+    action,
+    preset,
+    mode: entity.state,
+    visual: visualState(entity.state, reported),
+  };
 }
 
 /** The grouping kept in the browser, or the grouping by area when there is none or when the browser refuses the storage. */
@@ -131,8 +171,12 @@ export class VThermThermostatList extends LitElement {
       color: var(--primary-color);
       background: none;
       border: 1px solid var(--divider-color);
-      border-radius: 4px;
+      border-radius: ${unsafeCSS(SURFACE_RADIUS)};
       cursor: pointer;
+    }
+    .grouping button:focus-visible {
+      outline: ${unsafeCSS(FOCUS_OUTLINE)};
+      outline-offset: 2px;
     }
     .grouping button[aria-checked="true"] {
       color: var(--text-primary-color);
@@ -173,10 +217,10 @@ export class VThermThermostatList extends LitElement {
       height: 100%;
       color: var(--primary-text-color);
       text-decoration: none;
-      border-radius: var(--ha-card-border-radius, 12px);
+      border-radius: ${unsafeCSS(SURFACE_RADIUS)};
     }
     a.tile:focus-visible {
-      outline: 2px solid var(--primary-color);
+      outline: ${unsafeCSS(FOCUS_OUTLINE)};
       outline-offset: 2px;
     }
     .tile-card {
@@ -186,15 +230,16 @@ export class VThermThermostatList extends LitElement {
       height: 100%;
       box-sizing: border-box;
       padding: 16px;
+      transition: border-color 0.15s ease;
     }
     a.tile:hover .tile-card {
       border-color: var(--primary-color);
     }
     /* fallback: the card of a tile when ha-card is not defined. */
     div.tile-card {
-      background-color: var(--card-background-color);
-      border-radius: var(--ha-card-border-radius, 12px);
-      border: 1px solid var(--divider-color);
+      background-color: ${unsafeCSS(SURFACE_BACKGROUND)};
+      border-radius: ${unsafeCSS(SURFACE_RADIUS)};
+      border: ${unsafeCSS(SURFACE_BORDER)};
     }
     .head {
       display: flex;
@@ -214,31 +259,64 @@ export class VThermThermostatList extends LitElement {
     .type,
     .preset,
     .unavailable {
+      font-size: 0.875rem;
       color: var(--secondary-text-color);
+    }
+    .unavailable {
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
     .temperatures {
       font-size: 20px;
+      font-weight: 500;
     }
+    /* The action text keeps the theme text color, which is readable on the tinted card in both themes; the dot carries the
+       state color. */
     .action {
       display: flex;
       align-items: center;
       gap: 6px;
+      color: var(--primary-text-color);
     }
     .dot {
       flex: 0 0 auto;
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background-color: var(--state-climate-idle-color, var(--secondary-text-color));
+      background-color: var(--vtherm-off-ink);
     }
     .dot.heating {
-      background-color: var(--state-climate-heat-color, var(--warning-color));
+      background-color: var(--vtherm-heating-ink);
     }
     .dot.cooling {
-      background-color: var(--state-climate-cool-color, var(--primary-color));
+      background-color: var(--vtherm-cooling-ink);
+    }
+    .dot.idle {
+      background-color: var(--vtherm-idle-ink);
     }
     .dot.off {
-      background-color: var(--divider-color);
+      background-color: var(--vtherm-off-ink);
+    }
+    /* The tile of a thermostat that works carries the tint of its state: the mode and the action read at a glance. */
+    .tile-card.state-heating {
+      background-color: var(--vtherm-heating-surface);
+      border-color: var(--vtherm-heating-ink);
+    }
+    .tile-card.state-cooling {
+      background-color: var(--vtherm-cooling-surface);
+      border-color: var(--vtherm-cooling-ink);
+    }
+    .tile-card.state-idle {
+      background-color: var(--vtherm-idle-surface);
+      border-color: var(--vtherm-idle-ink);
+    }
+    /* A thermostat that is off is muted, and a thermostat without a state readable is drawn as an alert. */
+    .tile-card.state-off {
+      opacity: 0.82;
+    }
+    .tile-card.state-unavailable {
+      border-style: dashed;
     }
     a.tile.new .tile-card {
       align-items: center;
@@ -320,20 +398,22 @@ export class VThermThermostatList extends LitElement {
 
   private renderState(state: TileState | undefined): TemplateResult {
     if (state === undefined) {
-      return html`<div class="unavailable">${t("shell.thermostats.unavailable")}</div>`;
+      return html`<div class="unavailable">${renderIcon("mdi:alert-circle-outline")}<span>${t("shell.thermostats.unavailable")}</span></div>`;
     }
     const known = state.preset !== undefined && (PRESETS as readonly string[]).includes(state.preset);
     const preset = state.preset === undefined ? undefined : known ? t(`shell.thermostats.preset.${state.preset as (typeof PRESETS)[number]}`) : state.preset;
+    // The action always keeps its text: its dot and its color only reinforce it.
     return html`<div class="temperatures">${this.temperature(state.current)} → ${this.temperature(state.target)}</div>
       ${state.action === undefined
         ? undefined
-        : html`<div class="action"><span class="dot ${state.action}" aria-hidden="true"></span>${t(`shell.thermostats.action.${state.action}`)}</div>`}
+        : html`<div class="action ${state.action}"><span class="dot ${state.action}" aria-hidden="true"></span>${t(`shell.thermostats.action.${state.action}`)}</div>`}
       ${preset === undefined ? undefined : html`<div class="preset">${preset}</div>`}`;
   }
 
-  /** The card of a tile: `ha-card`, or a plain card when it is not defined. */
-  private card(content: TemplateResult): TemplateResult {
-    return isDefined("ha-card") ? html`<ha-card class="tile-card">${content}</ha-card>` : html`<div class="tile-card">${content}</div>`;
+  /** The card of a tile: `ha-card`, or a plain card when it is not defined. Its class carries the state that the tile shows. */
+  private card(content: TemplateResult, visual: TileVisual = "off"): TemplateResult {
+    const className = `tile-card state-${visual}`;
+    return isDefined("ha-card") ? html`<ha-card class=${className}>${content}</ha-card>` : html`<div class=${className}>${content}</div>`;
   }
 
   /** A tile per thermostat: its type, the temperature of the room and the setpoint, the action and the preset, read live in `hass`. */
@@ -343,11 +423,15 @@ export class VThermThermostatList extends LitElement {
     return html`<ul class="tiles">
       ${thermostats.map((thermostat) => {
         const path = buildPath({ tab: CORE_TOP_TABS.thermostats, thermostat: thermostat.id, rest: [] });
+        const state = tileState(states, thermostat.climateEntityId);
         return html`<li>
           <a class="tile" href=${path} @click=${(event: MouseEvent) => followLink(this, event, path)}>
-            ${this.card(html`<div class="head">${renderIcon(TYPE_ICONS[thermostat.type])}<span class="name">${thermostat.name}</span></div>
-              <div class="type">${t(`shell.thermostats.type.${thermostat.type}`)}</div>
-              ${this.renderState(tileState(states, thermostat.climateEntityId))}`)}
+            ${this.card(
+              html`<div class="head">${renderIcon(TYPE_ICONS[thermostat.type])}<span class="name">${thermostat.name}</span></div>
+                <div class="type">${t(`shell.thermostats.type.${thermostat.type}`)}</div>
+                ${this.renderState(state)}`,
+              state?.visual ?? "unavailable",
+            )}
           </a>
         </li>`;
       })}

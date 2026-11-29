@@ -1,7 +1,8 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 
 import { defineElement } from "../define.ts";
+import { COMPACT_GAP } from "../surface-styles.ts";
 import { MISSING } from "./format.ts";
 import type { FormattedValue, WidgetText } from "./format.ts";
 
@@ -25,19 +26,23 @@ export class VThermValueRow extends LitElement {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap: 8px;
+      gap: ${unsafeCSS(COMPACT_GAP)};
       min-width: 0;
     }
     .label {
+      min-width: 0;
+      font-size: 0.875rem;
       color: var(--secondary-text-color);
       overflow-wrap: anywhere;
     }
     .value {
       color: var(--primary-text-color);
+      font-weight: 500;
       text-align: end;
       overflow-wrap: anywhere;
     }
     .missing {
+      font-weight: 400;
       color: var(--secondary-text-color);
     }
   `;

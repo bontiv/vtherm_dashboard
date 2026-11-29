@@ -149,7 +149,7 @@ describe("the card and what a widget receives", () => {
     expect(customElements.get("ha-card")).toBeUndefined();
     const { cards } = await mount([entry("a.plain")], {}, 1408);
     expect(cards[0]?.localName).toBe("div");
-    expect(css).toMatch(/\.widget\s*\{[^}]*background-color: var\(--card-background-color\)[^}]*border: 1px solid var\(--divider-color\)[^}]*border-radius: var\(--ha-card-border-radius, 12px\)/);
+    expect(css).toMatch(/\.widget\s*\{[^}]*background-color: var\(--vtherm-surface\)[^}]*border: 1px solid var\(--vtherm-border\)[^}]*border-radius: var\(--ha-card-border-radius, 12px\)/);
   });
 
   it("draws the widget in ha-card when it is defined, with the same border, radius and background as before", async () => {

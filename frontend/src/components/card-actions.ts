@@ -14,6 +14,7 @@ import { t } from "../shell-translations.ts";
 import { defineElement } from "./define.ts";
 import { isDefined, renderAlert, renderButton } from "./ha.ts";
 import { NARROW_QUERY, TOUCH_TARGET, narrowStyles } from "./narrow-styles.ts";
+import { FOCUS_OUTLINE, SURFACE_RADIUS } from "./surface-styles.ts";
 
 /** The icon of Home Assistant for "discard" (mdiRestore), copied to avoid a dependency on @mdi/js. */
 export const RESTORE_ICON =
@@ -70,6 +71,14 @@ export class VThermCardActions extends LitElement {
         padding: 8px 16px 16px;
         border-top: 1px solid var(--divider-color);
       }
+      /* The primary action is stronger than the secondary one: filled against plain. */
+      .card-actions .save {
+        font-weight: 500;
+      }
+      .card-actions .discard,
+      .card-actions .cancel {
+        color: var(--secondary-text-color);
+      }
       /* On a phone, the two actions stay on one line, Discard on the left and Save on the right, with touch targets of 44 px. */
       @media ${unsafeCSS(NARROW_QUERY)} {
         .card-actions ha-button,
@@ -83,22 +92,30 @@ export class VThermCardActions extends LitElement {
       button {
         padding: 6px 16px;
         font: inherit;
-        border-radius: 4px;
+        border-radius: ${unsafeCSS(SURFACE_RADIUS)};
         cursor: pointer;
       }
+      button:focus-visible {
+        outline: ${unsafeCSS(FOCUS_OUTLINE)};
+        outline-offset: 2px;
+      }
       button.save {
+        font-weight: 500;
         color: var(--text-primary-color);
         background-color: var(--primary-color);
         border: 0;
       }
       button.discard {
-        color: var(--primary-color);
+        color: var(--secondary-text-color);
         background: none;
-        border: 1px solid var(--primary-color);
+        border: 1px solid var(--divider-color);
       }
       button[disabled] {
         opacity: 0.5;
         cursor: default;
+      }
+      button.save[disabled] {
+        background-color: var(--divider-color);
       }
       .visually-hidden {
         position: absolute;

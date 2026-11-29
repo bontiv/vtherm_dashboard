@@ -243,7 +243,37 @@ developer tests from his own computer (development, with its address).
 Each plugin has its own card. Under the plugins, the warnings and errors list the contributions that a plugin made but that the dashboard could not place as
 asked, for example a menu entry placed after a page that does not exist.
 
-## Colors
+## Colors and surfaces
 
-The dashboard has no colors of its own. It uses the colors, the fonts and the dark or light mode of the Home Assistant theme
-that you chose, including a theme that you installed, and follows when you change theme.
+The dashboard offers two color themes, and you choose the one you want with the **Color theme** control at the right of the top
+bar, beside the configuration gear.
+
+- **VTherm colors** is the default. It gives the dashboard its own identity: a blue accent, a teal accent and an amber accent on
+  tinted surfaces. The tints are mixed into the card background of your Home Assistant theme, so the light theme gets pale tints
+  and the dark theme deep tints, and your text stays readable in both.
+- **Home Assistant theme** uses your theme only, including a theme that you installed.
+
+The choice is kept in your browser, so the dashboard opens in the theme that you picked. Changing the theme repaints the page
+immediately, without a reload, and follows your Home Assistant theme when you change it.
+
+Both themes share one set of visual conventions: the radius of the cards of Home Assistant, a border drawn from the theme or the
+palette, compact spacing between a title, a primary value and the rows of state, and one accent color for the hover, the keyboard
+focus and the active state of a control that you can reach. A status color, such as the warning or the error color, always comes
+with a text or an icon, so that the state stays readable without relying on the color alone.
+
+## Thermostat tile states
+
+Each tile of the thermostat list reads the mode and the current action of its climate entity, so the state of a thermostat is
+visible at a glance:
+
+| State | What the tile shows |
+| --- | --- |
+| Heating | An amber tint, an amber dot, and the action "Heating" |
+| Cooling | A blue tint, a blue dot, and the action "Cooling" |
+| Idle | A teal tint, a teal dot, and the action "Idle" |
+| Off | A muted card, a neutral dot, and the action "Off" |
+| Unavailable | A dashed border, an alert icon, and the text "Unavailable" |
+
+The color never carries the state alone: the action text and the alert icon stay in the tile. The dot and the border of a tinted
+tile use a deeper shade of the state color, mixed toward the text color of your theme, so they stay visible on the pale tint of a
+light theme as well as on the deep tint of a dark theme.

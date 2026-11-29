@@ -131,10 +131,13 @@ docs("the documentation of the theme", () => {
 docs("the documentation for the user", () => {
   const user = readFileSync(fileURLToPath(new URL("../../docs/user/dashboard.md", import.meta.url)), "utf8");
 
+  /** A table row whose first cell is the label, whatever the padding that aligns the table: `| Loaded | ...` and `| Loaded    | ...`. */
+  const row = (label: string): string => `\\| ${label} +\\|`;
+
   it("describes every state of the plugin status page, with the label that the page shows", () => {
     for (const state of ["loaded", "ready", "missing_dependency", "dashboard_incompatible", "cycle", "invalid", "failed"]) {
       const label = shell.resolve("en", `status.state.${state}`);
-      expect(user, label).toContain(`| ${label} |`);
+      expect(user, label).toMatch(new RegExp(row(label)));
     }
     for (const source of ["installed", "native", "development"]) {
       expect(user.toLowerCase(), source).toContain(source);

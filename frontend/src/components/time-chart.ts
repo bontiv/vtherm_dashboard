@@ -293,8 +293,8 @@ export class VThermTimeChart extends LitElement {
       .chart-title {
         margin: 0 0 4px;
         color: var(--primary-text-color);
-        font-size: 0.875rem;
-        font-weight: 500;
+        font-size: 1rem;
+        font-weight: 600;
       }
       .plot {
         position: relative;

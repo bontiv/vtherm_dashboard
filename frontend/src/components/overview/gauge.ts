@@ -1,11 +1,12 @@
 import type { Hass } from "@vtherm/dashboard-sdk";
-import { LitElement, css, html, svg } from "lit";
+import { LitElement, css, html, svg, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 
 import { defineElement } from "../define.ts";
 import { isDefined } from "../ha.ts";
 import { MISSING, formatNumber, withUnit } from "./format.ts";
 import type { WidgetText } from "./format.ts";
+import { COMPACT_GAP, TIGHT_GAP } from "../surface-styles.ts";
 
 /** The point of a circle of the fallback gauge at a share of its range, from the left end (0) to the right end (1). */
 function arcPoint(share: number, radius = 40): { readonly x: number; readonly y: number } {
@@ -43,6 +44,7 @@ export class VThermGauge extends LitElement {
       display: flex;
       flex-direction: column;
       align-items: center;
+      gap: ${unsafeCSS(TIGHT_GAP)};
       min-width: 0;
     }
     svg {
@@ -58,7 +60,7 @@ export class VThermGauge extends LitElement {
     }
     .level {
       fill: none;
-      stroke: var(--primary-color);
+      stroke: var(--vtherm-accent);
       stroke-width: 8;
       stroke-linecap: round;
     }
@@ -78,10 +80,20 @@ export class VThermGauge extends LitElement {
     }
     .value {
       font-size: 1.5rem;
+      font-weight: 500;
+      line-height: 1.15;
+      text-align: center;
     }
     .detail {
+      font-size: 0.875rem;
       color: var(--secondary-text-color);
+      text-align: center;
       overflow-wrap: anywhere;
+    }
+    .detail.unavailable {
+      display: inline-flex;
+      align-items: center;
+      gap: ${unsafeCSS(COMPACT_GAP)};
     }
   `;
 

@@ -1,10 +1,11 @@
 import type { Hass } from "@vtherm/dashboard-sdk";
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 
 import { defineElement } from "../define.ts";
 import { isDefined } from "../ha.ts";
+import { COMPACT_GAP, TIGHT_GAP } from "../surface-styles.ts";
 import { MISSING, formatNumber, withUnit } from "./format.ts";
 import type { WidgetText } from "./format.ts";
 
@@ -25,8 +26,8 @@ export interface BarSegment {
 
 /** The color of the theme of each tone. */
 const TONES: Readonly<Record<SegmentTone, string>> = {
-  active: "var(--primary-color)",
-  inactive: "var(--divider-color)",
+  active: "var(--vtherm-accent)",
+  inactive: "var(--vtherm-border)",
   warning: "var(--warning-color)",
   error: "var(--error-color)",
   success: "var(--success-color)",
@@ -57,17 +58,24 @@ export class VThermBar extends LitElement {
     .head {
       display: flex;
       justify-content: space-between;
-      gap: 8px;
+      align-items: baseline;
+      gap: ${unsafeCSS(COMPACT_GAP)};
       min-width: 0;
     }
     .label {
+      font-size: 0.875rem;
       color: var(--secondary-text-color);
+      overflow-wrap: anywhere;
+    }
+    .value {
+      font-weight: 500;
+      text-align: end;
       overflow-wrap: anywhere;
     }
     .track {
       display: flex;
       height: 8px;
-      margin: 4px 0;
+      margin: ${unsafeCSS(TIGHT_GAP)} 0;
       overflow: hidden;
       background-color: var(--divider-color);
       border-radius: 4px;
@@ -84,15 +92,16 @@ export class VThermBar extends LitElement {
     ul {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px 16px;
+      gap: ${unsafeCSS(TIGHT_GAP)} 16px;
       margin: 0;
       padding: 0;
+      font-size: 0.875rem;
       list-style: none;
     }
     li {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: ${unsafeCSS(TIGHT_GAP)};
       min-width: 0;
       overflow-wrap: anywhere;
     }

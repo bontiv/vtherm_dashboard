@@ -99,6 +99,7 @@ export class NativeTabElement extends LitElement {
       ha-card {
         display: block;
         max-width: 1240px;
+        transition: border-color 0.15s ease;
       }
       .card-content {
         padding: 0 16px 16px;
@@ -107,8 +108,8 @@ export class NativeTabElement extends LitElement {
       .card {
         max-width: 1240px;
         padding: 16px;
-        background-color: var(--card-background-color);
-        border: 1px solid var(--divider-color);
+        background-color: var(--vtherm-surface);
+        border: 1px solid var(--vtherm-border);
         border-radius: var(--ha-card-border-radius, 12px);
       }
       h2 {
@@ -233,7 +234,7 @@ export class NativeTabElement extends LitElement {
         padding: 4px 12px;
         overflow-wrap: anywhere;
         color: var(--primary-text-color);
-        background-color: var(--secondary-background-color);
+        background-color: var(--vtherm-surface-accent);
         border-radius: 16px;
       }
       .chip-label {
@@ -266,6 +267,23 @@ export class NativeTabElement extends LitElement {
       }
       .advanced .fields {
         margin: 12px 0 -8px;
+      }
+      /* The advanced settings read as a grouped block inside the card, distinct from the essential fields above. */
+      ha-expansion-panel.advanced,
+      details.advanced {
+        padding: 0 12px;
+        background-color: var(--vtherm-surface-accent);
+        border-radius: var(--ha-card-border-radius, 12px);
+        transition: background-color 0.15s ease;
+      }
+      /* Opened, the panel is the surface that holds its fields: the group reads a step closer than the card. */
+      details.advanced[open] {
+        padding-bottom: 4px;
+        background-color: var(--vtherm-surface);
+        border: 1px solid var(--vtherm-border);
+      }
+      details.advanced:not([open]):hover {
+        background-color: var(--divider-color);
       }
       /* fallback: the panel of the advanced settings, when ha-expansion-panel is not defined. */
       .insight {
@@ -342,8 +360,8 @@ export class NativeTabElement extends LitElement {
         padding: 8px;
         font: inherit;
         color: var(--primary-text-color);
-        background-color: var(--card-background-color);
-        border: 1px solid var(--divider-color);
+        background-color: var(--vtherm-surface);
+        border: 1px solid var(--vtherm-border);
         border-radius: 4px;
       }
       textarea {
@@ -356,8 +374,20 @@ export class NativeTabElement extends LitElement {
         outline: 2px solid var(--primary-color);
         outline-offset: 1px;
       }
+      /* A disabled control reads as muted, and keeps the shape of its resting control. */
+      input:disabled,
+      select:disabled,
+      textarea:disabled {
+        color: var(--secondary-text-color);
+        background-color: var(--vtherm-surface-accent);
+        border-color: var(--divider-color);
+        cursor: not-allowed;
+      }
       [aria-invalid="true"] {
         border-color: var(--error-color);
+      }
+      [aria-invalid="true"]:focus-visible {
+        outline-color: var(--error-color);
       }
       .error,
       .alert.error,

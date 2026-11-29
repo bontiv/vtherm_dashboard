@@ -46,6 +46,8 @@ import { defineElement } from "./components/define.ts";
 import { DevStore } from "./dev/dev-store.ts";
 import { NARROW_QUERY, narrowStyles } from "./components/narrow-styles.ts";
 import type { DevelopmentEntry } from "./plugin-list.ts";
+import { APPEARANCE_ATTRIBUTE, APPEARANCE_CONTROL_LABEL, APPEARANCES, appearanceKey, appearanceStyles, keepAppearance, readAppearance } from "./components/appearance.ts";
+import type { Appearance } from "./components/appearance.ts";
 
 /** The tag name of the panel. The integration registers the panel with this name. */
 export const PANEL_ELEMENT = "vtherm-dashboard-panel";
@@ -78,10 +80,12 @@ export class VThermDashboardPanel extends LitElement {
     developmentPlugins: { state: true },
     saveNotice: { state: true },
     configRevision: { state: true },
+    appearance: { type: String, reflect: true, attribute: APPEARANCE_ATTRIBUTE },
   };
 
   static override styles = [
     narrowStyles,
+    appearanceStyles,
     css`
     :host {
       display: flex;
@@ -133,6 +137,10 @@ export class VThermDashboardPanel extends LitElement {
       border: 1px solid currentcolor;
       border-radius: var(--ha-card-border-radius, 4px);
       cursor: pointer;
+    }
+    .notice button:focus-visible {
+      outline: 2px solid var(--text-primary-color);
+      outline-offset: 2px;
     }
     .devbanner {
       padding: 6px 16px;
@@ -280,6 +288,9 @@ export class VThermDashboardPanel extends LitElement {
   /** Changes each time a configuration or a draft changes, so that the panel draws again. */
   declare configRevision: number;
 
+  /** The appearance of the dashboard: the palette of Versatile Thermostat, or the theme of Home Assistant. */
+  declare appearance: Appearance;
+
   /** The configurations and their drafts, once the panel started. */
   session: ConfigSession | undefined;
 
@@ -319,6 +330,7 @@ export class VThermDashboardPanel extends LitElement {
     this.saving = false;
     this.saveNotice = undefined;
     this.configRevision = 0;
+    this.appearance = readAppearance();
     this.language = createLanguageController(
       () => [shell, diagramTexts, ...(this.loaded?.registry.translations() ?? [])],
       () => {
@@ -496,6 +508,20 @@ export class VThermDashboardPanel extends LitElement {
       },
     });
   }
+
+  /**
+   * The user chose an appearance: keep it and repaint, with no reload. The attribute on the host carries the palette, so every
+   * descendant adopts the new tokens through the CSS cascade.
+   */
+  private readonly onAppearanceSelect = (event: CustomEvent<string>): void => {
+    event.stopPropagation();
+    const chosen = event.detail;
+    if (chosen !== "vtherm" && chosen !== "home-assistant") {
+      return;
+    }
+    this.appearance = chosen;
+    keepAppearance(chosen);
+  };
 
   private readonly onBeforeUnload = (event: BeforeUnloadEvent): void => {
     if ((this.session?.dirtyDrafts().length ?? 0) > 0) {
@@ -1070,7 +1096,14 @@ export class VThermDashboardPanel extends LitElement {
         ?compact=${this.compact}
         ?ha-menu=${this.narrow}
         .haMenuLabel=${t("shell.ha_menu")}
+        .appearance=${this.appearance}
+        .appearanceOptions=${APPEARANCES}
+        .appearanceLabel=${{
+          [APPEARANCE_CONTROL_LABEL]: t(APPEARANCE_CONTROL_LABEL),
+          ...Object.fromEntries(APPEARANCES.map((value) => [value, t(appearanceKey(value))])),
+        }}
         .hass=${this.hass}
+        @vtherm-appearance-select=${this.onAppearanceSelect}
       ></vtherm-top-bar>
       ${this.developmentPlugins.length === 0 ? undefined : renderAlert("warning", t("dev.banner", { plugins: this.developmentPlugins.join(", ") }), "devbanner")}
       <div class="toolbar">

@@ -1,8 +1,9 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 
 import { defineElement } from "../define.ts";
 import { renderIcon } from "../icon.ts";
+import { FOCUS_OUTLINE, SURFACE_BACKGROUND, SURFACE_BORDER, SURFACE_RADIUS, TIGHT_GAP } from "../surface-styles.ts";
 
 /** The tone of a state: the color of the theme of its icon. The icon and the text always say the state too. */
 export type StateTone = "normal" | "active" | "warning" | "error" | "success";
@@ -29,22 +30,23 @@ export class VThermStateIcon extends LitElement {
     .state {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: ${unsafeCSS(TIGHT_GAP)};
       min-width: 0;
       overflow-wrap: anywhere;
       color: var(--primary-text-color);
       border-radius: 4px;
     }
     .state:focus-visible {
-      outline: 2px solid var(--primary-color);
+      outline: ${unsafeCSS(FOCUS_OUTLINE)};
       outline-offset: 2px;
     }
     .icon {
       flex: none;
       color: var(--secondary-text-color);
     }
+    /* The color only reinforces the state: the icon and the label always say it. */
     .active .icon {
-      color: var(--primary-color);
+      color: var(--vtherm-accent);
     }
     .warning .icon {
       color: var(--warning-color);
@@ -65,9 +67,9 @@ export class VThermStateIcon extends LitElement {
       margin-top: 4px;
       padding: 4px 8px;
       color: var(--primary-text-color);
-      background-color: var(--card-background-color);
-      border: 1px solid var(--divider-color);
-      border-radius: 4px;
+      background-color: ${unsafeCSS(SURFACE_BACKGROUND)};
+      border: ${unsafeCSS(SURFACE_BORDER)};
+      border-radius: ${unsafeCSS(SURFACE_RADIUS)};
       overflow-wrap: anywhere;
     }
     .state:hover + .tooltip,

@@ -5,7 +5,7 @@ import type { PlacedEntry, ShownContribution, WidgetSize } from "@vtherm/dashboa
 import { defineHaControlMocks } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { VThermWidgets, WIDGET_GAP, gridColumns, minHeightOf, spanOf } from "../src/components/widgets.ts";
+import { BLOCK_TONES, VThermWidgets, WIDGET_GAP, blockTone, gridColumns, minHeightOf, spanOf } from "../src/components/widgets.ts";
 
 /** A widget that records what it receives. */
 class RecordingWidget extends HTMLElement {
@@ -130,6 +130,40 @@ describe("the width and the height of a card", () => {
   });
 });
 
+describe("the tint of the top border of a block", () => {
+  it("is one of the five tints of the rotation, for every identifier", () => {
+    for (const id of ["core.widget.temperature", "core.widget.mode", "x", "", "a.very.long.identifier.of.a.contribution"]) {
+      const tone = blockTone(id);
+      expect(tone).toBeGreaterThanOrEqual(1);
+      expect(tone).toBeLessThanOrEqual(BLOCK_TONES);
+      expect(Number.isInteger(tone)).toBe(true);
+    }
+  });
+
+  it("follows the identifier and not the position: the same identifier keeps its tint whatever the order", async () => {
+    const ids = ["core.widget.temperature", "core.widget.mode", "core.widget.alerts"];
+    const straight = await mount(ids.map((id) => entry(id)), {}, 900);
+    const tonesStraight = straight.cards.map((card) => card.dataset["tone"]);
+    const reversed = await mount([...ids].reverse().map((id) => entry(id)), {}, 900);
+    const tonesReversed = reversed.cards.map((card) => card.dataset["tone"]).reverse();
+    expect(tonesStraight).toEqual(ids.map((id) => String(blockTone(id))));
+    expect(tonesReversed).toEqual(tonesStraight);
+  });
+
+  it("is stamped on every card, in the card and in its fallback", async () => {
+    const { cards } = await mount([entry("a.one"), entry("b.two")], {}, 1408);
+    for (const card of cards) {
+      expect(card.dataset["tone"]).toMatch(/^[1-5]$/);
+    }
+    expect(css).toMatch(/\.widget\s*\{[^}]*border-top-width: 3px/);
+    for (const tone of [1, 2, 3, 4, 5]) {
+      expect(css).toContain(`.widget[data-tone="${tone}"]`);
+    }
+    expect(css).toContain("border-top-color: var(--vtherm-block-1-ink)");
+    expect(css).toContain("border-top-color: var(--vtherm-block-5-ink)");
+  });
+});
+
 describe("the order of the cards", () => {
   it("never fills a hole by moving a card", () => {
     expect(css).not.toContain("dense");
@@ -149,7 +183,7 @@ describe("the card and what a widget receives", () => {
     expect(customElements.get("ha-card")).toBeUndefined();
     const { cards } = await mount([entry("a.plain")], {}, 1408);
     expect(cards[0]?.localName).toBe("div");
-    expect(css).toMatch(/\.widget\s*\{[^}]*background-color: var\(--card-background-color\)[^}]*border: 1px solid var\(--divider-color\)[^}]*border-radius: var\(--ha-card-border-radius, 12px\)/);
+    expect(css).toMatch(/\.widget\s*\{[^}]*background-color: var\(--vtherm-surface\)[^}]*border: 1px solid var\(--vtherm-border\)[^}]*border-radius: var\(--ha-card-border-radius, 12px\)/);
   });
 
   it("draws the widget in ha-card when it is defined, with the same border, radius and background as before", async () => {

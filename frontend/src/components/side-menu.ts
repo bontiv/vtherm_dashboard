@@ -1,4 +1,4 @@
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 
 import type { Hass } from "@vtherm/dashboard-sdk";
@@ -12,6 +12,7 @@ import { renderIcon } from "./icon.ts";
 import { defineElement } from "./define.ts";
 import { narrowStyles } from "./narrow-styles.ts";
 import { isDefined } from "./ha.ts";
+import { FOCUS_OUTLINE, SURFACE_BACKGROUND, SURFACE_BORDER, SURFACE_RADIUS } from "./surface-styles.ts";
 
 /** How a status is shown: a short text (a check mark for `complete`), its tone, and what a screen reader says. */
 interface StatusView {
@@ -78,8 +79,8 @@ export class VThermSideMenu extends LitElement {
       overflow-y: auto;
       height: 100%;
       min-width: 220px;
-      background-color: var(--card-background-color);
-      border-right: 1px solid var(--divider-color);
+      background-color: ${unsafeCSS(SURFACE_BACKGROUND)};
+      border-right: ${unsafeCSS(SURFACE_BORDER)};
     }
     select {
       box-sizing: border-box;
@@ -88,9 +89,9 @@ export class VThermSideMenu extends LitElement {
       padding: 8px;
       font: inherit;
       color: var(--primary-text-color);
-      background-color: var(--card-background-color);
-      border: 1px solid var(--divider-color);
-      border-radius: var(--ha-card-border-radius, 4px);
+      background-color: ${unsafeCSS(SURFACE_BACKGROUND)};
+      border: ${unsafeCSS(SURFACE_BORDER)};
+      border-radius: ${unsafeCSS(SURFACE_RADIUS)};
     }
     h2 {
       margin: 16px 16px 4px;
@@ -113,6 +114,9 @@ export class VThermSideMenu extends LitElement {
       color: var(--primary-text-color);
       text-decoration: none;
       border-left: 3px solid transparent;
+      transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
     }
     a:hover {
       background-color: var(--secondary-background-color);
@@ -121,9 +125,10 @@ export class VThermSideMenu extends LitElement {
       color: var(--primary-color);
       border-left-color: var(--primary-color);
       font-weight: 500;
+      background-color: var(--secondary-background-color);
     }
     a:focus-visible {
-      outline: 2px solid var(--primary-color);
+      outline: ${unsafeCSS(FOCUS_OUTLINE)};
       outline-offset: -2px;
     }
     /* The status of a configuration section, at the right of its title. */

@@ -95,7 +95,7 @@ describe("the bars", () => {
     });
     const parts = [...root(bar).querySelectorAll<HTMLElement>(".segment")];
     expect(parts.map((part) => part.style.width)).toEqual(["62%", "38%"]);
-    expect(parts[0]?.style.backgroundColor).toBe("var(--primary-color)");
+    expect(parts[0]?.style.backgroundColor).toBe("var(--vtherm-accent)");
     expect([...root(bar).querySelectorAll("li")].map((item) => item.textContent?.replace(/\s+/g, " ").trim())).toEqual(["actif 3 min 6 s", "arrêt 1 min 54 s"]);
     expect(root(bar).querySelector("[role=group]")?.getAttribute("aria-label")).toBe("Cycle");
   });

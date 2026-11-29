@@ -1,4 +1,4 @@
-# Propose the update of the actions of the workflows, which are pinned by the SHA of a commit.
+# Propose the update of the actions of the workflows, which are referenced by tag.
 version: 2
 updates:
   - package-ecosystem: github-actions

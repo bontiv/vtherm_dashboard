@@ -17,6 +17,29 @@ Widget cards, gauges, bars, value rows and state icons SHALL take their accent, 
 - **WHEN** a plugin widget is rendered in the widget grid
 - **THEN** the shared surface, radius and accent are inherited from the current appearance without changing the plugin content
 
+### Requirement: Palette border on every widget block
+Every widget card SHALL carry a 3 px colored top border drawn from a rotation of five pastel tints of the current appearance. The tint SHALL be a stable function of the contribution identifier, not of its position. Color SHALL NOT be the only signal of a block.
+
+#### Scenario: Neighbouring blocks
+- **WHEN** two widget cards are shown side by side
+- **THEN** their top borders differ by their tint, taken from the rotation of five
+
+#### Scenario: The five tints
+- **WHEN** the VTherm appearance is active
+- **THEN** the rotation is the blue `#5f9df7`, the teal `#00b8a9`, the amber `#e0a63c`, the violet `#a78bfa` and the pink `#f472b6`
+
+#### Scenario: Placement change
+- **WHEN** the widgets are reordered, shown or hidden
+- **THEN** every block keeps the tint it had for the same contribution identifier
+
+#### Scenario: Third-party widget
+- **WHEN** a plugin widget is rendered in the grid
+- **THEN** the grid draws its top border from the rotation without changing the content of the plugin
+
+#### Scenario: Home Assistant appearance
+- **WHEN** the Home Assistant appearance is active
+- **THEN** the five tints come from the variables of the theme and no literal color is used
+
 ### Requirement: Appearance change without reload
 A change of appearance SHALL repaint the widgets of the visible page without a reload and without losing widget state.
 

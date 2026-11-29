@@ -196,4 +196,52 @@ describe("the tiles of the thermostats", () => {
     expect(css).toMatch(/grid-template-columns: repeat\(auto-fill, minmax\(min\(240px, 100%\), 1fr\)\)/);
     expect(css).toMatch(/\.name\s*\{[^}]*overflow-wrap: anywhere/);
   });
+
+  it("carry the mode on the top border and the action in the background, on two separate channels", async () => {
+    const list = await mountList([salon], live({ "climate.salon": heating }));
+    const card = tile(list, "Salon").querySelector("ha-card, div.tile-card") as HTMLElement;
+    expect(card.classList.contains("mode-heat")).toBe(true);
+    expect(card.classList.contains("action-heating")).toBe(true);
+    expect(tile(list, "Salon").querySelector(".dot.heating")).not.toBeNull();
+  });
+
+  it("keep the mode on the border when the setpoint is reached, so the intent and the activity read separately", async () => {
+    const list = await mountList([salon], live({ "climate.salon": { ...heating, attributes: { ...heating.attributes, hvac_action: "idle" } } }));
+    const card = tile(list, "Salon").querySelector("ha-card, div.tile-card") as HTMLElement;
+    expect(card.classList.contains("mode-heat")).toBe(true);
+    expect(card.classList.contains("action-neutral")).toBe(true);
+    expect(tile(list, "Salon").querySelector(".action")?.textContent?.trim()).toBe("Idle");
+  });
+
+  it("mark the cool mode in blue, another active mode in green, and the off mode in grey", async () => {
+    const cool: ThermostatInfo = { ...salon, id: "cool", name: "Cool", climateEntityId: "climate.cool" };
+    const auto: ThermostatInfo = { ...salon, id: "auto", name: "Auto", climateEntityId: "climate.auto" };
+    const off: ThermostatInfo = { ...salon, id: "off", name: "Off", climateEntityId: "climate.off" };
+    const list = await mountList(
+      [cool, auto, off],
+      live({
+        "climate.cool": { state: "cool", attributes: { hvac_action: "cooling" } },
+        "climate.auto": { state: "auto", attributes: { hvac_action: "idle" } },
+        "climate.off": { state: "off", attributes: {} },
+      }),
+    );
+    const cardOf = (name: string) => tile(list, name).querySelector("ha-card, div.tile-card") as HTMLElement;
+    expect(cardOf("Cool").classList.contains("mode-cool")).toBe(true);
+    expect(cardOf("Cool").classList.contains("action-cooling")).toBe(true);
+    expect(cardOf("Auto").classList.contains("mode-active")).toBe(true);
+    expect(cardOf("Off").classList.contains("mode-off")).toBe(true);
+    expect(cardOf("Off").classList.contains("action-off")).toBe(true);
+  });
+
+  it("give the tile New thermostat and the cards without ha-card the same top border", async () => {
+    const list = await mountList([], live({}));
+    const css = (VThermThermostatList.styles as unknown as { cssText?: string }[]).map((style) => style.cssText ?? "").join("\n");
+    // Without ha-card the border shorthand resets every side, so the fallback restores the top border of the mode.
+    expect(css).toMatch(/\.tile-card\s*\{[^}]*border-top-width: 3px/);
+    expect(css).toMatch(/div\.tile-card\s*\{[^}]*border-top: 3px solid var\(--vtherm-mode-off\)/);
+    // The hover keeps the top border of the mode and accents the three other sides.
+    expect(css).toMatch(/a\.tile:hover \.tile-card\s*\{[^}]*border-left-color: var\(--primary-color\)/);
+    expect(css).toMatch(/a\.tile\.new \.tile-card\s*\{[^}]*border-top: 3px dashed var\(--primary-color\)/);
+    expect(shadow(list).querySelector("a.tile.new ha-card, a.tile.new div.tile-card")).not.toBeNull();
+  });
 });

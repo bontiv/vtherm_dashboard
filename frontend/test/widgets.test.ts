@@ -5,7 +5,7 @@ import type { PlacedEntry, ShownContribution, WidgetSize } from "@vtherm/dashboa
 import { defineHaControlMocks } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { VThermWidgets, WIDGET_GAP, gridColumns, minHeightOf, spanOf } from "../src/components/widgets.ts";
+import { BLOCK_TONES, VThermWidgets, WIDGET_GAP, blockTone, gridColumns, minHeightOf, spanOf } from "../src/components/widgets.ts";
 
 /** A widget that records what it receives. */
 class RecordingWidget extends HTMLElement {
@@ -127,6 +127,40 @@ describe("the width and the height of a card", () => {
     // Under the threshold of the phone, the styles alone give one column, before any measure.
     expect(css).toMatch(/@media \(max-width: 700px\)[^@]*grid-template-columns: minmax\(0, 1fr\)/);
     expect(css).toMatch(/@media \(max-width: 700px\)[^@]*\.widget\s*\{[^}]*grid-column: 1 \/ -1 !important/);
+  });
+});
+
+describe("the tint of the top border of a block", () => {
+  it("is one of the five tints of the rotation, for every identifier", () => {
+    for (const id of ["core.widget.temperature", "core.widget.mode", "x", "", "a.very.long.identifier.of.a.contribution"]) {
+      const tone = blockTone(id);
+      expect(tone).toBeGreaterThanOrEqual(1);
+      expect(tone).toBeLessThanOrEqual(BLOCK_TONES);
+      expect(Number.isInteger(tone)).toBe(true);
+    }
+  });
+
+  it("follows the identifier and not the position: the same identifier keeps its tint whatever the order", async () => {
+    const ids = ["core.widget.temperature", "core.widget.mode", "core.widget.alerts"];
+    const straight = await mount(ids.map((id) => entry(id)), {}, 900);
+    const tonesStraight = straight.cards.map((card) => card.dataset["tone"]);
+    const reversed = await mount([...ids].reverse().map((id) => entry(id)), {}, 900);
+    const tonesReversed = reversed.cards.map((card) => card.dataset["tone"]).reverse();
+    expect(tonesStraight).toEqual(ids.map((id) => String(blockTone(id))));
+    expect(tonesReversed).toEqual(tonesStraight);
+  });
+
+  it("is stamped on every card, in the card and in its fallback", async () => {
+    const { cards } = await mount([entry("a.one"), entry("b.two")], {}, 1408);
+    for (const card of cards) {
+      expect(card.dataset["tone"]).toMatch(/^[1-5]$/);
+    }
+    expect(css).toMatch(/\.widget\s*\{[^}]*border-top-width: 3px/);
+    for (const tone of [1, 2, 3, 4, 5]) {
+      expect(css).toContain(`.widget[data-tone="${tone}"]`);
+    }
+    expect(css).toContain("border-top-color: var(--vtherm-block-1-ink)");
+    expect(css).toContain("border-top-color: var(--vtherm-block-5-ink)");
   });
 });
 

@@ -13,8 +13,8 @@
 
 ## 3. Thermostat tile states
 
-- [x] 3.1 Extend the tile state of `frontend/src/components/thermostat-list.ts` to expose the mode and a derived visual state, then verify `frontend/test/thermostat-list.test.ts` passes.
-- [x] 3.2 Give heating, cooling, idle, off and unavailable distinct surface, accent and dot treatments, keeping the existing action text, preset and alert icon, then verify no state relies on color alone.
+- [x] 3.1 Extend the tile state of `frontend/src/components/thermostat-list.ts` to expose the mode and the action on two channels — the mode for the top border, the action for the background — then verify `frontend/test/thermostat-list.test.ts` passes.
+- [x] 3.2 Give each mode its top-border treatment (orange heat, blue cool, green other active mode, grey off) and each action its background tint, keeping the existing action text, preset and alert icon, then verify no state relies on color alone.
 
 ## 4. Palette application
 
@@ -38,13 +38,13 @@ produces in each theme, so the two themes give a pale tint and a deep tint of th
 
 What was checked:
 
-| Pair | Light theme | Dark theme | Requirement |
-| --- | --- | --- | --- |
-| Card text on a tinted tile | 13.86:1 to 14.36:1 | 9.65:1 to 10.06:1 | 4.5:1 for text |
-| Action text on a tinted tile (uses the theme text color) | 13.86:1 or more | 9.65:1 or more | 4.5:1 for text |
-| State dot and tinted border on the tinted tile | 3.66:1 or more | 6.24:1 or more | 3:1 for a graphic mark |
-| State dot and border on the plain card | 4.10:1 or more | 8.09:1 or more | 3:1 for a graphic mark |
-| Tint of the tile against the plain card | 1.12:1 to 1.16:1 | 1.30:1 to 1.35:1 | visible without carrying the state |
+| Pair                                                     | Light theme        | Dark theme        | Requirement                        |
+| -------------------------------------------------------- | ------------------ | ----------------- | ---------------------------------- |
+| Card text on a tinted tile                               | 13.86:1 to 14.36:1 | 9.65:1 to 10.06:1 | 4.5:1 for text                     |
+| Action text on a tinted tile (uses the theme text color) | 13.86:1 or more    | 9.65:1 or more    | 4.5:1 for text                     |
+| State dot and tinted border on the tinted tile           | 3.66:1 or more     | 6.24:1 or more    | 3:1 for a graphic mark             |
+| State dot and border on the plain card                   | 4.10:1 or more     | 8.09:1 or more    | 3:1 for a graphic mark             |
+| Tint of the tile against the plain card                  | 1.12:1 to 1.16:1   | 1.30:1 to 1.35:1  | visible without carrying the state |
 
 Two corrections came out of this review:
 
@@ -59,6 +59,32 @@ Home Assistant already gives legible state colors, and keeps the plain card surf
 
 The in-browser review of a real Home Assistant instance, in a light theme and in a dark theme, stays for the user to confirm; the
 DOM tests cover the markup that this record reasons about.
+
+## 6. Widget block palette border
+
+- [x] 6.1 Add the `--vtherm-block-1` to `--vtherm-block-5` tokens and their `-ink` variants to both appearances of `frontend/src/components/appearance.ts`, from the pastel blue `#5f9df7`, teal `#00b8a9`, amber `#e0a63c`, violet `#a78bfa` and pink `#f472b6`, then verify `frontend/test/theme.test.ts` still confines every literal color to the palette module.
+- [x] 6.2 Give every card of `frontend/src/components/widgets.ts` a 3 px top border whose tint is the index of a stable hash of its contribution identifier modulo five, then verify `frontend/test/widgets.test.ts` passes and that a change of placement keeps the tint of a card.
+- [x] 6.3 Map the five tints onto variables of the theme in the `home-assistant` appearance, then verify no card uses a literal color in that appearance.
+- [x] 6.4 Measure the contrast of the five `-ink` borders against a light card and a dark card, record the result under 5.4 beside the measurements of the tiles, and confirm each border reaches 3:1.
+- [x] 6.5 Document the meaning of the colored top borders of the widgets and the two channels of a thermostat tile in `docs/user/dashboard.md`, then verify `npm run check:docs` passes.
+
+### 6.4 Verification record
+
+The five tints were measured raw, then as their `-ink` variant mixed 65% toward the text color of the theme, on the two Home Assistant defaults: a white
+card `#ffffff` with the text `#212121`, and a dark card `#1c1c1c` with the text `#e1e1e1`. The requirement for a border is 3:1, the ratio of a graphic
+mark.
+
+| Tint             | Raw on `#ffffff` | `-ink` on `#ffffff` | `-ink` on `#1c1c1c` | Requirement |
+| ---------------- | ---------------- | ------------------- | ------------------- | ----------- |
+| Blue `#5f9df7`   | 2.74:1           | 4.90:1              | 8.11:1              | 3:1         |
+| Teal `#00b8a9`   | 2.49:1           | 4.63:1              | 8.23:1              | 3:1         |
+| Amber `#e0a63c`  | 2.17:1           | 4.10:1              | 9.36:1              | 3:1         |
+| Violet `#a78bfa` | 2.72:1           | 4.87:1              | 8.16:1              | 3:1         |
+| Pink `#f472b6`   | 2.65:1           | 4.81:1              | 8.09:1              | 3:1         |
+
+The raw tint fails the 3:1 of a graphic mark on a pale card, so the border of a block uses the `-ink` variant, exactly as the marks of a thermostat
+tile do, and every tint then reaches 4.10:1 or more in both themes. The tint stays a decoration of the block — its title carries its identity — so a
+theme that renders the border faintly never hides information, but the measurement confirms the border is legible in the two default themes.
 
 ## Workflow follow-up
 

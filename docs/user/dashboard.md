@@ -60,14 +60,14 @@ When you choose another thermostat, the page you are on stays open if the new th
 Each section of the configuration of a thermostat, and of the central configuration, shows its status at the right of its title, in
 the menu and in the drawer of a phone, as soon as you change a value, before you save:
 
-| Status | Meaning |
-| --- | --- |
-| a check mark | Nothing required is missing, for a section of the optional features. A section of the general settings is always on: it shows nothing then. |
-| `Central` | The section uses the central configuration. |
-| `N missing` | N required values have no value. |
-| `Off` | The section does nothing: its feature is off, the humidity sensor is not used, or the lock blocks neither the users nor the automations. The entry is in retreat. |
-| `Central (off)` | The section uses the central configuration, and the central values make it do nothing, such as a central lock that blocks nothing. The entry is in retreat. |
-| `Error` | The last save refused a value of the section. It goes away when you change the refused value, or when a save succeeds. |
+| Status          | Meaning                                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a check mark    | Nothing required is missing, for a section of the optional features. A section of the general settings is always on: it shows nothing then.                       |
+| `Central`       | The section uses the central configuration.                                                                                                                       |
+| `N missing`     | N required values have no value.                                                                                                                                  |
+| `Off`           | The section does nothing: its feature is off, the humidity sensor is not used, or the lock blocks neither the users nor the automations. The entry is in retreat. |
+| `Central (off)` | The section uses the central configuration, and the central values make it do nothing, such as a central lock that blocks nothing. The entry is in retreat.       |
+| `Error`         | The last save refused a value of the section. It goes away when you change the refused value, or when a save succeeds.                                            |
 
 When several apply, the first of `Error`, `Off`, `Central (off)`, `N missing`, `Central`, the check mark is shown. A screen reader says the status after
 the title, for example "Window detection, off".
@@ -227,15 +227,15 @@ On a phone, in the Home Assistant app or in a browser, the dashboard is laid out
 The plugins add tabs, pages and widgets to the dashboard. Open **Configuration > Dashboard > Plugins** to see each plugin, where
 it comes from, its state and, when it did not load, why. A plugin that does not load never stops the dashboard or the other plugins.
 
-| State | What it means |
-| --- | --- |
-| Loaded | The plugin works. |
-| Waiting | The plugin passed the checks and is being loaded. You only see it for a moment. |
-| Missing dependency | The plugin needs another plugin that is not installed, did not load, or is not compatible. The page names the missing plugins. |
+| State                  | What it means                                                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loaded                 | The plugin works.                                                                                                                                                                                   |
+| Waiting                | The plugin passed the checks and is being loaded. You only see it for a moment.                                                                                                                     |
+| Missing dependency     | The plugin needs another plugin that is not installed, did not load, or is not compatible. The page names the missing plugins.                                                                      |
 | Dashboard incompatible | The plugin was not made for this version of the dashboard. The page gives the version that it asks for and says whether the dashboard is older or more recent. Update the plugin, or the dashboard. |
-| Dependency cycle | Several plugins wait for each other. The page lists them. This is a mistake of the plugin authors. |
-| Invalid | The plugin declares something that is not valid, for example an address that is not allowed or a version constraint that cannot be read. |
-| Failed | The plugin was downloaded but could not start. The page shows the error. |
+| Dependency cycle       | Several plugins wait for each other. The page lists them. This is a mistake of the plugin authors.                                                                                                  |
+| Invalid                | The plugin declares something that is not valid, for example an address that is not allowed or a version constraint that cannot be read.                                                            |
+| Failed                 | The plugin was downloaded but could not start. The page shows the error.                                                                                                                            |
 
 The **Source** says whether a plugin is installed with an integration, comes with the dashboard (native), or is a plugin that a
 developer tests from his own computer (development, with its address).
@@ -263,17 +263,36 @@ with a text or an icon, so that the state stays readable without relying on the 
 
 ## Thermostat tile states
 
-Each tile of the thermostat list reads the mode and the current action of its climate entity, so the state of a thermostat is
-visible at a glance:
+Each tile of the thermostat list reads the mode and the current action of its climate entity on **two separate channels**: the
+top border of the card carries the **mode**, and the background carries what the thermostat is **doing right now**.
 
-| State | What the tile shows |
-| --- | --- |
-| Heating | An amber tint, an amber dot, and the action "Heating" |
-| Cooling | A blue tint, a blue dot, and the action "Cooling" |
-| Idle | A teal tint, a teal dot, and the action "Idle" |
-| Off | A muted card, a neutral dot, and the action "Off" |
-| Unavailable | A dashed border, an alert icon, and the text "Unavailable" |
+| Mode (top border)                   | Color of the border |
+| ----------------------------------- | ------------------- |
+| Heat                                | Orange              |
+| Cool                                | Blue                |
+| Auto, auto heat/cool, dry, fan only | Green               |
+| Off                                 | Grey                |
 
-The color never carries the state alone: the action text and the alert icon stay in the tile. The dot and the border of a tinted
-tile use a deeper shade of the state color, mixed toward the text color of your theme, so they stay visible on the pale tint of a
-light theme as well as on the deep tint of a dark theme.
+| Action (background) | What the card shows                                        |
+| ------------------- | ---------------------------------------------------------- |
+| Heating             | An amber tint and the action "Heating"                     |
+| Cooling             | A blue tint and the action "Cooling"                       |
+| Idle                | The plain card and the action "Idle"                       |
+| Off                 | A muted plain card and the action "Off"                    |
+| Unavailable         | A dashed border, an alert icon, and the text "Unavailable" |
+
+Because the two channels are separate, a thermostat that is set to heat but has reached its setpoint keeps an orange border and a
+plain card: the border says what it will do, the background says that it is doing nothing for now.
+
+The color never carries the state alone: the action text and the alert icon stay in the tile. The border and the dot use a deeper
+shade of the state color, mixed toward the text color of your theme, so they stay visible on the pale tint of a light theme as well
+as on the deep tint of a dark theme.
+
+## Widget block colors
+
+Each card of a widget grid carries a 3 px **colored top border**, so that the widgets of a page read as one family of distinct
+cards. The five tints rotate — blue, teal, amber, violet and pink — and the tint of a card follows the identifier of its widget, not
+its position: reordering, showing or hiding a widget never repaints the other cards.
+
+The tint is a decoration. The title of the card names it, so the color never carries a meaning, and the rotation stays available in
+the Home Assistant theme, where the five tints come from your theme variables.

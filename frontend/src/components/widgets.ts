@@ -23,6 +23,27 @@ export const WIDGET_ROW = 140;
 /** The padding of the grid around its cards, in pixels. */
 const GRID_PADDING = 16;
 
+/** The number of tints of the rotation of the widget blocks. */
+export const BLOCK_TONES = 5;
+
+/**
+ * The tint of the top border of a widget block: the index of a small stable hash of the contribution identifier, from 1 to
+ * `BLOCK_TONES`.
+ *
+ * The tint follows the identifier and never the position, so reordering, showing or hiding a widget keeps the color of every other
+ * block. The hash is the 32-bit FNV-1a of the identifier, which spreads the five tints over the identifiers a plugin usually uses.
+ *
+ * @param id - The identifier of the contribution.
+ */
+export function blockTone(id: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < id.length; index += 1) {
+    hash ^= id.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return ((hash >>> 0) % BLOCK_TONES) + 1;
+}
+
 /**
  * The number of columns of the grid: as many columns of at least `WIDGET_MIN_WIDTH` as the width holds, at least one.
  *
@@ -105,6 +126,26 @@ export class VThermWidgets extends LitElement {
         background-color: ${unsafeCSS(SURFACE_BACKGROUND)};
         border: ${unsafeCSS(SURFACE_BORDER)};
         border-radius: ${unsafeCSS(SURFACE_RADIUS)};
+      }
+      /* Every block carries a 3 px colored top border, from the rotation of five pastel tints: the grid reads as a family of distinct
+         cards. The tint decorates the block; its heading names it, so the color never carries the meaning alone. */
+      .widget {
+        border-top-width: 3px;
+      }
+      .widget[data-tone="1"] {
+        border-top-color: var(--vtherm-block-1-ink);
+      }
+      .widget[data-tone="2"] {
+        border-top-color: var(--vtherm-block-2-ink);
+      }
+      .widget[data-tone="3"] {
+        border-top-color: var(--vtherm-block-3-ink);
+      }
+      .widget[data-tone="4"] {
+        border-top-color: var(--vtherm-block-4-ink);
+      }
+      .widget[data-tone="5"] {
+        border-top-color: var(--vtherm-block-5-ink);
       }
       @media ${unsafeCSS(NARROW_QUERY)} {
         :host {
@@ -214,8 +255,10 @@ export class VThermWidgets extends LitElement {
       // No key for an absent minimal height: the card keeps the height of its content.
       const style = styleMap({ gridColumn: spanOf(size, this.gridColumns), ...(minHeight === undefined ? {} : { minHeight }) });
       const content = html`<vtherm-contribution .tag=${(entry.contribution as { component: string }).component} .contributionId=${entry.id} .props=${props}></vtherm-contribution>`;
+      // The tint of the top border follows the identifier of the contribution, never its position in the grid.
+      const tone = blockTone(entry.id);
       // The card of Home Assistant when it is defined; otherwise an element with the same border, radius and background.
-      return card ? html`<ha-card class="widget" data-widget=${entry.id} style=${style}>${content}</ha-card>` : html`<div class="widget" data-widget=${entry.id} style=${style}>${content}</div>`;
+      return card ? html`<ha-card class="widget" data-widget=${entry.id} data-tone=${tone} style=${style}>${content}</ha-card>` : html`<div class="widget" data-widget=${entry.id} data-tone=${tone} style=${style}>${content}</div>`;
     })}`;
   }
 }

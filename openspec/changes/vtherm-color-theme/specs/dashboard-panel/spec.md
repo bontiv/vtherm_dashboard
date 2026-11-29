@@ -44,15 +44,23 @@ The dashboard SHALL remember the appearance that the user chose across reloads a
 - **THEN** the dashboard renders in the VTherm appearance and stays usable
 
 ### Requirement: Instant thermostat state read
-A thermostat tile SHALL show its state from both the mode and the action of the climate entity, so that heating, cooling, idle, off and unavailable are distinguishable at a glance. The state SHALL combine surface, accent, and an existing text or icon signal, and color SHALL NOT be the only cue.
+A thermostat tile SHALL show its state from both the mode and the action of the climate entity, on two separate visual channels: the background of the tile SHALL carry the `hvac_action`, its top border SHALL carry the `hvac_mode`. Heating, cooling, idle, off and unavailable SHALL be distinguishable at a glance, and color SHALL NOT be the only cue.
 
 #### Scenario: Heating
 - **WHEN** a thermostat reports the heat mode and the heating action
-- **THEN** its tile carries the heating treatment and still shows its action as text
+- **THEN** its top border is orange, its background carries the heating tint, and it still shows its action as text
 
 #### Scenario: Cooling
 - **WHEN** a thermostat reports the cool mode and the cooling action
-- **THEN** its tile carries the cooling treatment and still shows its action as text
+- **THEN** its top border is blue, its background carries the cooling tint, and it still shows its action as text
+
+#### Scenario: Another active mode
+- **WHEN** a thermostat reports the auto, the heat_cool, the dry or the fan_only mode
+- **THEN** its top border is green
+
+#### Scenario: Setpoint reached
+- **WHEN** a thermostat reports the heat mode and the idle action
+- **THEN** its top border stays orange and its background is neutral, so the intent and the activity read separately
 
 #### Scenario: Idle
 - **WHEN** a thermostat reports an active mode and no active action
@@ -60,7 +68,7 @@ A thermostat tile SHALL show its state from both the mode and the action of the 
 
 #### Scenario: Off
 - **WHEN** a thermostat reports the off mode
-- **THEN** its tile is muted and shows that it is off in text
+- **THEN** its top border is grey, its background is neutral, and it shows that it is off in text
 
 #### Scenario: Unavailable
 - **WHEN** a thermostat is unavailable or its state is unknown

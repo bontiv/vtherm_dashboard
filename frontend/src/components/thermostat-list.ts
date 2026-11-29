@@ -39,10 +39,11 @@ const ACTIONS = ["heating", "cooling", "idle", "off"] as const;
 const PRESETS = ["none", "frost", "eco", "comfort", "boost", "activity", "safety", "power"] as const;
 
 /**
- * What a tile shows at a glance: the mode and the action of the climate entity, folded into one visual state. The color only
- * reinforces the state; the action text and the alert icon stay in the tile.
+ * What a tile carries on its two visual channels: the mode on the top border, the action in the background. The color only reinforces
+ * the state; the action text and the alert icon stay in the tile.
  */
-export type TileVisual = "heating" | "cooling" | "idle" | "off" | "unavailable";
+export type ModeVisual = "heat" | "cool" | "active" | "off";
+export type ActionVisual = "heating" | "cooling" | "neutral" | "off";
 
 /** What a tile shows of the climate entity of a thermostat. */
 export interface TileState {
@@ -53,8 +54,10 @@ export interface TileState {
   readonly preset: string | undefined;
   /** The mode of the climate entity, such as `heat`, `cool` or `off`. */
   readonly mode: string | undefined;
-  /** The state that the tile shows: the mode and the action read together. */
-  readonly visual: "heating" | "cooling" | "idle" | "off";
+  /** The top border of the tile: the `hvac_mode`, folded into the four colors of the border. */
+  readonly modeVisual: ModeVisual;
+  /** The background of the tile: the `hvac_action`, folded into its tint. */
+  readonly actionVisual: ActionVisual;
 }
 
 /** The states of Home Assistant, as far as a tile reads them. */
@@ -63,25 +66,42 @@ type States = Readonly<Record<string, { readonly state: string; readonly attribu
 const numberOf = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 
 /**
- * Fold the mode and the action of a climate entity into the one state that its tile shows.
+ * Fold the mode of a climate entity into the color of the top border of its tile.
  *
- * The action is the finest signal, so it wins when it says that the entity is heating or cooling. The mode then decides between off
- * and idle. An active mode whose action is missing or unknown is idle, since the entity is on but does nothing right now.
+ * `heat` is orange, `cool` is blue, `off` is grey, and every other active mode (`auto`, `heat_cool`, `dry`, `fan_only`) is green.
+ *
+ * @param mode - The state of the climate entity, such as `heat`, `cool` or `off`.
+ */
+function modeVisual(mode: string): ModeVisual {
+  if (mode === "heat") {
+    return "heat";
+  }
+  if (mode === "cool") {
+    return "cool";
+  }
+  return mode === "off" ? "off" : "active";
+}
+
+/**
+ * Fold the action of a climate entity into the tint of the background of its tile.
+ *
+ * The heating and the cooling actions tint the card. Every other action leaves the plain card, so that a thermostat set to heat but
+ * which has reached its setpoint keeps an orange border on a neutral background.
  *
  * @param mode - The state of the climate entity, such as `heat`, `cool` or `off`.
  * @param action - The `hvac_action` attribute, such as `heating`, `cooling` or `idle`.
  */
-function visualState(mode: string, action: unknown): "heating" | "cooling" | "idle" | "off" {
+function actionVisual(mode: string, action: unknown): ActionVisual {
+  if (mode === "off") {
+    return "off";
+  }
   if (action === "heating") {
     return "heating";
   }
   if (action === "cooling") {
     return "cooling";
   }
-  if (mode === "off") {
-    return "off";
-  }
-  return "idle";
+  return "neutral";
 }
 
 /**
@@ -106,7 +126,8 @@ export function tileState(states: States | undefined, entityId: string | null | 
     action,
     preset,
     mode: entity.state,
-    visual: visualState(entity.state, reported),
+    modeVisual: modeVisual(entity.state),
+    actionVisual: actionVisual(entity.state, reported),
   };
 }
 
@@ -231,15 +252,24 @@ export class VThermThermostatList extends LitElement {
       box-sizing: border-box;
       padding: 16px;
       transition: border-color 0.15s ease;
+      border-top-width: 3px;
+      border-top-style: solid;
+      border-top-color: var(--vtherm-mode-off);
     }
     a.tile:hover .tile-card {
-      border-color: var(--primary-color);
+      /* The left, right and bottom borders take the accent of the hover. The top border keeps the color of the mode, which stays
+         readable while the pointer is over the tile. */
+      border-left-color: var(--primary-color);
+      border-right-color: var(--primary-color);
+      border-bottom-color: var(--primary-color);
     }
     /* fallback: the card of a tile when ha-card is not defined. */
     div.tile-card {
       background-color: ${unsafeCSS(SURFACE_BACKGROUND)};
       border-radius: ${unsafeCSS(SURFACE_RADIUS)};
       border: ${unsafeCSS(SURFACE_BORDER)};
+      /* The shorthand above resets every side: the top border of the mode is restored here, so the fallback draws it too. */
+      border-top: 3px solid var(--vtherm-mode-off);
     }
     .head {
       display: flex;
@@ -298,21 +328,27 @@ export class VThermThermostatList extends LitElement {
     .dot.off {
       background-color: var(--vtherm-off-ink);
     }
-    /* The tile of a thermostat that works carries the tint of its state: the mode and the action read at a glance. */
-    .tile-card.state-heating {
+    .tile-card.mode-heat {
+      border-top-color: var(--vtherm-mode-heat);
+    }
+    .tile-card.mode-cool {
+      border-top-color: var(--vtherm-mode-cool);
+    }
+    .tile-card.mode-active {
+      border-top-color: var(--vtherm-mode-active);
+    }
+    .tile-card.action-heating {
       background-color: var(--vtherm-heating-surface);
-      border-color: var(--vtherm-heating-ink);
     }
-    .tile-card.state-cooling {
+    .tile-card.action-cooling {
       background-color: var(--vtherm-cooling-surface);
-      border-color: var(--vtherm-cooling-ink);
     }
-    .tile-card.state-idle {
+    .tile-card.action-neutral,
+    .tile-card.action-off {
       background-color: var(--vtherm-idle-surface);
-      border-color: var(--vtherm-idle-ink);
     }
-    /* A thermostat that is off is muted, and a thermostat without a state readable is drawn as an alert. */
-    .tile-card.state-off {
+    /* A thermostat that is off is muted, and a thermostat without a readable state is drawn as an alert. */
+    .tile-card.action-off {
       opacity: 0.82;
     }
     .tile-card.state-unavailable {
@@ -323,6 +359,8 @@ export class VThermThermostatList extends LitElement {
       justify-content: center;
       color: var(--primary-color);
       border-style: dashed;
+      /* The tile New thermostat has no mode: the whole border, top included, takes the dashed accent of the theme. */
+      border-top: 3px dashed var(--primary-color);
     }
     .new-section {
       margin-top: 16px;
@@ -410,9 +448,12 @@ export class VThermThermostatList extends LitElement {
       ${preset === undefined ? undefined : html`<div class="preset">${preset}</div>`}`;
   }
 
-  /** The card of a tile: `ha-card`, or a plain card when it is not defined. Its class carries the state that the tile shows. */
-  private card(content: TemplateResult, visual: TileVisual = "off"): TemplateResult {
-    const className = `tile-card state-${visual}`;
+  /**
+   * The card of a tile: `ha-card`, or a plain card when it is not defined. Its classes carry the two channels of the tile: the mode on
+   * the top border, the action in the background. An unavailable tile keeps its alert class.
+   */
+  private card(content: TemplateResult, state: TileState | undefined): TemplateResult {
+    const className = state === undefined ? "tile-card state-unavailable" : `tile-card mode-${state.modeVisual} action-${state.actionVisual}`;
     return isDefined("ha-card") ? html`<ha-card class=${className}>${content}</ha-card>` : html`<div class=${className}>${content}</div>`;
   }
 
@@ -430,14 +471,14 @@ export class VThermThermostatList extends LitElement {
               html`<div class="head">${renderIcon(TYPE_ICONS[thermostat.type])}<span class="name">${thermostat.name}</span></div>
                 <div class="type">${t(`shell.thermostats.type.${thermostat.type}`)}</div>
                 ${this.renderState(state)}`,
-              state?.visual ?? "unavailable",
+              state,
             )}
           </a>
         </li>`;
       })}
       ${withNew
         ? html`<li>
-            <a class="tile new" href=${newPath} @click=${(event: MouseEvent) => followLink(this, event, newPath)}>${this.card(html`${renderIcon("mdi:plus")}<span>${t("shell.thermostats.new")}</span>`)}</a>
+            <a class="tile new" href=${newPath} @click=${(event: MouseEvent) => followLink(this, event, newPath)}>${this.card(html`${renderIcon("mdi:plus")}<span>${t("shell.thermostats.new")}</span>`, undefined)}</a>
           </li>`
         : undefined}
     </ul>`;

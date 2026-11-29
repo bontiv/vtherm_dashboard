@@ -24,7 +24,7 @@ from .version_constraints import VersionConstraintError, parse_version
 VTHERM_DOMAIN = "versatile_thermostat"
 """The domain of Versatile Thermostat."""
 
-SUPPORTED_CONFIG_VERSION: tuple[int, int] = (2, 4)
+SUPPORTED_CONFIG_VERSION: tuple[int, int] = (2, 5)
 """The version and the minor version of the configuration that the embedded schema describes. It is not the editing rule.
 
 It is the `CONFIG_VERSION` and `CONFIG_MINOR_VERSION` of Versatile Thermostat that the dashboard was written for. A test compares them

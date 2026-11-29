@@ -144,17 +144,8 @@ export const ADVANCED_FIELDS: ReadonlySet<string> = new Set([
   "minimal_deactivation_delay",
   "tpi_threshold_low",
   "tpi_threshold_high",
-  "auto_tpi_learning_type",
-  "auto_tpi_aggressiveness",
   "heater_heating_time",
-  "heater_cooling_time",
-  "auto_tpi_heating_rate",
   "auto_tpi_continuous_kext",
-  "auto_tpi_enable_advanced_settings",
-  "auto_tpi_avg_initial_weight",
-  "auto_tpi_ema_alpha",
-  "auto_tpi_ema_decay_rate",
-  "auto_tpi_continuous_kext_alpha",
   // Synchronization of the temperature.
   "sync_with_calibration",
   // Central boiler.
@@ -254,9 +245,6 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
       const extra: SchemaName[] = [];
       if (isOn(values, "auto_tpi_mode") && !isOn(values, "use_tpi_central_config")) {
         extra.push("STEP_AUTO_TPI_CONFIGURATION_SCHEMA");
-        if (isOn(values, "auto_tpi_enable_advanced_settings")) {
-          extra.push(values["auto_tpi_calculation_method"] === "ema" ? "STEP_AUTO_TPI_EMA_SETTINGS_SCHEMA" : "STEP_AUTO_TPI_AVG_SETTINGS_SCHEMA");
-        }
       }
       return { base: ["STEP_TPI_DATA_SCHEMA"], inherit: "use_tpi_central_config", specific: ["STEP_CENTRAL_TPI_DATA_SCHEMA"], extra };
     },
@@ -568,17 +556,13 @@ const SAMPLE_VALUES: readonly Values[] = (() => {
   for (const thermostat_type of [SWITCH, CLIMATE, VALVE]) {
     for (const auto_regulation_mode of ["auto_regulation_none", "auto_regulation_valve"]) {
       for (const window_sensor_entity_id of [undefined, "binary_sensor.window"]) {
-        for (const auto_tpi_calculation_method of ["average", "ema"]) {
-          samples.push({
-            thermostat_type,
-            auto_regulation_mode,
-            window_sensor_entity_id,
-            auto_tpi_calculation_method,
-            auto_tpi_mode: true,
-            auto_tpi_enable_advanced_settings: true,
-            use_tpi_central_config: false,
-          });
-        }
+        samples.push({
+          thermostat_type,
+          auto_regulation_mode,
+          window_sensor_entity_id,
+          auto_tpi_mode: true,
+          use_tpi_central_config: false,
+        });
       }
     }
   }

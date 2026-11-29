@@ -32,7 +32,7 @@ VTHERM_MAJOR = SUPPORTED_VTHERM_MAJOR
 """The package major version that the tests give to the Versatile Thermostat that is installed."""
 
 
-def add_entry(hass: HomeAssistant, thermostat_type: str, name: str, version: int = 2, minor_version: int = 4, **data) -> MockConfigEntry:
+def add_entry(hass: HomeAssistant, thermostat_type: str, name: str, version: int = 2, minor_version: int = 5, **data) -> MockConfigEntry:
     """Add a configuration entry of Versatile Thermostat."""
     entry = MockConfigEntry(domain=VTHERM_DOMAIN, title=name, data={"thermostat_type": thermostat_type, "name": name, **data}, version=version, minor_version=minor_version)
     entry.add_to_hass(hass)
@@ -80,7 +80,7 @@ def test_read_the_configuration_of_an_entry(hass: HomeAssistant) -> None:
     """The view of an entry has its values, and changing them does not change the entry."""
     entry = add_entry(hass, "thermostat_over_switch", "Salon", cycle_min=5)
     view = read_config(hass, entry.entry_id, VTHERM_MAJOR)
-    assert (view.id, view.name, view.type, view.values["cycle_min"], view.version, view.minor_version) == (entry.entry_id, "Salon", "over_switch", 5, 2, 4)
+    assert (view.id, view.name, view.type, view.values["cycle_min"], view.version, view.minor_version) == (entry.entry_id, "Salon", "over_switch", 5, 2, 5)
     view.values["cycle_min"] = 99
     assert entry.data["cycle_min"] == 5
 
@@ -95,18 +95,19 @@ def test_unknown_entry(hass: HomeAssistant) -> None:
 @pytest.mark.parametrize(
     ("version", "minor_version", "vtherm_major", "read_only"),
     [
-        (2, 4, 10, False),
-        (2, 3, 10, False),
-        (2, 0, 10, False),
-        (2, 5, 10, False),
-        (2, 99, 10, False),
-        (2, 4, 11, True),
-        (2, 5, 11, True),
-        (2, 4, 9, True),
-        (2, 4, None, True),
-        (1, 9, 10, True),
-        (3, 0, 10, True),
-        (3, 9, 10, True),
+        (2, 5, 11, False),
+        (2, 3, 11, False),
+        (2, 0, 11, False),
+        (2, 4, 11, False),
+        (2, 99, 11, False),
+        (2, 4, 10, True),
+        (2, 5, 10, True),
+        (2, 4, 12, True),
+        (2, 5, 12, True),
+        (2, 5, None, True),
+        (1, 9, 11, True),
+        (3, 0, 11, True),
+        (3, 9, 11, True),
     ],
 )
 def test_a_configuration_is_editable_for_the_supported_configuration_and_package_majors(hass: HomeAssistant, version, minor_version, vtherm_major, read_only) -> None:
@@ -141,8 +142,8 @@ def test_views_are_json_serializable(hass: HomeAssistant) -> None:
 
 def test_the_supported_version_is_declared() -> None:
     """The dashboard declares the version of configuration that it supports."""
-    assert SUPPORTED_CONFIG_VERSION == (2, 4)
-    assert SUPPORTED_VTHERM_MAJOR == 10
+    assert SUPPORTED_CONFIG_VERSION == (2, 5)
+    assert SUPPORTED_VTHERM_MAJOR == 11
     assert vtherm_config.READ_ONLY_NEWER_VERSION == "config_version_newer"
 
 

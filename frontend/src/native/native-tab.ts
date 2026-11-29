@@ -10,7 +10,6 @@ import { translateErrorCode } from "../i18n.ts";
 import { shell, t } from "../shell-translations.ts";
 import {
   LABEL_ABOVE_HEIGHT,
-  autoTpiDefaults,
   defaultOf,
   definitionOf,
   entityChoices,
@@ -593,12 +592,7 @@ export class NativeTabElement extends LitElement {
 
   /** Propose the new value of a field. */
   private applyChange(field: FieldSpec, value: unknown): void {
-    const changes: Record<string, unknown> = { [field.key]: value };
-    // Versatile Thermostat gives new values to Auto TPI when the type of learning changes.
-    if (field.key === "auto_tpi_learning_type" && value !== this.values[field.key]) {
-      Object.assign(changes, autoTpiDefaults(value));
-    }
-    this.propose(changes);
+    this.propose({ [field.key]: value });
   }
 
   /** The user changed a control of the fallback. */
@@ -1390,7 +1384,6 @@ export class NativeTabElement extends LitElement {
     this.tiled = new Set(own.filter((field) => isCurrent(field) && groupOfField(field.key) !== undefined).map((field) => field.key));
     const descriptionKey = `description.${definition.tab}`;
     const baseError = this.fieldError("base");
-    const method = this.values["auto_tpi_calculation_method"];
     const title = this.text(`title.${definition.tab}`);
     // The fields of the section come first, then the option of inheritance and what it gives, then the advanced settings of the section.
     const content = html`${descriptionKey in this.statics.translations.english ? html`<p class="description">${this.text(descriptionKey)}</p>` : undefined}
@@ -1405,9 +1398,6 @@ export class NativeTabElement extends LitElement {
             : html`${this.renderInherited(specific)} ${this.renderInheritedTiles(specific)}`
           : this.renderFields([...specific, ...extra].filter(isCurrent), layout, ha, true)}`}
     ${this.renderAdvanced(own.filter(isAdvanced), layout, ha)} ${this.renderInsights(ha)}
-    ${extra.some((field) => field.key === "auto_tpi_learning_type") && typeof method === "string"
-      ? html`<p class="note">${t("config.calculation_method", { method: t(method === "ema" ? "config.method.ema" : "config.method.average") })}</p>`
-      : undefined}
     ${layout.presets === true ? this.renderPresets(layout) : undefined}`;
     const actions = renderCardActions(this.draft, this.language);
     if (ha && isDefined("ha-card")) {

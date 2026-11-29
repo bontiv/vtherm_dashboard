@@ -227,7 +227,7 @@ describe("the groups, the entities and the presets", () => {
     const values = { ...SWITCH, use_tpi_central_config: false, auto_tpi_mode: true };
     const closed = await render("core_tpi.tab.main", values);
     expect((find(closed.root, "ha-expansion-panel") as MockHaElement).expanded).toBe(false);
-    const refused = await render("core_tpi.tab.main", values, { errors: { auto_tpi_aggressiveness: "out_of_range" } });
+    const refused = await render("core_tpi.tab.main", values, { errors: { heater_heating_time: "out_of_range" } });
     const panel = find(refused.root, "ha-expansion-panel") as MockHaElement;
     expect(panel.expanded).toBe(true);
     expect(find(panel, 'ha-alert[alert-type="error"]')).not.toBeNull();
@@ -246,7 +246,7 @@ describe("the groups, the entities and the presets", () => {
   it("shows the temperatures of the presets in compact cells of the table, not with the number selector, with their unit and limits", async () => {
     host.hass.setWebSocketHandler((message) => {
       if (message["type"] === "vtherm_dashboard/get_thermostats") {
-        return { thermostats: [], has_central_config: true, central_config_id: "central", supported_config_version: [2, 4], supported_vtherm_major: 10 };
+        return { thermostats: [], has_central_config: true, central_config_id: "central", supported_config_version: [2, 5], supported_vtherm_major: 11 };
       }
       return { presets: [{ preset: "eco_temp", value: 17, entity_id: "number.eco", min: 7, max: 35, step: 0.1, unit: "°C" }] };
     });

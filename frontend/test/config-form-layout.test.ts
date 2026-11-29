@@ -147,8 +147,8 @@ describe("the advanced settings", () => {
 
   it("puts the settings of Auto TPI in the panel", async () => {
     const { root } = await render("core_tpi.tab.main", { ...SWITCH, use_tpi_central_config: false, auto_tpi_mode: true });
-    expect(keys(advanced(root))).toEqual(expect.arrayContaining(["auto_tpi_learning_type", "auto_tpi_aggressiveness", "heater_heating_time", "auto_tpi_enable_advanced_settings"]));
-    expect(currentKeys(root)).not.toContain("auto_tpi_learning_type");
+    expect(keys(advanced(root))).toEqual(expect.arrayContaining(["heater_heating_time", "auto_tpi_continuous_kext"]));
+    expect(currentKeys(root)).not.toContain("heater_heating_time");
   });
 
   it("keeps the delay of safety, its default percentage and the duration of the manual override out of the panel", async () => {
@@ -160,7 +160,7 @@ describe("the advanced settings", () => {
   it("classes the rare settings of every section as advanced", () => {
     const expected = {
       "main and type": ["last_seen_temperature_sensor_entity_id", "step_temperature", "heater_keep_alive", "vswitch_on_command", "vswitch_off_command", "auto_fan_mode", "auto_regulation_use_device_temp"],
-      "TPI and synchronization": ["minimal_activation_delay", "minimal_deactivation_delay", "tpi_threshold_low", "tpi_threshold_high", "auto_tpi_ema_alpha", "auto_tpi_avg_initial_weight", "sync_with_calibration"],
+      "TPI and synchronization": ["minimal_activation_delay", "minimal_deactivation_delay", "tpi_threshold_low", "tpi_threshold_high", "heater_heating_time", "auto_tpi_continuous_kext", "sync_with_calibration"],
       others: ["keep_alive_boiler_delay_sec", "safety_min_on_percent", "repair_incorrect_state", "temperature_change_tolerance", "failure_detection_enable_template", "lock_code", "auto_relock_sec"],
     };
     for (const [group, list] of Object.entries(expected)) {

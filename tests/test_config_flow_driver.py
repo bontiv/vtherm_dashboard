@@ -369,7 +369,7 @@ async def test_unknown_entry_and_unknown_tab(hass: HomeAssistant, writer: Config
     assert flows_in_progress(hass) == 0
 
 
-@pytest.mark.parametrize(("version", "vtherm_major"), [(3, 10), (2, 11), (2, None)])
+@pytest.mark.parametrize(("version", "vtherm_major"), [(3, 11), (2, 10), (2, None)])
 async def test_a_configuration_that_the_dashboard_cannot_verify_is_not_edited(
     hass: HomeAssistant, writer: ConfigWriter, monkeypatch: pytest.MonkeyPatch, version: int, vtherm_major: int | None
 ) -> None:

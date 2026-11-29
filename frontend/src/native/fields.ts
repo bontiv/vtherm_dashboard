@@ -272,14 +272,3 @@ export function missingRequired(fields: readonly FieldSpec[], values: Readonly<R
     return value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
   });
 }
-
-/** The values that Versatile Thermostat gives to Auto TPI when the type of learning changes. */
-export function autoTpiDefaults(learningType: unknown): Readonly<Record<string, unknown>> {
-  if (learningType === "discovery") {
-    return { auto_tpi_calculation_method: "average", auto_tpi_avg_initial_weight: 1 };
-  }
-  if (learningType === "fine_tuning") {
-    return { auto_tpi_calculation_method: "ema", auto_tpi_ema_alpha: 0.08, auto_tpi_ema_decay_rate: 0.12 };
-  }
-  return {};
-}

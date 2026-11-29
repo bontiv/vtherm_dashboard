@@ -18,9 +18,9 @@ lists what is ported from where, how the port is checked against the Python code
 ## The ported functions
 | TypeScript (`frontend/src/insights/`) | Versatile Thermostat (`custom_components/versatile_thermostat/`) | Covered by fixtures |
 | --- | --- | --- |
-| `tpiDecision` (`tpi.ts`) | `prop_algo_tpi.py`: `TpiAlgorithm.calculate`, `TpiAlgorithm.on_percent`; `prop_handler_tpi.py`: `TPIHandler.init_algorithm` (thresholds, no outdoor sensor); `thermostat_prop.py`: `ThermostatProp.on_percent` (`max_on_percent`); `base_thermostat.py`: `post_init` (`cycle_min` at least 1); `cycle_scheduler.py`: `CycleScheduler.start_cycle` (share realized by a switch, valve) | Yes, `tpi.json` |
+| `tpiDecision` (`tpi.ts`) | `prop_algo_tpi.py`: `TpiAlgorithm.calculate`, `TpiAlgorithm._update_threshold_cut` (the hysteresis of `tpi_threshold_low` and `tpi_threshold_high`, which no longer reads the slope since 11), `TpiAlgorithm.on_percent`; `prop_handler_tpi.py`: `TPIHandler.init_algorithm` (thresholds, no outdoor sensor); `thermostat_prop.py`: `ThermostatProp.on_percent` (`max_on_percent`); `base_thermostat.py`: `post_init` (`cycle_min` at least 1); `cycle_scheduler.py`: `CycleScheduler.start_cycle` (share realized by a switch, valve) | Yes, `tpi.json` |
 | `cycleTimes` (`tpi.ts`) | `cycle_scheduler.py`: `calculate_cycle_times` | Yes, `cycle-times.json` |
-| `tpiHistory` (`tpi.ts`) | `tpiDecision` at each cycle; the slope of `slopeHistory` when no recorded slope is given | Through `tpiDecision` |
+| `tpiHistory` (`tpi.ts`) | `tpiDecision` at each cycle, with the hysteresis state of the thresholds carried from one cycle to the next; the slope of `slopeHistory` when no recorded slope is given, which `tpiDecision` keeps for information | Through `tpiDecision` |
 | `ExponentialMovingAverage` (`slope.ts`) | `ema.py`: `ExponentialMovingAverage.calculate_ema`, with `DEFAULT_SHORT_EMA_PARAMS` of `const.py` | Yes, `slope.json` |
 | `WindowOpenDetectionAlgorithm` (`slope.ts`) | `open_window_algorithm.py`: `add_temp_measurement`, `check_age_last_measurement`, `is_window_open_detected`, `is_window_close_detected` | Yes, `slope.json` |
 | `slopeHistory` (`slope.ts`) | `base_thermostat.py`: `_async_update_temp` and `async_control_heating`; `feature_window_manager.py`: `manage_window_auto` (the order of the calls) | Yes, `slope.json` |
@@ -42,6 +42,13 @@ The rules that are not replayed, and why:
 - In `sensorGaps`, VT checks the age of the measurements at each cycle and each measurement, so a silence barely longer than the delay can
   end before a check; it is still marked. The safety mode also needs a share of at least `safety_min_on_percent` (default 0.5), and a
   thermostat over climate never enters it: the panel says so.
+
+### What the reference 11.0.0 changed
+`TpiAlgorithm` replaced the slope-based test of `tpi_threshold_low` and `tpi_threshold_high` by a hysteresis on the overshoot: the cut
+is set when the room goes above the target by more than the high threshold, released under the low one, and kept in between. The slope
+and the cooling sign of the old test are gone, so the port takes and returns the state (`cut` in `TpiState` and `TpiDecision`) and
+`tpiHistory` carries it from one cycle to the next. The fixtures of `tpi.json` follow, `threshold_flat` and `threshold_unknown_slope`
+now heating nothing.
 
 ## The fixtures
 `tests/test_insights_fixtures.py` imports the modules of Versatile Thermostat from the folder of `VTHERM_VERSATILE_THERMOSTAT_DIR` (`prop_algo_tpi`, `cycle_scheduler`, `ema`,

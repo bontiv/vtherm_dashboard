@@ -254,27 +254,15 @@ describe("the tab TPI and Auto TPI", () => {
 
   it("shows the configuration of Auto TPI when it is on", async () => {
     const { root } = await render("core_tpi.tab.main", { ...SWITCH, use_tpi_central_config: false, auto_tpi_mode: true });
-    expect(labels(root)).toEqual(expect.arrayContaining(["auto_tpi_learning_type", "auto_tpi_aggressiveness", "heater_heating_time", "heater_cooling_time", "auto_tpi_heating_rate", "auto_tpi_continuous_kext", "auto_tpi_enable_advanced_settings"]));
-    expect([input(root, "heater_heating_time")?.value, input(root, "heater_cooling_time")?.value]).toEqual(["5", "5"]);
+    expect(labels(root)).toEqual(expect.arrayContaining(["heater_heating_time", "auto_tpi_continuous_kext"]));
+    expect(input(root, "heater_heating_time")?.value).toBe("5");
+    expect((input(root, "auto_tpi_continuous_kext") as HTMLInputElement | null)?.checked).toBe(false);
   });
 
-  it("gives the weighted average with a weight of 1 when the learning becomes discovery", async () => {
-    const { root, proposals } = await render("core_tpi.tab.main", { ...SWITCH, use_tpi_central_config: false, auto_tpi_mode: true, auto_tpi_learning_type: "fine_tuning" });
-    change(find<HTMLSelectElement>(root, "#field-auto_tpi_learning_type"), "discovery");
-    expect(proposals).toEqual([{ auto_tpi_learning_type: "discovery", auto_tpi_calculation_method: "average", auto_tpi_avg_initial_weight: 1 }]);
-  });
-
-  it("gives EMA with alpha 0.08 and decay 0.12 when the learning becomes fine tuning", async () => {
-    const { root, proposals } = await render("core_tpi.tab.main", { ...SWITCH, use_tpi_central_config: false, auto_tpi_mode: true, auto_tpi_learning_type: "discovery" });
-    change(find<HTMLSelectElement>(root, "#field-auto_tpi_learning_type"), "fine_tuning");
-    expect(proposals[0]).toEqual({ auto_tpi_learning_type: "fine_tuning", auto_tpi_calculation_method: "ema", auto_tpi_ema_alpha: 0.08, auto_tpi_ema_decay_rate: 0.12 });
-  });
-
-  it("shows the advanced settings of EMA with their defaults", async () => {
-    const { root } = await render("core_tpi.tab.main", { ...SWITCH, use_tpi_central_config: false, auto_tpi_mode: true, auto_tpi_enable_advanced_settings: true, auto_tpi_calculation_method: "ema" });
-    expect([input(root, "auto_tpi_ema_alpha")?.value, input(root, "auto_tpi_ema_decay_rate")?.value, input(root, "auto_tpi_continuous_kext_alpha")?.value]).toEqual(["0.15", "0.08", "0.04"]);
-    expect([input(root, "auto_tpi_continuous_kext_alpha")?.min, input(root, "auto_tpi_continuous_kext_alpha")?.max]).toEqual(["0.005", "0.2"]);
-    expect(root.textContent).toContain("Calculation method: EMA");
+  it("proposes the heating time when it changes", async () => {
+    const { root, proposals } = await render("core_tpi.tab.main", { ...SWITCH, use_tpi_central_config: false, auto_tpi_mode: true });
+    change(input(root, "heater_heating_time") as HTMLInputElement, "10");
+    expect(proposals.at(-1)).toEqual({ heater_heating_time: 10 });
   });
 });
 
@@ -282,7 +270,7 @@ describe("the tab presets", () => {
   function withPresets(own: { preset: string; value: number }[]) {
     host.hass.setWebSocketHandler((message) => {
       if (message["type"] === "vtherm_dashboard/get_thermostats") {
-        return { thermostats: [], has_central_config: true, central_config_id: "central", supported_config_version: [2, 4], supported_vtherm_major: 10 };
+        return { thermostats: [], has_central_config: true, central_config_id: "central", supported_config_version: [2, 5], supported_vtherm_major: 11 };
       }
       const list = message["entry_id"] === "central" ? [{ preset: "eco_temp", value: 18 }] : own;
       return { presets: list.map((preset) => ({ ...preset, entity_id: `number.${preset.preset}`, min: 7, max: 35, step: 0.1, unit: "°C" })) };

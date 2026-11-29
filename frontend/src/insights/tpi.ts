@@ -41,10 +41,20 @@ export interface TpiState {
   readonly room: number;
   /** The outdoor temperature; undefined = no outdoor sensor. */
   readonly outdoor?: number;
-  /** The slope of the room temperature, in degrees per hour (see `slopeHistory`); undefined = unknown, the thresholds do not apply. */
+  /** The slope of the room temperature, in degrees per hour (see `slopeHistory`).
+   *
+   * Versatile Thermostat 11 no longer reads it in the TPI thresholds: it is kept in the input so that the callers do not change, but
+   * {@link tpiDecision} ignores it.
+   */
   readonly slope?: number;
-  /** True in cooling mode: VT reverses the differences and the slope. */
+  /** True in cooling mode: VT reverses the differences. */
   readonly cooling?: boolean;
+  /**
+   * `_threshold_cut` of `TpiAlgorithm`: True when the thresholds stopped the heating and it has not resumed yet. The algorithm keeps
+   * it from one calculation to the next, so {@link tpiDecision} takes it and returns the new value; omitted = False, as a fresh
+   * algorithm.
+   */
+  readonly cut?: boolean;
 }
 
 /**
@@ -53,9 +63,9 @@ export interface TpiState {
  * - `max_on`: lowered to `max_on_percent`;
  * - `too_short`: the on time is shorter than `minimal_activation_delay`, VT does not heat in this cycle;
  * - `off_too_short`: the off time is shorter than `minimal_deactivation_delay`, VT heats the whole cycle;
- * - `threshold_stop`: the room is above the target by more than `tpi_threshold_high` while its temperature rises, VT stops;
- * - `threshold_hold`: the room is above the target by more than `tpi_threshold_low` while its temperature falls, VT stays stopped
- *   (it heats again once the room is at most `tpi_threshold_low` above the target);
+ * - `threshold_stop`: the room went above the target by more than `tpi_threshold_high`, VT stops until it falls back under
+ *   `tpi_threshold_low`;
+ * - `threshold_hold`: the heating is still stopped, the room has not yet fallen back under the target plus `tpi_threshold_low`;
  * - `no_outdoor`: no outdoor sensor, VT removes the outdoor part.
  */
 export type TpiNote = "capped" | "max_on" | "too_short" | "off_too_short" | "threshold_stop" | "threshold_hold" | "no_outdoor";
@@ -83,6 +93,8 @@ export interface TpiDecision {
   readonly cycleSec: number;
   /** Why the result differs from `raw`. */
   readonly notes: readonly TpiNote[];
+  /** `_threshold_cut` after this calculation: pass it as `cut` to the next one to replay the hysteresis. */
+  readonly cut: boolean;
 }
 
 /** The result of {@link cycleTimes}. */
@@ -153,11 +165,9 @@ export function tpiDecision(settings: TpiSettings, state: TpiState): TpiDecision
   const coefExt = hasOutdoor ? settings.coefExt : 0;
   let deltaTemp: number;
   let deltaExtTemp: number;
-  let slope = state.slope;
   if (cooling) {
     deltaTemp = state.room - state.target;
     deltaExtTemp = state.outdoor !== undefined ? state.outdoor - state.target : 0;
-    slope = slope !== undefined ? -slope : undefined;
   } else {
     deltaTemp = state.target - state.room;
     deltaExtTemp = state.outdoor !== undefined ? state.target - state.outdoor : 0;
@@ -168,11 +178,21 @@ export function tpiDecision(settings: TpiSettings, state: TpiState): TpiDecision
   const maxOn = settings.maxOnPercent ?? undefined;
 
   // TPIHandler.init_algorithm sets both thresholds to 0 when one is 0; TpiAlgorithm applies them when both are not 0.
+  // TpiAlgorithm._update_threshold_cut: a hysteresis on the overshoot, which does not read the slope any more in Versatile Thermostat 11.
   const applyThreshold = settings.thresholdLow !== 0.0 && settings.thresholdHigh !== 0.0;
+  const overshoot = -deltaTemp;
+  let cut = state.cut === true;
+  if (!applyThreshold) {
+    cut = false;
+  } else if (overshoot > settings.thresholdHigh) {
+    cut = true;
+  } else if (overshoot < settings.thresholdLow) {
+    cut = false;
+  }
   let calculated: number;
-  if (applyThreshold && slope !== undefined && ((slope > 0.0 && -deltaTemp > settings.thresholdHigh) || (slope < 0.0 && -deltaTemp > settings.thresholdLow))) {
+  if (applyThreshold && cut) {
     calculated = 0;
-    notes.push(slope > 0.0 ? "threshold_stop" : "threshold_hold");
+    notes.push(overshoot > settings.thresholdHigh ? "threshold_stop" : "threshold_hold");
   } else {
     calculated = raw;
     if (calculated > 1) {
@@ -205,7 +225,7 @@ export function tpiDecision(settings: TpiSettings, state: TpiState): TpiDecision
   }
   // CycleScheduler.start_cycle: a switch realizes on_time_sec / cycle; a valve applies the share itself (delays do not apply).
   const percent = settings.valve === true ? onPercent : cycleSec > 0 ? times.onSec / cycleSec : 0;
-  return { roomPart, outdoorPart, raw, onPercent, percent, onSec: times.onSec, offSec: times.offSec, cycleSec, notes };
+  return { roomPart, outdoorPart, raw, onPercent, percent, onSec: times.onSec, offSec: times.offSec, cycleSec, notes, cut };
 }
 
 /** Options of {@link tpiHistory}. */
@@ -221,8 +241,10 @@ export interface TpiHistoryOptions {
  * The share that VT would apply over a period, one point per cycle, with the settings given.
  *
  * Applies {@link tpiDecision} at `start` and every `cycleMin` after it, with the values that the series have at that time. The
- * slope is the recorded one when given, else {@link slopeHistory} of the room. VT also recomputes the share at each measurement and
- * starts a cycle early when the running one is idle (`CycleScheduler.start_cycle`): the replay keeps one share per cycle.
+ * hysteresis state of the thresholds is carried from one cycle to the next, as `TpiAlgorithm` does. The slope is kept for the
+ * callers but no longer read, since Versatile Thermostat 11 dropped it from the thresholds. VT also recomputes the share at each
+ * measurement and starts a cycle early when the running one is idle (`CycleScheduler.start_cycle`): the replay keeps one share per
+ * cycle.
  *
  * @param settings - The TPI settings to try.
  * @param input - The recorded series; `outdoor` is left out without outdoor sensor.
@@ -241,6 +263,7 @@ export function tpiHistory(
   const cycleMs = Math.max(1, settings.cycleMin) * 60_000;
   const slope = input.slope ?? slopeHistory(input.room, start, end, { cycleMin: settings.cycleMin });
   const points: Sample[] = [];
+  let cut = false;
   if (indexAt(input.room, end) < 0) {
     return points;
   }
@@ -252,7 +275,14 @@ export function tpiHistory(
     }
     const outdoor = input.outdoor === undefined ? undefined : valueAt(input.outdoor, t);
     const slopeNow = valueAt(slope, t);
-    const decision = tpiDecision(settings, { room, target, ...(outdoor === undefined ? {} : { outdoor }), ...(slopeNow === undefined ? {} : { slope: slopeNow }) });
+    const decision = tpiDecision(settings, {
+      room,
+      target,
+      ...(outdoor === undefined ? {} : { outdoor }),
+      ...(slopeNow === undefined ? {} : { slope: slopeNow }),
+      cut,
+    });
+    cut = decision.cut;
     points.push({ t, v: options.value === "onPercent" ? decision.onPercent : decision.percent });
   }
   return points;

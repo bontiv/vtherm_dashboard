@@ -51,8 +51,8 @@ async def test_list_the_thermostats_and_say_whether_there_is_a_central_configura
         }
     ]
     assert (result["has_central_config"], result["central_config_id"]) == (True, central.entry_id)
-    assert result["supported_config_version"] == [2, 4]
-    assert result["supported_vtherm_major"] == 10
+    assert result["supported_config_version"] == [2, 5]
+    assert result["supported_vtherm_major"] == 11
     json.dumps(result)
 
 
@@ -94,7 +94,7 @@ async def test_a_configuration_of_a_newer_major_version_is_read_only(hass: HomeA
     assert (result["read_only"], result["read_only_reason"]) == (True, "config_version_newer")
 
 
-@pytest.mark.parametrize("version", ["11.0.0", "9.9.9", "not a version", None])
+@pytest.mark.parametrize("version", ["10.0.0", "12.0.0", "not a version", None])
 async def test_a_package_that_is_not_verified_makes_every_read_command_read_only(hass: HomeAssistant, client, version) -> None:
     """With another major version of the package, or a version that cannot be read, the configurations are read-only."""
     mock_integration(hass, MockModule(VTHERM_DOMAIN, partial_manifest={} if version is None else {"version": version}), built_in=False)
@@ -102,7 +102,7 @@ async def test_a_package_that_is_not_verified_makes_every_read_command_read_only
     central = add_entry(hass, CENTRAL_TYPE, "Central configuration")
     await client.send_json_auto_id({"type": f"{PREFIX}/get_thermostats"})
     result = (await client.receive_json())["result"]
-    assert (result["thermostats"][0]["read_only"], result["supported_vtherm_major"]) == (True, 10)
+    assert (result["thermostats"][0]["read_only"], result["supported_vtherm_major"]) == (True, 11)
     await client.send_json_auto_id({"type": f"{PREFIX}/get_config", "entry_id": salon.entry_id})
     assert (await client.receive_json())["result"]["read_only_reason"] == "config_version_newer"
     await client.send_json_auto_id({"type": f"{PREFIX}/get_central_config"})

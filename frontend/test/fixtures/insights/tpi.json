@@ -299,10 +299,10 @@
       "high": 0.5
     },
     "output": {
-      "calculated_on_percent": 0.12,
-      "on_percent": 0.12,
-      "on_time_sec": 36,
-      "off_time_sec": 264,
+      "calculated_on_percent": 0,
+      "on_percent": 0,
+      "on_time_sec": 0,
+      "off_time_sec": 300,
       "forced_by_timing": false
     }
   },
@@ -322,10 +322,10 @@
       "high": 0.5
     },
     "output": {
-      "calculated_on_percent": 0.12,
-      "on_percent": 0.12,
-      "on_time_sec": 36,
-      "off_time_sec": 264,
+      "calculated_on_percent": 0,
+      "on_percent": 0,
+      "on_time_sec": 0,
+      "off_time_sec": 300,
       "forced_by_timing": false
     }
   },

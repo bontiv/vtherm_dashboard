@@ -24,36 +24,7 @@
       "multiple": false
     }
   ],
-  "STEP_AUTO_TPI_AVG_SETTINGS_SCHEMA": [
-    {
-      "key": "auto_tpi_avg_initial_weight",
-      "required": true,
-      "default": 1,
-      "kind": "integer"
-    }
-  ],
   "STEP_AUTO_TPI_CONFIGURATION_SCHEMA": [
-    {
-      "key": "auto_tpi_learning_type",
-      "required": true,
-      "default": "discovery",
-      "kind": "select",
-      "options": [
-        "discovery",
-        "fine_tuning"
-      ],
-      "translation_key": "auto_tpi_learning_type",
-      "multiple": false
-    },
-    {
-      "key": "auto_tpi_aggressiveness",
-      "required": true,
-      "default": 1.0,
-      "kind": "number",
-      "min": 0.5,
-      "max": 1.0,
-      "step": 0.01
-    },
     {
       "key": "heater_heating_time",
       "required": false,
@@ -62,58 +33,10 @@
       "unit": "min"
     },
     {
-      "key": "heater_cooling_time",
-      "required": false,
-      "default": 5,
-      "kind": "integer",
-      "unit": "min"
-    },
-    {
-      "key": "auto_tpi_heating_rate",
-      "required": true,
-      "default": 0.0,
-      "kind": "number"
-    },
-    {
       "key": "auto_tpi_continuous_kext",
       "required": false,
       "default": false,
       "kind": "boolean"
-    },
-    {
-      "key": "auto_tpi_enable_advanced_settings",
-      "required": false,
-      "default": false,
-      "kind": "boolean"
-    }
-  ],
-  "STEP_AUTO_TPI_EMA_SETTINGS_SCHEMA": [
-    {
-      "key": "auto_tpi_ema_alpha",
-      "required": true,
-      "default": 0.15,
-      "kind": "number",
-      "min": 0.0,
-      "max": 1.0,
-      "step": 0.01
-    },
-    {
-      "key": "auto_tpi_ema_decay_rate",
-      "required": true,
-      "default": 0.08,
-      "kind": "number",
-      "min": 0.0,
-      "max": 1.0,
-      "step": 0.01
-    },
-    {
-      "key": "auto_tpi_continuous_kext_alpha",
-      "required": true,
-      "default": 0.04,
-      "kind": "number",
-      "min": 0.005,
-      "max": 0.2,
-      "step": 0.005
     }
   ],
   "STEP_CENTRAL_ADVANCED_DATA_SCHEMA": [
@@ -302,8 +225,8 @@
         "sensor",
         "input_number"
       ],
-      "reorder": false,
       "multiple": false,
+      "reorder": false,
       "device_classes": [
         "temperature"
       ]
@@ -381,8 +304,8 @@
         "sensor",
         "input_number"
       ],
-      "reorder": false,
       "multiple": false,
+      "reorder": false,
       "device_classes": [
         "power"
       ]
@@ -396,8 +319,8 @@
         "sensor",
         "input_number"
       ],
-      "reorder": false,
       "multiple": false,
+      "reorder": false,
       "device_classes": [
         "power"
       ]
@@ -433,8 +356,8 @@
         "binary_sensor",
         "input_boolean"
       ],
-      "reorder": false,
-      "multiple": false
+      "multiple": false,
+      "reorder": false
     }
   ],
   "STEP_CENTRAL_SPEC_MAIN_DATA_SCHEMA": [
@@ -447,8 +370,8 @@
         "sensor",
         "input_number"
       ],
-      "reorder": false,
       "multiple": false,
+      "reorder": false,
       "device_classes": [
         "temperature"
       ]
@@ -782,8 +705,8 @@
         "input_number",
         "number"
       ],
-      "reorder": false,
       "multiple": false,
+      "reorder": false,
       "device_classes": [
         "humidity"
       ]
@@ -814,8 +737,8 @@
         "input_number",
         "number"
       ],
-      "reorder": false,
       "multiple": false,
+      "reorder": false,
       "device_classes": [
         "temperature"
       ]
@@ -830,8 +753,8 @@
         "input_datetime",
         "number"
       ],
-      "reorder": false,
-      "multiple": false
+      "multiple": false,
+      "reorder": false
     },
     {
       "key": "cycle_min",
@@ -890,8 +813,8 @@
         "binary_sensor",
         "input_boolean"
       ],
-      "reorder": false,
-      "multiple": false
+      "multiple": false,
+      "reorder": false
     },
     {
       "key": "use_motion_central_config",
@@ -1271,8 +1194,8 @@
         "binary_sensor",
         "input_boolean"
       ],
-      "reorder": false,
-      "multiple": false
+      "multiple": false,
+      "reorder": false
     },
     {
       "key": "use_window_central_config",

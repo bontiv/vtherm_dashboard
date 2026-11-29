@@ -69,7 +69,8 @@ that fails does not undo the configuration, and is reported on its field.
   `config_version_unsupported`. The package version comes from `async_get_integration` (`async_vtherm_major` in `vtherm_config.py`), so the
   WebSocket commands that read are asynchronous and pass the major to the builders.
 - `SUPPORTED_CONFIG_VERSION` in `vtherm_config.py` is the version of configuration (`CONFIG_VERSION`, `CONFIG_MINOR_VERSION`) that the
-  embedded schema describes. It is not the editing rule.
+  embedded schema describes. It is not the editing rule. It is `(2, 5)` today, and `SUPPORTED_VTHERM_MAJOR` is `11`: configuration 2.5
+  is the one of Versatile Thermostat 11.0.0.
 - A test compares this version, the domain and the types with the Versatile Thermostat of the folder of `VTHERM_VERSATILE_THERMOSTAT_DIR`.
 - `shared/vtherm-config-schemas.json` describes every form of the flow (key, kind, default, limits). `tests/test_schema_drift.py`
   compares it with the forms of the Versatile Thermostat of the environment and names every field that was added, removed or changed.

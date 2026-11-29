@@ -115,8 +115,8 @@ Lists the thermostats, ordered by name, and tells whether a central configuratio
 | `thermostats` | `list` | Each thermostat: `id` (identifier of its configuration entry), `name`, `type` (`over_switch`, `over_climate` or `over_valve`), `read_only`, and where it is in Home Assistant (see below). The central configuration is not in the list. |
 | `has_central_config` | `boolean` | Whether the central configuration exists. |
 | `central_config_id` | `string` or `null` | The identifier of the central configuration. |
-| `supported_config_version` | `list` | The version and the minor version of configuration that the embedded schema describes, for example `[2, 4]`. It is not the editing rule. |
-| `supported_vtherm_major` | `integer` | The major version of the Versatile Thermostat package that the dashboard has verified, for example `10`. A client of an older dashboard may not receive it. |
+| `supported_config_version` | `list` | The version and the minor version of configuration that the embedded schema describes, for example `[2, 5]`. It is not the editing rule. |
+| `supported_vtherm_major` | `integer` | The major version of the Versatile Thermostat package that the dashboard has verified, for example `11`. A client of an older dashboard may not receive it. |
 
 Where each thermostat is, read from the registries of Home Assistant. Every field is `null` when the registries do not have it, for
 example for a thermostat that is not loaded.

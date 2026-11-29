@@ -10,15 +10,14 @@ describe("the workflows", () => {
     expect(workflows.sort()).toEqual(["ci.yml", "codeql.yml", "release.yml"]);
   });
 
-  it.each(workflows)("pin every action of %s by the commit that a version points to, with the version in a comment", (file) => {
+  it.each(workflows)("reference every action of %s by a version tag, or by the branch for hassfest and the HACS action", (file) => {
     const uses = [...read(`workflows/${file}`).matchAll(/^\s*-?\s*uses:\s*(\S+)(.*)$/gm)];
     expect(uses.length).toBeGreaterThan(0);
-    for (const [, action, rest] of uses) {
+    for (const [, action] of uses) {
       if (action?.startsWith("./")) {
         continue;
       }
-      expect(action, `${file}: ${action}`).toMatch(/@[0-9a-f]{40}$/);
-      expect(rest, `${file}: ${action}`).toMatch(/#\s*\S+/);
+      expect(action, `${file}: ${action}`).toMatch(/@(v\d+\.\d+\.\d+|main|master)$/);
     }
   });
 

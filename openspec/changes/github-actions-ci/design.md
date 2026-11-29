@@ -71,7 +71,7 @@ Job `publish-npm` dans `release.yml` (le fichier déclaré sur npmjs.com est cel
 
 ### 9. Sécurité de la chaîne
 - `permissions: contents: read` par défaut au niveau du workflow, élargi par job.
-- Actions tierces et GitHub épinglées par SHA de commit avec la version en commentaire. Dependabot (`github-actions`, hebdomadaire) propose les mises à jour.
+- Actions référencées par étiquette de version (`actions/checkout@v7.0.1`), pas par SHA de commit. `hacs/action` et `hassfest` suivent leur branche (`main`, `master`). Dependabot (`github-actions`, hebdomadaire) propose les mises à jour.
 - `actions/checkout` avec `persist-credentials: false`.
 
 ## Risks / Trade-offs
@@ -81,7 +81,7 @@ Job `publish-npm` dans `release.yml` (le fichier déclaré sur npmjs.com est cel
 - [CodeQL en `build-mode: none` pour TypeScript : couverture un peu moins précise qu'avec build] → Acceptable, supporté par GitHub pour ces langages.
 - [Un tag posé avant le commit de version échoue à la validation] → Supprimer le tag, corriger le manifest, recréer le tag.
 - [La HACS Action contrôle aussi des réglages du dépôt (description, topics, issues), maintenant renseignés] → Un contrôle exclu doit être justifié dans le workflow. Seul le contrôle du dépôt `home-assistant/brands` est exclu, décision du projet : ce dépôt refuse les intégrations personnalisées et l'icône est dans `brand/`.
-- [`hacs/action` et `hassfest` n'ont pas de tags de version stables (`main`, `master`)] → Épinglage par SHA et mise à jour par Dependabot.
+- [Une étiquette peut être déplacée par le propriétaire de l'action, et `hacs/action` et `hassfest` suivent une branche] → Risque accepté par le projet pour la lisibilité ; Dependabot propose les mises à jour des étiquettes.
 - [Un tag mal formé n'est détecté qu'après son push] → Le job échoue sans rien publier ; supprimer et recréer le tag.
 - [Réglages hors dépôt (code scanning, protection de branche) non vérifiables par le code] → Les lister dans la documentation contributeur.
 - [`hassfest` sur une intégration personnalisée qui dépend de `versatile_thermostat` : il ignore l'existence des dépendances quand il est lancé sur un dossier d'intégration, ce que le code source actuel de `hassfest` confirme] → À vérifier au premier passage du job.

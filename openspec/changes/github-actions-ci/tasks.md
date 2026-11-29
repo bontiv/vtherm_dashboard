@@ -27,7 +27,7 @@ Ce change est appliqué après `ui-plugin-dashboard` et prévaut sur lui pour le
 - [x] 3.7 Documenter dans `docs/contributing/publishing.md` (créée par `ui-plugin-dashboard` 11.3) la déclaration du trusted publisher (à faire juste avant le premier tag réel, car la configuration expire si aucune publication ne la valide sous 2 jours, et les essais en dry-run ne la valident pas), et la relance après échec ; vérifier que le contrôle de documentation passe
 
 ## 4. Entretien des actions
-- [ ] 4.1 Épingler toutes les actions par SHA de commit avec la version en commentaire, ajouter `persist-credentials: false` aux checkouts et créer `.github/dependabot.yml` (écosystème `github-actions`, hebdomadaire) ; vérifier avec `grep` qu'aucune action n'est référencée par une étiquette mobile et que Dependabot reconnaît le fichier
+- [ ] 4.1 Référencer toutes les actions par étiquette de version (`hacs/action` et `hassfest` par leur branche), ajouter `persist-credentials: false` aux checkouts et créer `.github/dependabot.yml` (écosystème `github-actions`, hebdomadaire) ; vérifier avec `scripts/workflows.test.ts` que chaque action est référencée par une étiquette de version ou par `main` / `master`, et que Dependabot reconnaît le fichier
 
 ## Workflow follow-up
 - Appliquer après `ui-plugin-dashboard`, sinon les jobs échouent faute de code, et après la publication de `vtherm_api` avec le registre des plugins UI.

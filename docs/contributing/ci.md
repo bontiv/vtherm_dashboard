@@ -44,11 +44,11 @@ with a secret. The checkouts do not keep the token (`persist-credentials: false`
 
 A run for a reference is cancelled by the next commit on it, except on the default branch, where every run is kept.
 
-### The actions are pinned
-Each action is written with the commit that a version points to, and the version in a comment: `uses: actions/checkout@3d3c42e... # v7.0.1`.
-A moving tag could change what runs in the repository without a commit. Dependabot proposes the new commits. `hassfest` and the HACS
-action have no stable tag, only a branch, which is one more reason to pin them. `scripts/workflows.test.ts` checks the pins, the rights
-and the triggers of the three workflows, and `actionlint` checks their syntax (`brew install actionlint`, then `actionlint`).
+### The actions are referenced by tag
+Each action is written with a version tag: `uses: actions/checkout@v7.0.1`. Dependabot proposes the new tags. `hassfest` and the HACS
+action follow their branch (`master` and `main`), so that they check the repository against the current rules. `scripts/workflows.test.ts`
+checks the references, the rights and the triggers of the three workflows, and `actionlint` checks their syntax (`brew install actionlint`,
+then `actionlint`).
 
 ### The check of the brands
 The HACS action is run with `ignore: brands`. This check asks for the integration to be in the repository `home-assistant/brands`, which

@@ -82,7 +82,7 @@ When Versatile Thermostat changes:
 2. For each difference of `test_schema_drift.py`, update the native tab that shows the form.
 3. Run `pytest tests/test_schema_drift.py --update-schemas` to write the new description, and commit it with the change of the tab.
 4. If the version of configuration changed, review the migration of Versatile Thermostat, then update `SUPPORTED_CONFIG_VERSION`.
-5. If the supported versions of the package changed, update `SUPPORTED_VTHERM_VERSIONS` and `SUPPORTED_VTHERM_MAJOR`. A test compares the manifest of the checkout with the range.
+5. If the supported versions of the package changed, update `SUPPORTED_VTHERM_VERSIONS`. A test compares the manifest of the checkout with the range.
 
 ## Add a step
 

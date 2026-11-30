@@ -119,8 +119,7 @@ def test_a_configuration_is_editable_for_the_supported_configuration_major_and_p
     entry = add_entry(hass, "thermostat_over_switch", "Salon", version=version, minor_version=minor_version)
     package = None if vtherm_version is None else parse_version(vtherm_version)
     view = read_config(hass, entry.entry_id, package)
-    assert view.read_only is read_only
-    assert view.read_only_reason == (vtherm_config.READ_ONLY_NEWER_VERSION if read_only else None)
+    assert view.read_only_reason == (READ_ONLY_NEWER_VERSION if read_only else None)
     assert list_thermostats(hass, package)[0].read_only is read_only
     assert vtherm_config.read_only_reason(entry, package) == view.read_only_reason
 
@@ -165,7 +164,7 @@ def test_the_supported_version_is_declared() -> None:
     """The dashboard declares the version of configuration that it supports."""
     assert SUPPORTED_CONFIG_VERSION == (2, 5)
     assert SUPPORTED_VTHERM_VERSIONS == ">=10.6.6,<12.0"
-    assert vtherm_config.READ_ONLY_NEWER_VERSION == "config_version_newer"
+    assert READ_ONLY_NEWER_VERSION == "config_version_newer"
 
 
 def add_device_and_climate(hass: HomeAssistant, entry: MockConfigEntry) -> tuple[dr.DeviceEntry, er.RegistryEntry]:

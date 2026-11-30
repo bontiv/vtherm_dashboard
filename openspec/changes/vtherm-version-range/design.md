@@ -20,24 +20,25 @@ configuration schema is guarded separately by `SUPPORTED_CONFIG_MAJOR`; that gua
 
 ## Decisions
 
-1. **Declare a PEP 440 specifier string**, `SUPPORTED_VTHERM_VERSIONS = ">=10.6.6,<12"`, parsed with
-   `packaging.specifiers.SpecifierSet`. Alternatives: two constants (min and max) are less readable and
-   hard to extend; a list of majors cannot express the 10.6.6 floor. `packaging` ships with Home
-   Assistant, so no new dependency is added (to confirm in the first task).
+1. **Declare a constraint string**, `SUPPORTED_VTHERM_VERSIONS = ">=10.6.6,<12.0"`, evaluated by the
+   existing `version_constraints` module (the one the UI plugins use). The module needs `major.minor`
+   at least, so the upper bound is written `<12.0`, which means the same as `<12`. Alternatives: two
+   constants (min and max) are less readable; a list of majors cannot express the 10.6.6 floor;
+   `packaging.SpecifierSet` adds a dependency and a second version grammar.
 2. **Reduce the installed version to its numeric release before matching.** Extract the leading
    `\d+(\.\d+){0,2}` with a regular expression, pad to three numbers, and test that `Version`.
    Rationale: it handles `11.0.0.beta1`, `11.0.0b1`, `11.2.3-rc1` and `v11.0.0` the same way, and
-   never raises on a suffix. Alternative: `SpecifierSet(prereleases=True)` on the parsed version only
-   fixes valid PEP 440 spellings, not `.beta1`.
+   never raises on a suffix. Alternative: allowing pre-releases in the parser only fixes the valid
+   spellings, not `.beta1`.
 3. **A pre-release counts as its final release.** `10.6.6.beta1` is accepted as `10.6.6`. The floor is
    a tested lower bound; accepting a pre-release of the floor is the lenient choice the issue asks for.
 4. **Keep `supported_vtherm_major`** (highest allowed major, `11` here) and add
    `supported_vtherm_versions` (the specifier string). Old clients keep working.
-5. **Rename `async_vtherm_major` to a function that returns the parsed release** (or `None`), and
-   make `read_only_reason` take it. Keep the reason code `config_version_newer`; the message already
+5. **Rename `async_vtherm_major` to `async_vtherm_version`, which returns the numeric release** (a
+   `Version`, or `None`), and make `read_only_reason` take it. Keep the reason code `config_version_newer`; the message already
    says "not a version this dashboard can edit".
-6. **Single place for the upper bound.** `<12` is written once; `supported_vtherm_major` is derived
-   from it, so the two can never disagree.
+6. **`supported_vtherm_major` stays a constant** (`11`). A test checks that it is the highest major of
+   the range, so the two cannot disagree.
 
 ## Risks / Trade-offs
 

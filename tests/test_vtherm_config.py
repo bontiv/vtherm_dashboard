@@ -13,7 +13,7 @@ from homeassistant.helpers import floor_registry as fr
 from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
 
 from custom_components.vtherm_dashboard import vtherm_config
-from custom_components.vtherm_dashboard.const import SUPPORTED_VTHERM_VERSION, SUPPORTED_VTHERM_VERSIONS
+from custom_components.vtherm_dashboard.const import SUPPORTED_VTHERM_VERSIONS
 from custom_components.vtherm_dashboard.version_constraints import parse_version
 from custom_components.vtherm_dashboard.vtherm_config import (
     CENTRAL_TYPE,
@@ -161,15 +161,10 @@ def test_views_are_json_serializable(hass: HomeAssistant) -> None:
     assert json.dumps(list_thermostats(hass, VTHERM_VERSION)[0].as_dict())
 
 
-def add_entry_stub() -> MockConfigEntry:
-    """Return an entry of the supported configuration major, for the tests of the package range."""
-    return MockConfigEntry(domain=VTHERM_DOMAIN, version=2, minor_version=5)
-
-
 def test_the_supported_version_is_declared() -> None:
     """The dashboard declares the version of configuration that it supports."""
     assert SUPPORTED_CONFIG_VERSION == (2, 5)
-    assert SUPPORTED_VTHERM_VERSION == 11
+    assert SUPPORTED_VTHERM_VERSIONS == ">=10.6.6,<12.0"
     assert vtherm_config.READ_ONLY_NEWER_VERSION == "config_version_newer"
 
 
@@ -247,7 +242,7 @@ def test_the_constants_are_those_of_the_versatile_thermostat_of_the_environment(
     assert (const.CONFIG_VERSION, const.CONFIG_MINOR_VERSION) == SUPPORTED_CONFIG_VERSION
     assert const.DOMAIN == VTHERM_DOMAIN
     manifest = json.loads((EXTERNAL_VTHERM / "versatile_thermostat" / "manifest.json").read_text(encoding="utf-8"))
-    assert int(manifest["version"].split(".")[0]) == SUPPORTED_VTHERM_VERSION
+    assert vtherm_config.read_only_reason(MockConfigEntry(domain=VTHERM_DOMAIN, version=2, minor_version=5), vtherm_config.parse_vtherm_version(manifest["version"])) is None
     assert const.CONF_THERMOSTAT_CENTRAL_CONFIG == CENTRAL_TYPE
     assert set(vtherm_config.THERMOSTAT_TYPES) == {const.CONF_THERMOSTAT_SWITCH, const.CONF_THERMOSTAT_CLIMATE, const.CONF_THERMOSTAT_VALVE}
     assert const.CONF_THERMOSTAT_TYPE == vtherm_config.CONF_THERMOSTAT_TYPE

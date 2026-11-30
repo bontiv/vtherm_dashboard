@@ -26,11 +26,11 @@ Le dashboard SHALL éditer une configuration seulement quand sa version majeure 
 - **THEN** la configuration est en lecture seule et le message indique que la version installée n'a pas pu être vérifiée
 
 ### Requirement: Versions déclarées au tableau de bord
-Le dashboard SHALL déclarer, à la lecture de la liste des thermostats, la plage de versions du paquet Versatile Thermostat qu'il a vérifiées et la version de configuration dont son schéma embarqué est la description. Il SHALL continuer à déclarer la version majeure vérifiée la plus récente pour les clients qui ne lisent pas la plage. La version de configuration déclarée SHALL décrire l'origine du schéma et non la règle d'édition.
+Le dashboard SHALL déclarer, à la lecture de la liste des thermostats, la plage de versions du paquet Versatile Thermostat qu'il a vérifiées et la version de configuration dont son schéma embarqué est la description. La version de configuration déclarée SHALL décrire l'origine du schéma et non la règle d'édition.
 
 #### Scenario: Liste des thermostats
 - **WHEN** l'administrateur lit la liste des thermostats
-- **THEN** la réponse porte la plage de versions vérifiées du paquet Versatile Thermostat, sa version majeure la plus récente et la version de configuration dont le schéma embarqué est la description
+- **THEN** la réponse porte la plage de versions vérifiées du paquet Versatile Thermostat et la version de configuration dont le schéma embarqué est la description
 
 #### Scenario: Version de configuration déclarée
 - **WHEN** le schéma embarqué décrit la version de configuration 2.4 alors que l'entrée éditée est en version mineure 5

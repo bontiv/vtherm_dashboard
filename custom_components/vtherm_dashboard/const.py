@@ -14,9 +14,6 @@ SUPPORTED_VTHERM_VERSIONS = ">=10.6.6,<12.0"
 Only the numeric release of the installed version is compared, so a pre-release counts as its release. Another version is read-only.
 """
 
-SUPPORTED_VTHERM_MAJOR = 11
-"""The highest major version of `SUPPORTED_VTHERM_VERSIONS`, declared to the clients that do not read the range. A test keeps them in step."""
-
 MIN_VTHERM_API_VERSION = "0.11.0"
 """The minimum version of `vtherm_api`. It must match the requirement of `manifest.json`."""
 

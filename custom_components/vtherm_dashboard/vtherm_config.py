@@ -7,6 +7,7 @@ Versatile Thermostat, see `config_flow_driver`.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,8 +19,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
-from .const import SUPPORTED_VTHERM_MAJOR
-from .version_constraints import VersionConstraintError, parse_version
+from .const import SUPPORTED_VTHERM_VERSIONS
+from .version_constraints import Version, parse_constraint, satisfies
 
 VTHERM_DOMAIN = "versatile_thermostat"
 """The domain of Versatile Thermostat."""
@@ -59,30 +60,41 @@ def is_central(entry: ConfigEntry) -> bool:
     return entry.data.get(CONF_THERMOSTAT_TYPE) == CENTRAL_TYPE
 
 
-def read_only_reason(entry: ConfigEntry, vtherm_major: int | None) -> str | None:
+_SUPPORTED_VTHERM_CONSTRAINT = parse_constraint(SUPPORTED_VTHERM_VERSIONS)
+_RELEASE_RE = re.compile(r"^\s*v?(\d+)(?:\.(\d+))?(?:\.(\d+))?")
+"""The numeric release at the start of a version. What follows (`.beta1`, `b1`, `-rc1`, `+build`) is ignored."""
+
+
+def read_only_reason(entry: ConfigEntry, vtherm_version: Version | None) -> str | None:
     """Return why the entry cannot be edited, or None when it can.
 
-    An entry is editable when its configuration major version and the major version of the installed Versatile Thermostat package are
-    the supported ones. The minor version of the configuration does not matter. A package version that is unknown (None) is not verified,
-    so the entry is read-only.
+    An entry is editable when its configuration major version is the supported one and the installed Versatile Thermostat package is in
+    `SUPPORTED_VTHERM_VERSIONS`. The minor version of the configuration does not matter. A package version that is unknown (None) is not
+    verified, so the entry is read-only.
     """
-    if entry.version != SUPPORTED_CONFIG_MAJOR or vtherm_major != SUPPORTED_VTHERM_MAJOR:
+    if entry.version != SUPPORTED_CONFIG_MAJOR or vtherm_version is None or not satisfies(vtherm_version, _SUPPORTED_VTHERM_CONSTRAINT):
         return READ_ONLY_NEWER_VERSION
     return None
 
 
-async def async_vtherm_major(hass: HomeAssistant) -> int | None:
-    """Return the major version of the installed Versatile Thermostat package, or None when it is absent or unreadable."""
+def parse_vtherm_version(text: str) -> Version | None:
+    """Return the numeric release of a package version, or None when the text has none. `11.0.0.beta1` gives `11.0.0`."""
+    match = _RELEASE_RE.match(text)
+    if match is None:
+        return None
+    major, minor, patch = match.groups()
+    return Version(int(major), int(minor or 0), int(patch or 0))
+
+
+async def async_vtherm_version(hass: HomeAssistant) -> Version | None:
+    """Return the numeric release of the installed Versatile Thermostat package, or None when it is absent or unreadable."""
     try:
         integration = await async_get_integration(hass, VTHERM_DOMAIN)
     except IntegrationNotFound:
         return None
     if integration.version is None:
         return None
-    try:
-        return parse_version(str(integration.version)).major
-    except VersionConstraintError:
-        return None
+    return parse_vtherm_version(str(integration.version))
 
 
 @dataclass(frozen=True)
@@ -203,14 +215,14 @@ def location_of(hass: HomeAssistant, entry: ConfigEntry) -> ThermostatLocation:
     )
 
 
-def list_thermostats(hass: HomeAssistant, vtherm_major: int | None) -> list[ThermostatSummary]:
+def list_thermostats(hass: HomeAssistant, vtherm_version: Version | None) -> list[ThermostatSummary]:
     """List the thermostats, without the central configuration, ordered by name, with where each one is."""
     summaries = [
         ThermostatSummary(
             entry.entry_id,
             str(entry.data.get(CONF_NAME, entry.title)),
             type_name(entry),
-            read_only_reason(entry, vtherm_major) is not None,
+            read_only_reason(entry, vtherm_version) is not None,
             location_of(hass, entry),
         )
         for entry in entries(hass)
@@ -219,7 +231,7 @@ def list_thermostats(hass: HomeAssistant, vtherm_major: int | None) -> list[Ther
     return sorted(summaries, key=lambda summary: summary.name.casefold())
 
 
-def view_of(entry: ConfigEntry, vtherm_major: int | None) -> ConfigView:
+def view_of(entry: ConfigEntry, vtherm_version: Version | None) -> ConfigView:
     """Build the view of an entry."""
     return ConfigView(
         id=entry.entry_id,
@@ -228,11 +240,11 @@ def view_of(entry: ConfigEntry, vtherm_major: int | None) -> ConfigView:
         values=dict(entry.data),
         version=entry.version,
         minor_version=entry.minor_version,
-        read_only_reason=read_only_reason(entry, vtherm_major),
+        read_only_reason=read_only_reason(entry, vtherm_version),
     )
 
 
-def read_config(hass: HomeAssistant, entry_id: str, vtherm_major: int | None) -> ConfigView:
+def read_config(hass: HomeAssistant, entry_id: str, vtherm_version: Version | None) -> ConfigView:
     """Read the configuration of an entry.
 
     Raises:
@@ -241,10 +253,10 @@ def read_config(hass: HomeAssistant, entry_id: str, vtherm_major: int | None) ->
     entry = next((candidate for candidate in entries(hass) if candidate.entry_id == entry_id), None)
     if entry is None:
         raise ConfigNotFoundError(entry_id)
-    return view_of(entry, vtherm_major)
+    return view_of(entry, vtherm_version)
 
 
-def read_central_config(hass: HomeAssistant, vtherm_major: int | None) -> ConfigView | None:
+def read_central_config(hass: HomeAssistant, vtherm_version: Version | None) -> ConfigView | None:
     """Read the central configuration, or return None when there is none."""
     entry = central_entry(hass)
-    return None if entry is None else view_of(entry, vtherm_major)
+    return None if entry is None else view_of(entry, vtherm_version)

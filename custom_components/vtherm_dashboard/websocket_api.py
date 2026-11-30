@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 from vtherm_api import VThermAPI
 
-from .const import DATA_DEV_SERVER, DOMAIN, SUPPORTED_VTHERM_MAJOR, SUPPORTED_VTHERM_VERSIONS
+from .const import DATA_DEV_SERVER, DOMAIN, SUPPORTED_VTHERM_VERSIONS
 from .config_flow_driver import FlowConfigWriter, SaveResult
 from .complements import (
     ERROR_NOT_FOUND,
@@ -111,7 +111,6 @@ async def ws_get_thermostats(hass: HomeAssistant, connection: websocket_api.Acti
             "has_central_config": central is not None,
             "central_config_id": None if central is None else central.entry_id,
             "supported_config_version": list(SUPPORTED_CONFIG_VERSION),
-            "supported_vtherm_major": SUPPORTED_VTHERM_MAJOR,
             "supported_vtherm_versions": SUPPORTED_VTHERM_VERSIONS,
         },
     )

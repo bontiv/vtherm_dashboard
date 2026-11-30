@@ -8,6 +8,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Changed
+- The configurations are editable for Versatile Thermostat `>=10.6.6,<12.0`, instead of the single major version `11`. Only the numeric release of the installed version is compared, so a pre-release such as `11.0.0.beta1` is no longer read-only (issue #13).
+- `ws_get_thermostats` adds `supported_vtherm_versions`. `supported_vtherm_major` is kept.
+
 ## [0.2.0]
 The first stable release, with the VTherm appearance.
 

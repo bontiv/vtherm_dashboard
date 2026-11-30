@@ -16,9 +16,9 @@ applies. The rule is also too narrow: it accepts exactly one major version (`11`
   development or build suffix, and any non-standard spelling such as `.beta1` or `-rc1`, is ignored.
   A pre-release of a supported release is therefore supported.
 - A version that has no readable numeric release stays "not verified" and read-only, as today.
-- Declare the supported range to clients in the thermostat list. The existing
-  `supported_vtherm_major` field is kept for older clients, and `read_only_reason` keeps its code.
-- **BREAKING**: none. Versions accepted today stay accepted.
+- Declare the supported range to clients in the thermostat list. It replaces the field
+  `supported_vtherm_major`, which nothing reads. `read_only_reason` keeps its code.
+- **BREAKING**: the field `supported_vtherm_major` of the thermostat list is removed. Versions accepted today stay accepted.
 
 ## Capabilities
 
@@ -38,6 +38,6 @@ None.
 - `custom_components/vtherm_dashboard/const.py`, `vtherm_config.py`, `websocket_api.py`.
 - `docs/reference/websocket-api.md`, `docs/contributing/config-flow-driver.md`, `CHANGELOG.md`.
 - Tests: `tests/test_vtherm_config.py`, `tests/test_websocket_config.py`,
-  `tests/test_config_flow_driver.py`; frontend fixtures that mention `supported_vtherm_major`.
+  `tests/test_config_flow_driver.py`; frontend fixtures that mention `supported_vtherm_major`, which are cleaned.
 - Relates to the unarchived change `vtherm-presets-version-gate`, which adds a requirement to the
   same capability and does not touch the two requirements modified here.

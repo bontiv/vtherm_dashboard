@@ -16,6 +16,7 @@ from custom_components.vtherm_dashboard.config_flow_driver import (
     FlowConfigWriter,
     SaveResult,
 )
+from custom_components.vtherm_dashboard.version_constraints import Version, parse_version
 from custom_components.vtherm_dashboard.vtherm_config import CENTRAL_TYPE, VTHERM_DOMAIN, central_entry, entries
 
 from .conftest import requires_vtherm
@@ -369,16 +370,16 @@ async def test_unknown_entry_and_unknown_tab(hass: HomeAssistant, writer: Config
     assert flows_in_progress(hass) == 0
 
 
-@pytest.mark.parametrize(("version", "vtherm_major"), [(3, 11), (2, 10), (2, None)])
+@pytest.mark.parametrize(("version", "vtherm_version"), [(3, "11.0.0"), (2, "10.6.5"), (2, "12.0.0"), (2, None)])
 async def test_a_configuration_that_the_dashboard_cannot_verify_is_not_edited(
-    hass: HomeAssistant, writer: ConfigWriter, monkeypatch: pytest.MonkeyPatch, version: int, vtherm_major: int | None
+    hass: HomeAssistant, writer: ConfigWriter, monkeypatch: pytest.MonkeyPatch, version: int, vtherm_version: str | None
 ) -> None:
-    """An entry whose configuration major or package major is not the supported one is read-only: no flow is opened."""
+    """An entry whose configuration major or package version is not in the supported range is read-only: no flow is opened."""
 
-    async def fake_major(_hass: HomeAssistant) -> int | None:
-        return vtherm_major
+    async def fake_version(_hass: HomeAssistant) -> Version | None:
+        return None if vtherm_version is None else parse_version(vtherm_version)
 
-    monkeypatch.setattr(config_flow_driver, "async_vtherm_major", fake_major)
+    monkeypatch.setattr(config_flow_driver, "async_vtherm_version", fake_version)
     # An entry that is not set up: the Versatile Thermostat of the tests would migrate it down.
     entry = MockConfigEntry(domain=VTHERM_DOMAIN, title="Future", data={"thermostat_type": "thermostat_over_switch", "name": "Future"}, version=version, minor_version=4)
     entry.add_to_hass(hass)

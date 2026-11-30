@@ -11,7 +11,7 @@ applies. The rule is also too narrow: it accepts exactly one major version (`11`
 ## What Changes
 
 - Replace the single supported major version by a supported version range, declared once, for
-  example `>=10.6.6,<12`.
+  example `>=10.6.6,<12.0` (the project's constraint parser needs `major.minor` at least, so `<12.0` is how `<12` is written).
 - Compare only the numeric release of the installed version (`major.minor.patch`). Any pre-release,
   development or build suffix, and any non-standard spelling such as `.beta1` or `-rc1`, is ignored.
   A pre-release of a supported release is therefore supported.

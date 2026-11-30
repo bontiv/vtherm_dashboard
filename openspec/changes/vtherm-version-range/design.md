@@ -5,7 +5,7 @@
 `SUPPORTED_VTHERM_MAJOR = 11` (`const.py`) is compared with `async_vtherm_major()`
 (`vtherm_config.py`), which calls `parse_version(...).major` and returns `None` on
 `VersionConstraintError`. `read_only_reason()` locks the entry when the result differs from 11 or is
-`None`. The same value is published as `supported_vtherm_major` by `ws_list_thermostats`. The
+`None`. The same value is published as `supported_vtherm_major` by `ws_get_thermostats`. The
 configuration schema is guarded separately by `SUPPORTED_CONFIG_MAJOR`; that guard is unchanged.
 
 ## Goals / Non-Goals
@@ -32,13 +32,11 @@ configuration schema is guarded separately by `SUPPORTED_CONFIG_MAJOR`; that gua
    spellings, not `.beta1`.
 3. **A pre-release counts as its final release.** `10.6.6.beta1` is accepted as `10.6.6`. The floor is
    a tested lower bound; accepting a pre-release of the floor is the lenient choice the issue asks for.
-4. **Keep `supported_vtherm_major`** (highest allowed major, `11` here) and add
-   `supported_vtherm_versions` (the specifier string). Old clients keep working.
+4. **Remove `supported_vtherm_major`** and its constant `SUPPORTED_VTHERM_MAJOR`. Nothing in the frontend reads
+   the field, and a second value duplicated the range. `supported_vtherm_versions` replaces it.
 5. **Rename `async_vtherm_major` to `async_vtherm_version`, which returns the numeric release** (a
    `Version`, or `None`), and make `read_only_reason` take it. Keep the reason code `config_version_newer`; the message already
    says "not a version this dashboard can edit".
-6. **`supported_vtherm_major` stays a constant** (`11`). A test checks that it is the highest major of
-   the range, so the two cannot disagree.
 
 ## Risks / Trade-offs
 
@@ -47,8 +45,7 @@ configuration schema is guarded separately by `SUPPORTED_CONFIG_MAJOR`; that gua
   configuration version 10.6.6 writes before choosing the floor.
 - [A pre-release of a supported version may behave differently] → Accepted; the lock was too strict,
   and the user can still use the Home Assistant screens.
-- [Frontend still shows a single major somewhere] → Search `supported_vtherm_major` in the frontend
-  and keep the message wording unchanged.
+- [An external client reads `supported_vtherm_major`] → None is known; the change is noted in the changelog.
 
 ## Open Questions
 

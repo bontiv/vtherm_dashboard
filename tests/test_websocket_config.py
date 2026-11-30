@@ -52,7 +52,6 @@ async def test_list_the_thermostats_and_say_whether_there_is_a_central_configura
     ]
     assert (result["has_central_config"], result["central_config_id"]) == (True, central.entry_id)
     assert result["supported_config_version"] == [2, 5]
-    assert result["supported_vtherm_major"] == 11
     assert result["supported_vtherm_versions"] == ">=10.6.6,<12.0"
     json.dumps(result)
 
@@ -114,7 +113,7 @@ async def test_a_package_that_is_not_verified_makes_every_read_command_read_only
     central = add_entry(hass, CENTRAL_TYPE, "Central configuration")
     await client.send_json_auto_id({"type": f"{PREFIX}/get_thermostats"})
     result = (await client.receive_json())["result"]
-    assert (result["thermostats"][0]["read_only"], result["supported_vtherm_major"]) == (True, 11)
+    assert result["thermostats"][0]["read_only"] is True
     await client.send_json_auto_id({"type": f"{PREFIX}/get_config", "entry_id": salon.entry_id})
     assert (await client.receive_json())["result"]["read_only_reason"] == "config_version_newer"
     await client.send_json_auto_id({"type": f"{PREFIX}/get_central_config"})

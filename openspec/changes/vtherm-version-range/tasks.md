@@ -14,4 +14,4 @@
 
 ## 3. Check
 
-- [ ] 3.1 Run `openspec validate vtherm-version-range --strict` and the full Python and frontend test suites; verify they pass.
+- [x] 3.1 Run `openspec validate vtherm-version-range --strict` and the full Python and frontend test suites; verify they pass.

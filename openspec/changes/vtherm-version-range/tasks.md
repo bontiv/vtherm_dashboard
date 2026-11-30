@@ -8,9 +8,9 @@
 
 ## 2. API and documents
 
-- [x] 2.1 Publish `supported_vtherm_versions` and keep `supported_vtherm_major` in `websocket_api.py`; verify with `pytest tests/test_websocket_config.py`.
+- [x] 2.1 Publish `supported_vtherm_versions` and remove `supported_vtherm_major` in `websocket_api.py`; verify with `pytest tests/test_websocket_config.py`.
 - [x] 2.2 Update `docs/reference/websocket-api.md`, `docs/contributing/config-flow-driver.md` and `CHANGELOG.md`; verify by reading the three files for the new range and the new field.
-- [x] 2.3 Update the frontend type in `frontend/src/config/api.ts` and the test fixtures that mention `supported_vtherm_major`; verify with `npm test` in `frontend`.
+- [x] 2.3 Remove the field from the frontend type in `frontend/src/config/api.ts` and from the test fixtures that mention `supported_vtherm_major`; verify with `npm test` in `frontend`.
 
 ## 3. Check
 

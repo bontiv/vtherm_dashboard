@@ -1,9 +1,9 @@
-# Build and test every push and every pull request. The release workflow calls this one, so a release runs the same jobs.
+# Build and test every push to master and every pull request. A push to a branch with a pull request runs once, through the pull request. The release workflow calls this one, so a release runs the same jobs.
 name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [master]
   pull_request:
   workflow_call:
 

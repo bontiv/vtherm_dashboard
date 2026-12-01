@@ -3,7 +3,7 @@ name: CodeQL
 
 on:
   push:
-    branches: ["**"]
+    branches: [master]
   pull_request:
   schedule:
     # Every Monday: new rules of CodeQL can find what the last push did not.

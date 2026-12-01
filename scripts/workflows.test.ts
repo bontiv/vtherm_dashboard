@@ -47,9 +47,9 @@ describe("the workflows", () => {
     expect(release).toMatch(/publish-npm:[\s\S]*id-token: write/);
   });
 
-  it("runs the CI on every push and pull request, and when another workflow calls it", () => {
+  it("runs the CI on every push to master and every pull request, and when another workflow calls it", () => {
     const ci = read("workflows/ci.yml");
-    expect(ci).toMatch(/push:\n\s+branches: \["\*\*"\]/);
+    expect(ci).toMatch(/push:\n\s+branches: \[master\]/);
     expect(ci).toContain("pull_request:");
     expect(ci).toContain("workflow_call:");
     expect(ci).not.toContain("pull_request_target");

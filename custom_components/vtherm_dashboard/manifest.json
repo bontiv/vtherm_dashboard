@@ -1,9 +1,6 @@
 {
   "domain": "vtherm_dashboard",
   "name": "VTherm Dashboard",
-  "codeowners": [
-    "@bontiv"
-  ],
   "config_flow": true,
   "dependencies": [
     "versatile_thermostat",

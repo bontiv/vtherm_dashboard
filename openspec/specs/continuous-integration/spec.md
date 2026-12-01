@@ -1,16 +1,20 @@
-# Spec Delta
+# continuous-integration Specification
 
 ## Purpose
 Vérifier automatiquement que chaque modification du dépôt se construit et passe ses tests, avant fusion et avant release.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Déclenchement sur push et pull request
-Le workflow d'intégration continue SHALL s'exécuter pour tout push de branche et pour toute pull request, quelle que soit la branche cible.
+Le workflow d'intégration continue SHALL s'exécuter pour tout push sur la branche `master` et pour toute pull request, quelle que soit la branche cible. Un push sur une autre branche SHALL NOT déclencher le workflow : la pull request de cette branche l'exécute, ce qui évite de construire et tester deux fois le même commit.
 
-#### Scenario: Push sur une branche
-- **WHEN** un commit est poussé sur une branche
+#### Scenario: Push sur master
+- **WHEN** un commit est poussé sur `master`
 - **THEN** le workflow construit et teste le projet
+
+#### Scenario: Push sur une autre branche
+- **WHEN** un commit est poussé sur une branche autre que `master`
+- **THEN** aucun workflow d'intégration continue ne démarre pour ce push, et la pull request de la branche, si elle existe, exécute le workflow une seule fois
 
 #### Scenario: Pull request
 - **WHEN** une pull request est ouverte ou mise à jour

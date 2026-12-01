@@ -107,6 +107,7 @@ calls "Advanced parameters".
 | `core` | `core.top.configuration` | `top_tab` | Configuration |
 | `core` | `core.page.plugins` | `tab_page` | Plugins |
 | `core` | `core.page.dev_plugins` | `tab_page` | Development |
+| `core` | `core.page.appearance` | `tab_page` | Appearance |
 | `core` | `core.page.overview` | `global_page` | Overview |
 | `core` | `core.general.create` | `general_config` | Central configuration |
 | `core` | `core.general.main` | `general_config` | Main attributes |

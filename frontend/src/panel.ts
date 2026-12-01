@@ -9,7 +9,7 @@ import { ConfigSession, creationKey, isCreationKey } from "./config/config-sessi
 import type { OpenConfig } from "./config/config-session.ts";
 import { PRESET_PREFIX } from "./config/draft.ts";
 import { fieldLabelKey } from "./native/fields.ts";
-import { CORE_OVERVIEW_ID, THERMOSTAT_OVERVIEW_ID } from "./native/native-plugin.ts";
+import { APPEARANCE_PAGE_ID, CORE_OVERVIEW_ID, THERMOSTAT_OVERVIEW_ID } from "./native/native-plugin.ts";
 import { creationContributionIds, creationMissing, creationValues, definitionOfContribution, featureStepOf } from "./native/tab-definitions.ts";
 import type { ConfigKind } from "./native/tab-definitions.ts";
 import type { BootstrapResult } from "./bootstrap.ts";
@@ -46,7 +46,7 @@ import { defineElement } from "./components/define.ts";
 import { DevStore } from "./dev/dev-store.ts";
 import { NARROW_QUERY, narrowStyles } from "./components/narrow-styles.ts";
 import type { DevelopmentEntry } from "./plugin-list.ts";
-import { APPEARANCE_ATTRIBUTE, APPEARANCE_CONTROL_LABEL, APPEARANCES, appearanceKey, appearanceStyles, keepAppearance, readAppearance } from "./components/appearance.ts";
+import { APPEARANCE_ATTRIBUTE, appearanceStyles, keepAppearance, readAppearance } from "./components/appearance.ts";
 import type { Appearance } from "./components/appearance.ts";
 
 /** The tag name of the panel. The integration registers the panel with this name. */
@@ -913,7 +913,9 @@ export class VThermDashboardPanel extends LitElement {
     const hass = this.pluginHass ?? this.hass;
     if (entry.hook !== "thermostat_config" && entry.hook !== "general_config") {
       const central = entry.id === CORE_OVERVIEW_ID ? this.centralContext() : undefined;
-      return { hass, narrow: this.compact, language: String(this.languageVersion), subpath: this.currentRoute.rest, ...(central === undefined ? {} : { central }) };
+      // The page "Appearance" shows the appearance that the panel holds, and sends the choice back with an event.
+      const appearance = entry.id === APPEARANCE_PAGE_ID ? { appearance: this.appearance } : {};
+      return { hass, narrow: this.compact, language: String(this.languageVersion), subpath: this.currentRoute.rest, ...(central === undefined ? {} : { central }), ...appearance };
     }
     const entryId = entry.hook === "thermostat_config" ? this.thermostatKey(thermostat) : this.centralKey();
     const draft = this.session?.get(entryId)?.draft;
@@ -1096,14 +1098,7 @@ export class VThermDashboardPanel extends LitElement {
         ?compact=${this.compact}
         ?ha-menu=${this.narrow}
         .haMenuLabel=${t("shell.ha_menu")}
-        .appearance=${this.appearance}
-        .appearanceOptions=${APPEARANCES}
-        .appearanceLabel=${{
-          [APPEARANCE_CONTROL_LABEL]: t(APPEARANCE_CONTROL_LABEL),
-          ...Object.fromEntries(APPEARANCES.map((value) => [value, t(appearanceKey(value))])),
-        }}
         .hass=${this.hass}
-        @vtherm-appearance-select=${this.onAppearanceSelect}
       ></vtherm-top-bar>
       ${this.developmentPlugins.length === 0 ? undefined : renderAlert("warning", t("dev.banner", { plugins: this.developmentPlugins.join(", ") }), "devbanner")}
       <div class="toolbar">
@@ -1137,7 +1132,7 @@ export class VThermDashboardPanel extends LitElement {
       ${this.renderLeaveDialog()}
       <div class="body">
         ${!this.compact && hasMenu ? html`<aside>${this.renderMenu(model)}</aside>` : undefined}
-        <main ?inert=${this.compact && hasMenu && this.drawerOpen}>${this.renderBody(model)}</main>
+        <main ?inert=${this.compact && hasMenu && this.drawerOpen} @vtherm-appearance-select=${this.onAppearanceSelect}>${this.renderBody(model)}</main>
         ${this.compact && hasMenu && this.drawerOpen
           ? html`<div class="drawer">
               ${this.renderMenu(model)}

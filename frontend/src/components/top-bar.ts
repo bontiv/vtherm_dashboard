@@ -8,8 +8,6 @@ import { renderIcon } from "./icon.ts";
 import { followLink } from "./events.ts";
 import { defineElement } from "./define.ts";
 import { narrowStyles } from "./narrow-styles.ts";
-import { APPEARANCE_CONTROL_LABEL, APPEARANCE_SELECT_EVENT } from "./appearance.ts";
-import type { Appearance } from "./appearance.ts";
 
 /** The event that opens the side menu of Home Assistant. Its own menu button sends it. */
 export const TOGGLE_HA_MENU_EVENT = "hass-toggle-menu";
@@ -35,9 +33,6 @@ export class VThermTopBar extends LitElement {
     haMenu: { type: Boolean, attribute: "ha-menu" },
     haMenuLabel: { type: String, attribute: false },
     hass: { attribute: false },
-    appearance: { type: String },
-    appearanceOptions: { attribute: false },
-    appearanceLabel: { attribute: false },
     moreStart: { state: true },
     moreEnd: { state: true },
   };
@@ -121,66 +116,6 @@ export class VThermTopBar extends LitElement {
       nav.end {
         flex: 0 0 auto;
       }
-      .appearance {
-        display: flex;
-        align-items: center;
-        flex: 0 0 auto;
-        padding: 0 8px;
-      }
-      /* The choice of the appearance: a native select, beside the gear of the configuration, at the end of the bar. */
-      .appearance label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
-      }
-      .appearance .field {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 44px;
-        padding: 0 8px;
-        border: 1px solid transparent;
-        border-radius: var(--ha-card-border-radius, 12px);
-        transition: border-color 0.15s ease;
-      }
-      .appearance .field:hover {
-        border-color: var(--divider-color);
-      }
-      .appearance .field:focus-within {
-        outline: 2px solid var(--app-header-text-color);
-        outline-offset: -4px;
-      }
-      .appearance select {
-        max-width: 12rem;
-        padding: 4px 2px;
-        font: inherit;
-        font-size: 14px;
-        color: inherit;
-        background-color: transparent;
-        border: 0;
-        border-radius: 0;
-        cursor: pointer;
-      }
-      .appearance select option {
-        color: var(--primary-text-color);
-        background-color: var(--card-background-color);
-      }
-      .appearance .palette {
-        display: inline-flex;
-        gap: 2px;
-      }
-      /* The three accents of the palette: the choice shows what it changes. */
-      .appearance .palette span {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-      }
-      .appearance .label {
-        font-size: 14px;
-      }
       a {
         display: flex;
         align-items: center;
@@ -246,15 +181,6 @@ export class VThermTopBar extends LitElement {
   /** The state of Home Assistant, which its `ha-menu-button` needs. */
   declare hass: Hass | undefined;
 
-  /** The appearance of the dashboard, read by the control. */
-  declare appearance: Appearance;
-
-  /** The appearances that the control offers, in order, with the translated name of each. */
-  declare appearanceOptions: readonly Appearance[];
-
-  /** The accessible name of the control of the appearance and the name of each appearance, translated. */
-  declare appearanceLabel: Readonly<Record<string, string>>;
-
   /** Whether tabs are hidden on the left of the zone `start`. */
   declare moreStart: boolean;
 
@@ -274,8 +200,6 @@ export class VThermTopBar extends LitElement {
     this.haMenu = false;
     this.haMenuLabel = "";
     this.hass = undefined;
-    this.appearance = "vtherm";
-    this.appearanceLabel = {};
     this.moreStart = false;
     this.moreEnd = false;
   }
@@ -320,11 +244,6 @@ export class VThermTopBar extends LitElement {
 
   private readonly openHaMenu = (): void => {
     this.dispatchEvent(new CustomEvent(TOGGLE_HA_MENU_EVENT, { bubbles: true, composed: true }));
-  };
-
-  /** Open the choice of the appearance: it announces the choice as a menu of the page. */
-  private readonly openAppearance = (): void => {
-    this.dispatchEvent(new CustomEvent(APPEARANCE_SELECT_EVENT, { bubbles: true, composed: true }));
   };
 
   protected override firstUpdated(): void {
@@ -376,36 +295,6 @@ export class VThermTopBar extends LitElement {
     >`;
   }
 
-  /**
-   * The choice of the appearance, beside the configuration entry: the name of each appearance and the accents of the current one, so
-   * that a user sees what the choice changes before making it. It never replaces the configuration entry.
-   */
-  private renderAppearance(): TemplateResult {
-    const label = this.appearanceLabel[APPEARANCE_CONTROL_LABEL] ?? APPEARANCE_CONTROL_LABEL;
-    return html`<div class="appearance">
-      <div class="field">
-        <span class="palette" aria-hidden="true">
-          <span style="background-color: var(--vtherm-accent)"></span>
-          <span style="background-color: var(--vtherm-accent-secondary)"></span>
-          <span style="background-color: var(--vtherm-accent-warm)"></span>
-        </span>
-        <label for="vtherm-appearance">${label}</label>
-        <select
-          id="vtherm-appearance"
-          .value=${this.appearance}
-          @change=${(event: Event) => {
-            const chosen = (event.target as HTMLSelectElement).value;
-            this.dispatchEvent(new CustomEvent<string>(APPEARANCE_SELECT_EVENT, { detail: chosen, bubbles: true, composed: true }));
-          }}
-        >
-          ${this.appearanceOptions.map(
-            (value) => html`<option value=${value} ?selected=${value === this.appearance}>${this.appearanceLabel[value] ?? value}</option>`,
-          )}
-        </select>
-      </div>
-    </div>`;
-  }
-
   protected override render(): TemplateResult {
     const hints = `scroller${this.moreStart ? " more-start" : ""}${this.moreEnd ? " more-end" : ""}`;
     return html`${this.renderHaMenu()}<div class="heading">${this.heading}</div>
@@ -419,7 +308,6 @@ export class VThermTopBar extends LitElement {
           @touchstart=${this.onUserScroll}
         >${this.tabs.filter((tab) => tab.zone === "start").map((tab) => this.renderTab(tab))}</nav>
       </div>
-      ${this.renderAppearance()}
       <nav class="end" role="tablist">${this.tabs.filter((tab) => tab.zone === "end").map((tab) => this.renderTab(tab))}</nav>`;
   }
 }

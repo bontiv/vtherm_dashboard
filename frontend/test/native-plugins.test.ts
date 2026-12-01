@@ -100,6 +100,27 @@ describe("the native plugins", () => {
     ]);
   });
 
+  it("close the general settings of the configuration with the page Appearance, before the optional features", () => {
+    const menu = host.menu(CORE_TOP_TABS.configuration);
+    expect(groupsOf(menu)).toEqual([
+      [CORE_MENU_GROUPS.settings, ["create", "main", "presets", "tpi", "advanced", "appearance"]],
+      [CORE_MENU_GROUPS.features, ["central_boiler", "window", "motion", "power", "presence", "lock", "heating_failure_detection"]],
+      ["group.dashboard", ["plugins", "dev_plugins"]],
+    ]);
+    // A preference of the browser: a page of the tab, not a section of the central configuration, and listed with or without it.
+    expect(menu.find((entry) => entry.id === "core.page.appearance")?.hook).toBe("tab_page");
+    expect((menu.find((entry) => entry.id === "core.page.appearance")?.contribution as { visible?: unknown }).visible).toBeUndefined();
+  });
+
+  it("keep the page Appearance at the end of the general settings when the plugin of a general setting is missing", async () => {
+    for (const missing of ["core_presets", "core_advanced"]) {
+      const { host: partial } = await nativeHost([missing]);
+      const sections = groupMenu(partial.menu(CORE_TOP_TABS.configuration));
+      expect(sections.map((section) => section.group), missing).toEqual([CORE_MENU_GROUPS.settings, CORE_MENU_GROUPS.features, "group.dashboard"]);
+      expect(ids(sections[0]?.entries ?? []).at(-1), missing).toBe("core.page.appearance");
+    }
+  });
+
   it("put the sections of a creation under the general settings", () => {
     for (const kind of ["thermostat", "central"] as const) {
       expect(CREATION_TABS[kind].map(menuGroupOf).every((group) => group === "settings"), kind).toBe(true);

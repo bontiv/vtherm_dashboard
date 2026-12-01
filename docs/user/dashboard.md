@@ -245,16 +245,18 @@ asked, for example a menu entry placed after a page that does not exist.
 
 ## Colors and surfaces
 
-The dashboard offers two color themes, and you choose the one you want with the **Color theme** control at the right of the top
-bar, beside the configuration gear.
+The dashboard offers two color themes, and you choose the one you want in **Configuration > General settings > Appearance**. The
+page is always in the menu, even before the central configuration exists, and the top bar keeps its whole width for the tabs.
 
 - **VTherm colors** is the default. It gives the dashboard its own identity: a blue accent, a teal accent and an amber accent on
   tinted surfaces. The tints are mixed into the card background of your Home Assistant theme, so the light theme gets pale tints
   and the dark theme deep tints, and your text stays readable in both.
 - **Home Assistant theme** uses your theme only, including a theme that you installed.
 
-The choice is kept in your browser, so the dashboard opens in the theme that you picked. Changing the theme repaints the page
-immediately, without a reload, and follows your Home Assistant theme when you change it.
+The page says which theme is active. The choice is kept in your browser, so the dashboard opens in the theme that you picked, and
+it changes nothing in Home Assistant: the page has no Save button and leaves the unsaved changes of the central configuration as
+they are. Changing the theme repaints the page immediately, without a reload, and follows your Home Assistant theme when you change
+it.
 
 Both themes share one set of visual conventions: the radius of the cards of Home Assistant, a border drawn from the theme or the
 palette, compact spacing between a title, a primary value and the rows of state, and one accent color for the hover, the keyboard

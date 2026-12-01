@@ -2,7 +2,8 @@
 
 Audience: plugin authors. The terms are defined in the [terminology](plugin-development.md#terminology).
 
-The dashboard has two appearances, and the user picks one with the **Color theme** control of the top bar:
+The dashboard has two appearances, and the user picks one on the page **Appearance** of the group "General settings" of the
+Configuration tab (`core.page.appearance`). The choice is a preference of the browser, not a value of the central configuration:
 
 - **VTherm**, the default one, which draws its own palette of `--vtherm-*` properties on top of the theme of Home Assistant.
 - **Home Assistant**, which uses the theme of the user and maps every `--vtherm-*` property onto a variable of that theme.

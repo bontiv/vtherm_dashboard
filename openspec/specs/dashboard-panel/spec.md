@@ -291,3 +291,143 @@ Quand aucun widget global n'est visible, la page Overview SHALL afficher un mess
 #### Scenario: Au moins un widget
 - **WHEN** au moins un widget global est visible
 - **THEN** le message n'est pas affiché
+
+### Requirement: Consistent interactive surfaces
+Panel controls SHALL use a consistent theme-derived surface treatment for rest, hover, focus, active, and disabled states. The treatment SHALL remain usable with custom Home Assistant themes and SHALL not change navigation behavior.
+
+#### Scenario: Interactive tile rest state
+- **WHEN** a thermostat tile or plugin card is shown
+- **THEN** it uses the shared card surface, radius, border or theme-owned shadow, and readable primary and secondary text
+
+#### Scenario: Hover and keyboard focus
+- **WHEN** a pointer or keyboard reaches an interactive tile or control
+- **THEN** the element has a visible accent and a focus indicator that remains distinct from its rest state
+
+#### Scenario: Active tab or menu entry
+- **WHEN** a top tab or side-menu entry is active
+- **THEN** the active item has a clear theme-derived accent without moving, replacing, or hiding its label
+
+#### Scenario: Disabled control
+- **WHEN** a control is unavailable or disabled
+- **THEN** it is visually muted and remains distinguishable from a normal resting control
+
+### Requirement: Compact thermostat tile states
+Thermostat tiles SHALL keep the existing live name, type, temperature, action, preset, and unavailable information while presenting active and alert states with restrained visual emphasis.
+
+#### Scenario: Heating or cooling tile
+- **WHEN** a thermostat climate entity reports heating or cooling
+- **THEN** the tile keeps the action text and uses the shared active or semantic accent only as a secondary signal
+
+#### Scenario: Alert tile
+- **WHEN** a thermostat is in an alert or unavailable state
+- **THEN** the tile shows text and an icon or status indicator before relying on accent color
+
+#### Scenario: Mobile thermostat tile
+- **WHEN** the thermostat list is displayed at 360 px
+- **THEN** the tile uses the same one-column layout and no fixed-width decorative elements that cause overflow
+
+### Requirement: Minimal action and notice styling
+Action cards and notices SHALL use compact theme-derived surfaces and retain clear primary and secondary actions. The styling SHALL preserve safe-area, drawer, breadcrumb, and mobile touch-target behavior.
+
+#### Scenario: Save and discard actions
+- **WHEN** draft save actions are displayed
+- **THEN** the primary action is visually stronger than secondary and discard actions while labels and disabled states remain explicit
+
+#### Scenario: Notice or warning
+- **WHEN** a dashboard notice or warning is displayed
+- **THEN** it uses the shared warning surface and remains readable in light and dark themes
+
+#### Scenario: Narrow action footer
+- **WHEN** the last card's actions are shown above a phone navigation bar
+- **THEN** the action surface remains above the safe area and does not introduce horizontal overflow
+
+### Requirement: VTherm color appearance
+The dashboard SHALL offer two appearances: the VTherm appearance, selected by default, and the Home Assistant appearance. The VTherm appearance SHALL draw its accents from the VTherm palette while keeping the text, divider and radius values of the Home Assistant theme.
+
+#### Scenario: First visit
+- **WHEN** a user opens the dashboard and has never chosen an appearance
+- **THEN** the dashboard renders in the VTherm appearance
+
+#### Scenario: Return to the Home Assistant theme
+- **WHEN** the user selects the Home Assistant appearance
+- **THEN** every surface and accent is derived from the Home Assistant theme only, with no VTherm color left
+
+#### Scenario: Light and dark themes
+- **WHEN** the VTherm appearance is active in a light theme, or in a dark theme
+- **THEN** text stays readable on every surface and no background or text color is fixed by the dashboard
+
+### Requirement: Appearance setting in the configuration menu
+The Configuration menu SHALL list an Appearance entry in the group "Paramètres généraux". The entry SHALL open a page where the user chooses between the VTherm appearance and the Home Assistant appearance, shows which one is active in text, and has an accessible name that says what it changes.
+
+#### Scenario: Entry in the menu
+- **WHEN** the user opens the configuration
+- **THEN** the group "Paramètres généraux" lists an Appearance entry
+
+#### Scenario: Choosing an appearance
+- **WHEN** the user selects an appearance on the Appearance page
+- **THEN** the whole panel repaints in that appearance with no reload, and the page shows the selected appearance
+
+#### Scenario: Direct link
+- **WHEN** the user opens the direct link of the Appearance page
+- **THEN** the page is displayed with the current appearance selected
+
+#### Scenario: Persisted choice
+- **WHEN** the user reloads the dashboard after choosing an appearance
+- **THEN** the dashboard renders in that appearance, as before this change
+
+### Requirement: Top bar without appearance control
+The top bar SHALL NOT hold the appearance selection. Its right zone SHALL hold the configuration gear only, so that the top tabs keep all the width between the Home Assistant menu button and the gear.
+
+#### Scenario: Wide screen
+- **WHEN** the top bar is displayed on a wide screen
+- **THEN** no appearance control appears in it, and the configuration gear is at the end of the bar
+
+#### Scenario: Narrow screen
+- **WHEN** the dashboard is displayed at 360 px with the tabs Dashboard, Thermostats and a plugin tab
+- **THEN** every tab is visible or reachable by scrolling, the gear stays visible, and no tab is hidden by another control
+
+#### Scenario: Existing choice kept
+- **WHEN** a user who chose the Home Assistant appearance before this change opens the dashboard
+- **THEN** the dashboard renders in the Home Assistant appearance
+
+### Requirement: Persisted appearance choice
+The dashboard SHALL remember the appearance that the user chose across reloads and SHALL fall back to the VTherm appearance when no valid choice is stored.
+
+#### Scenario: Reload
+- **WHEN** the user reloads the dashboard after choosing an appearance
+- **THEN** the dashboard renders in that appearance
+
+#### Scenario: Stored value unavailable
+- **WHEN** the browser refuses storage access, or holds an unknown value
+- **THEN** the dashboard renders in the VTherm appearance and stays usable
+
+### Requirement: Instant thermostat state read
+A thermostat tile SHALL show its state from both the mode and the action of the climate entity, on two separate visual channels: the background of the tile SHALL carry the `hvac_action`, its top border SHALL carry the `hvac_mode`. Heating, cooling, idle, off and unavailable SHALL be distinguishable at a glance, and color SHALL NOT be the only cue.
+
+#### Scenario: Heating
+- **WHEN** a thermostat reports the heat mode and the heating action
+- **THEN** its top border is orange, its background carries the heating tint, and it still shows its action as text
+
+#### Scenario: Cooling
+- **WHEN** a thermostat reports the cool mode and the cooling action
+- **THEN** its top border is blue, its background carries the cooling tint, and it still shows its action as text
+
+#### Scenario: Another active mode
+- **WHEN** a thermostat reports the auto, the heat_cool, the dry or the fan_only mode
+- **THEN** its top border is green
+
+#### Scenario: Setpoint reached
+- **WHEN** a thermostat reports the heat mode and the idle action
+- **THEN** its top border stays orange and its background is neutral, so the intent and the activity read separately
+
+#### Scenario: Idle
+- **WHEN** a thermostat reports an active mode and no active action
+- **THEN** its tile is visually distinct from a heating tile and from an off tile
+
+#### Scenario: Off
+- **WHEN** a thermostat reports the off mode
+- **THEN** its top border is grey, its background is neutral, and it shows that it is off in text
+
+#### Scenario: Unavailable
+- **WHEN** a thermostat is unavailable or its state is unknown
+- **THEN** its tile shows an alert indicator and an accessible text, and does not rely on a state color

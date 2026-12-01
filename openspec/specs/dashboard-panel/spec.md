@@ -356,20 +356,39 @@ The dashboard SHALL offer two appearances: the VTherm appearance, selected by de
 - **WHEN** the VTherm appearance is active in a light theme, or in a dark theme
 - **THEN** text stays readable on every surface and no background or text color is fixed by the dashboard
 
-### Requirement: Appearance selection control
-The top bar SHALL offer the appearance selection next to the configuration entry, so a user reaches it without leaving the current page. The control SHALL state the current selection in text and SHALL NOT hide the configuration entry or any navigation control.
+### Requirement: Appearance setting in the configuration menu
+The Configuration menu SHALL list an Appearance entry in the group "Paramètres généraux". The entry SHALL open a page where the user chooses between the VTherm appearance and the Home Assistant appearance, shows which one is active in text, and has an accessible name that says what it changes.
 
-#### Scenario: Control placement
+#### Scenario: Entry in the menu
+- **WHEN** the user opens the configuration
+- **THEN** the group "Paramètres généraux" lists an Appearance entry
+
+#### Scenario: Choosing an appearance
+- **WHEN** the user selects an appearance on the Appearance page
+- **THEN** the whole panel repaints in that appearance with no reload, and the page shows the selected appearance
+
+#### Scenario: Direct link
+- **WHEN** the user opens the direct link of the Appearance page
+- **THEN** the page is displayed with the current appearance selected
+
+#### Scenario: Persisted choice
+- **WHEN** the user reloads the dashboard after choosing an appearance
+- **THEN** the dashboard renders in that appearance, as before this change
+
+### Requirement: Top bar without appearance control
+The top bar SHALL NOT hold the appearance selection. Its right zone SHALL hold the configuration gear only, so that the top tabs keep all the width between the Home Assistant menu button and the gear.
+
+#### Scenario: Wide screen
 - **WHEN** the top bar is displayed on a wide screen
-- **THEN** the appearance selection sits beside the configuration entry in the right zone of the top bar
-
-#### Scenario: Selected appearance
-- **WHEN** an appearance is active
-- **THEN** the control shows which one is active, and its accessible name says what the control changes
+- **THEN** no appearance control appears in it, and the configuration gear is at the end of the bar
 
 #### Scenario: Narrow screen
-- **WHEN** the top bar is displayed at 360 px
-- **THEN** the appearance selection remains reachable, inside the existing touch-target rule, and adds no horizontal overflow
+- **WHEN** the dashboard is displayed at 360 px with the tabs Dashboard, Thermostats and a plugin tab
+- **THEN** every tab is visible or reachable by scrolling, the gear stays visible, and no tab is hidden by another control
+
+#### Scenario: Existing choice kept
+- **WHEN** a user who chose the Home Assistant appearance before this change opens the dashboard
+- **THEN** the dashboard renders in the Home Assistant appearance
 
 ### Requirement: Persisted appearance choice
 The dashboard SHALL remember the appearance that the user chose across reloads and SHALL fall back to the VTherm appearance when no valid choice is stored.

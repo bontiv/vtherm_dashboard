@@ -4,12 +4,12 @@
 Le dépôt n'a pas encore de GitHub Actions. Rien ne vérifie automatiquement qu'un push ou une pull request compile et passe les tests, aucun rapport de couverture n'existe, aucune analyse de sécurité du code ne tourne, et la distribution à HACS reste manuelle.
 
 ## What Changes
-- Workflow d'intégration continue : tout push de branche et toute pull request déclenche la construction (frontend, SDK, custom component) et les tests (Python et TypeScript).
+- Workflow d'intégration continue : tout push sur `master` et toute pull request déclenche la construction (frontend, SDK, custom component) et les tests (Python et TypeScript). Un push sur une autre branche ne déclenche rien : sa pull request s'en charge, sans exécution en double.
 - Couverture du code : mesure pour Python (`pytest-cov`) et TypeScript (Vitest, V8), rapports publiés en artefacts et résumé dans la page d'exécution.
-- Analyse statique de sécurité (SAST) fournie par GitHub : CodeQL pour Python et JavaScript/TypeScript, sur push, pull request et en planification hebdomadaire.
+- Analyse statique de sécurité (SAST) fournie par GitHub : CodeQL pour Python et JavaScript/TypeScript, sur push sur `master`, pull request et en planification hebdomadaire.
 - Workflow de release : un push de tag `v<semver>` valide le tag, relance construction et tests, construit l'archive `zip_release` de HACS et publie une GitHub Release qui la contient. Le format du tag est l'intersection de semver pour Home Assistant et pour NPM, préfixée par `v` (par exemple `v0.1.1`).
 - `hacs.json` déclare `zip_release` et le nom de l'archive.
-- Validation Home Assistant et HACS dans l'intégration continue : `hassfest` (action officielle de Home Assistant) et la HACS Action, exécutées sur chaque push et pull request, donc aussi avant une release.
+- Validation Home Assistant et HACS dans l'intégration continue : `hassfest` (action officielle de Home Assistant) et la HACS Action, exécutées sur chaque push sur `master` et chaque pull request, et appelées par la release, donc aussi avant une release.
 - Cohérence de version : la release compare au tag la version du `manifest.json` et celle de chaque `package.json` du monorepo, et échoue si l'une diffère. Le workflow ne modifie aucun fichier de version.
 - Tag stable sur `master` : un tag sans suffixe de préversion doit désigner un commit de `master`. Un tag de préversion peut être sur n'importe quelle branche.
 - Publication npm de `@vtherm/dashboard-sdk` par trusted publishing (OIDC), après la GitHub Release, sans jeton stocké.
@@ -19,7 +19,7 @@ Le dépôt n'a pas encore de GitHub Actions. Rien ne vérifie automatiquement qu
 ## Capabilities
 
 ### New Capabilities
-- `continuous-integration`: construction et tests déclenchés par tout push et toute pull request, avec réutilisation par le workflow de release.
+- `continuous-integration`: construction et tests déclenchés par tout push sur `master` et toute pull request, avec réutilisation par le workflow de release.
 - `code-coverage`: mesure et publication de la couverture Python et TypeScript.
 - `code-scanning`: analyse de sécurité du code par CodeQL.
 - `release-packaging`: validation du tag de version, archive `zip_release` pour HACS, GitHub Release et publication npm du SDK.

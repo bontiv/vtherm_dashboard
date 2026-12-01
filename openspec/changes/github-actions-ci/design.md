@@ -19,8 +19,9 @@ Le dépôt ne contient pas encore de code ni de `.github/`. Ce change est appliq
 - *Alternative : un seul workflow* : plus court, mais les droits et les déclencheurs se mélangent. Rejetée.
 
 ### 2. Déclencheurs de `ci.yml`
-`push` sur `branches: ['**']` (les tags sont exclus), `pull_request`, et `workflow_call`. Un groupe de concurrence par référence annule les exécutions obsolètes, sauf sur la branche par défaut.
-- Une pull request issue du même dépôt déclenche deux exécutions (push et pull_request). C'est le prix de l'exigence « tout push ou pull request » ; l'annulation par concurrence limite le coût. Pas de `pull_request_target`, pour ne jamais exécuter du code de fork avec des secrets.
+`push` sur `branches: [master]` (les tags sont exclus), `pull_request`, et `workflow_call`. Un groupe de concurrence par référence annule les exécutions obsolètes, sauf sur la branche par défaut.
+- Une branche du dépôt n'est construite que par sa pull request : avec un push sur toutes les branches, chaque commit d'une pull request issue du même dépôt déclenchait deux exécutions identiques (push et pull_request). Le push sur `master` reste, pour vérifier le résultat de chaque fusion et alimenter le code scanning de la branche par défaut. Pas de `pull_request_target`, pour ne jamais exécuter du code de fork avec des secrets.
+- *Alternative : push sur toutes les branches* : un retour sur une branche sans pull request, mais deux exécutions par commit de pull request. Rejetée : une pull request, en brouillon au besoin, suffit pour lancer la CI.
 - Les tags sont traités par `release.yml`, qui appelle `ci.yml`. Évite deux exécutions identiques sur un tag.
 
 ### 3. Jobs de `ci.yml`
@@ -37,7 +38,7 @@ Le dépôt ne contient pas encore de code ni de `.github/`. Ce change est appliq
 - *Alternative : Codecov* : commentaires de pull request et historique, mais un compte, un jeton et un tiers de plus. Reportée.
 
 ### 5. SAST : CodeQL
-Matrice `python` et `javascript-typescript`, `build-mode: none` (pas de compilation pour ces langages), `fail-fast: false`. Déclencheurs : push, pull request, `cron` hebdomadaire. Droits : `contents: read`, `security-events: write`. C'est l'outil SAST de GitHub ; la détection de secrets et Dependabot alerts se règlent dans les paramètres du dépôt, pas par workflow.
+Matrice `python` et `javascript-typescript`, `build-mode: none` (pas de compilation pour ces langages), `fail-fast: false`. Déclencheurs : push sur `master`, pull request, `cron` hebdomadaire, comme `ci.yml` (décision 2). Droits : `contents: read`, `security-events: write`. C'est l'outil SAST de GitHub ; la détection de secrets et Dependabot alerts se règlent dans les paramètres du dépôt, pas par workflow.
 - *Alternative : Semgrep ou SonarCloud* : hors « outils fournis par GitHub ». Rejetée.
 
 ### 6. Validation du tag
@@ -77,7 +78,7 @@ Job `publish-npm` dans `release.yml` (le fichier déclaré sur npmjs.com est cel
 ## Risks / Trade-offs
 - [Les workflows échouent tant que le code et les manifestes (`package.json`, `custom_components/`) n'existent pas] → Ce change est appliqué après `ui-plugin-dashboard`.
 - [Les tests ne peuvent pas s'exécuter avant la publication de `vtherm_api` avec le registre des plugins UI] → Décision du projet : les tests ne sont lancés qu'après cette publication.
-- [Deux exécutions par push sur une branche de pull request] → Concurrence et coût négligeable pour un dépôt de cette taille.
+- [Un push sur une branche sans pull request ne lance pas la CI] → Ouvrir une pull request, en brouillon au besoin. Un tag de préversion posé sur une branche exécute quand même la CI, appelée par `release.yml`.
 - [CodeQL en `build-mode: none` pour TypeScript : couverture un peu moins précise qu'avec build] → Acceptable, supporté par GitHub pour ces langages.
 - [Un tag posé avant le commit de version échoue à la validation] → Supprimer le tag, corriger le manifest, recréer le tag.
 - [La HACS Action contrôle aussi des réglages du dépôt (description, topics, issues), maintenant renseignés] → Un contrôle exclu doit être justifié dans le workflow. Seul le contrôle du dépôt `home-assistant/brands` est exclu, décision du projet : ce dépôt refuse les intégrations personnalisées et l'icône est dans `brand/`.

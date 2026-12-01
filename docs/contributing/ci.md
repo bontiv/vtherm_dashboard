@@ -1,16 +1,19 @@
 # Continuous integration
 Audience: contributors.
 
-What runs on GitHub for each push and pull request, the coverage, the security analysis, and the settings of the repository that the
+What runs on GitHub for each push to `master` and each pull request, the coverage, the security analysis, and the settings of the repository that the
 workflows cannot make. The releases are in [Releasing](releasing.md) and [Publishing](publishing.md).
 
 ## The workflows
 | File | Starts on | Does |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | each push of a branch, each pull request, and a call of another workflow | Builds, tests, checks, `hassfest` and the HACS action. |
-| `.github/workflows/codeql.yml` | each push, each pull request and every Monday | The security analysis of the code. |
+| `.github/workflows/ci.yml` | each push to `master`, each pull request, and a call of another workflow | Builds, tests, checks, `hassfest` and the HACS action. |
+| `.github/workflows/codeql.yml` | each push to `master`, each pull request and every Monday | The security analysis of the code. |
 | `.github/workflows/release.yml` | the push of a tag `v*` | See [Releasing](releasing.md). It calls `ci.yml`. |
 | `.github/dependabot.yml` | every week | Proposes the update of the actions. |
+
+A push to another branch starts no workflow: the pull request of the branch runs them, so a commit of a pull request is not built and
+tested twice. To run the CI on a branch that is not ready for review, open a draft pull request.
 
 Tags do not start `ci.yml`: `release.yml` calls it, so a tag does not run the same jobs twice.
 

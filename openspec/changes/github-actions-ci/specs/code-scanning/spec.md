@@ -6,11 +6,15 @@ Détecter les failles de sécurité dans le code Python et TypeScript par les ou
 ## ADDED Requirements
 
 ### Requirement: Analyse CodeQL du code du projet
-Un workflow SHALL analyser avec CodeQL le code Python et le code JavaScript/TypeScript, sur chaque push, chaque pull request et selon une planification hebdomadaire.
+Un workflow SHALL analyser avec CodeQL le code Python et le code JavaScript/TypeScript, sur chaque push sur `master`, chaque pull request et selon une planification hebdomadaire. Un push sur une autre branche SHALL NOT déclencher l'analyse : la pull request de cette branche l'exécute.
 
 #### Scenario: Pull request
 - **WHEN** une pull request est ouverte ou mise à jour
 - **THEN** CodeQL analyse les deux langages et publie les alertes sur la pull request
+
+#### Scenario: Fusion sur master
+- **WHEN** un commit arrive sur `master`
+- **THEN** CodeQL analyse la branche par défaut et met à jour les alertes de l'onglet Security
 
 #### Scenario: Planification
 - **WHEN** la planification hebdomadaire se déclenche

@@ -7,7 +7,7 @@
  */
 
 import { CORE_MENU_GROUPS } from "@vtherm/dashboard-sdk";
-import type { AnyTranslations, ConfigValues, Contribution, SectionStatus, VisibilityContext } from "@vtherm/dashboard-sdk";
+import type { AnyTranslations, ConfigValues, Contribution, Placement, SectionStatus, VisibilityContext } from "@vtherm/dashboard-sdk";
 
 import { defineNativeTab } from "./native-tab.ts";
 import { isFieldShown, missingRequired } from "./fields.ts";
@@ -35,6 +35,12 @@ export const CORE_OVERVIEW_ID = "core.page.overview";
 /** The first page of the group "Dashboard" of the menu of the configuration, which the sections of the central configuration come before. */
 export const PLUGINS_PAGE_ID = "core.page.plugins";
 
+/**
+ * The page "Appearance" of the configuration. It closes the group "General settings" of the menu of the configuration: the general
+ * settings of the central configuration come before it and its optional features after it.
+ */
+export const APPEARANCE_PAGE_ID = "core.page.appearance";
+
 /** The tag name of the element of a native tab. */
 export const tagOf = (definition: TabDefinition, kind: "thermostat" | "central"): string => `vtherm-native-${definition.tab.replace(/_/g, "-")}-${kind}`;
 
@@ -53,6 +59,21 @@ function previous(definition: TabDefinition, kind: "thermostat" | "central"): Ta
 
 /** The group of the menus that the core shares, for a tab. */
 const groupOf = (definition: TabDefinition): string => CORE_MENU_GROUPS[menuGroupOf(definition.tab)];
+
+/**
+ * The placement of a section of the central configuration. The page "Appearance" closes the general settings, so a section goes
+ * before it when no section comes before, and an optional feature that follows a general setting goes after it: the plugins of the
+ * features can load before the last general setting, which then comes in front of the page "Appearance" too.
+ */
+function centralPlacement(definition: TabDefinition, before: TabDefinition | undefined): Placement {
+  if (before === undefined) {
+    return { before: APPEARANCE_PAGE_ID };
+  }
+  if (menuGroupOf(definition.tab) === "features" && menuGroupOf(before.tab) === "settings") {
+    return { after: APPEARANCE_PAGE_ID };
+  }
+  return { after: centralContributionId(before) };
+}
 
 /**
  * The status of a native tab in the menu, as its page shows it: `off` (or `inherited` and `off`) when its values (or the central values
@@ -131,7 +152,7 @@ export function nativeTabContributions(plugin: string, translations: AnyTranslat
         group: groupOf(definition),
         component: tag,
         save_actions: "component",
-        placement: before === undefined ? { before: PLUGINS_PAGE_ID } : { after: centralContributionId(before) },
+        placement: centralPlacement(definition, before),
         // The sections of the general configuration exist once the central configuration exists.
         status: nativeStatus(definition, "central"),
         ...(definition.feature === undefined ? {} : { feature: definition.feature }),

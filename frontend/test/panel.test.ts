@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { CORE_TOP_TABS } from "@vtherm/dashboard-sdk";
+import { CORE_MENU_GROUPS, CORE_TOP_TABS } from "@vtherm/dashboard-sdk";
+import type { UiPluginDefinition } from "@vtherm/dashboard-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import manifest from "../../custom_components/vtherm_dashboard/manifest.json" with { type: "json" };
@@ -7,10 +8,14 @@ import manifest from "../../custom_components/vtherm_dashboard/manifest.json" wi
 import { cleanup, find, findAll, mountPanel, nativePlugins, page, plugin, thermostats } from "./support/dashboard-harness.ts";
 import { settle } from "./support/dashboard-harness.ts";
 import type { TestPlugin } from "./support/dashboard-harness.ts";
+import { APPEARANCE_SELECT_EVENT } from "../src/components/appearance.ts";
+import { defineCorePages } from "../src/native/core-pages.ts";
+import { APPEARANCE_PAGE_ID } from "../src/native/native-plugin.ts";
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  window.localStorage.clear();
 });
 
 const natives: TestPlugin[] = nativePlugins.map((definition) => ({ definition }));
@@ -249,5 +254,98 @@ describe("the version", () => {
     other.hass = { language: "en", locale: { language: "en" }, states: {}, callWS: vi.fn().mockResolvedValue(answer) } as never;
     document.body.append(other);
     await vi.waitFor(() => expect(warning).toHaveBeenCalledWith(expect.stringContaining("9.9.9")));
+  });
+});
+
+describe("the Appearance page", () => {
+  // The page of the core plugin, in the group "General settings" of the configuration, before the pages of the dashboard.
+  const withAppearance = (): TestPlugin[] => {
+    defineCorePages();
+    const [core, ...others] = nativePlugins as [UiPluginDefinition, ...UiPluginDefinition[]];
+    const appearance = plugin("core", {
+      ...core.contributions,
+      tab_page: [{ id: APPEARANCE_PAGE_ID, tab: CORE_TOP_TABS.configuration, title: "page.appearance", group: CORE_MENU_GROUPS.settings, component: "core-appearance-page" }],
+    });
+    return [appearance, ...others].map((definition) => ({ definition }));
+  };
+  const PATH = `/vtherm/${CORE_TOP_TABS.configuration}/${APPEARANCE_PAGE_ID}`;
+  const pageOf = (panel: HTMLElement) => find(panel.shadowRoot as ShadowRoot, "core-appearance-page") as HTMLElement & { updateComplete: Promise<boolean> };
+  const radios = (panel: HTMLElement) => findAll<HTMLInputElement>(pageOf(panel).shadowRoot as ShadowRoot, 'input[type="radio"]');
+  const activeText = (panel: HTMLElement) => find(pageOf(panel).shadowRoot as ShadowRoot, ".active")?.textContent?.replace(/\s+/g, " ").trim();
+  const choose = async (panel: HTMLElement, value: string) => {
+    const radio = radios(panel).find((input) => input.value === value) as HTMLInputElement;
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle(panel as never);
+    await pageOf(panel).updateComplete;
+  };
+
+  it("is listed in the group General settings of the configuration", async () => {
+    const { panel } = await mountPanel({ plugins: withAppearance(), path: `/vtherm/${CORE_TOP_TABS.configuration}` });
+    const menu = find(panel.shadowRoot as ShadowRoot, "vtherm-side-menu") as HTMLElement;
+    expect(texts(findAll(menu.shadowRoot as ShadowRoot, "h2"))).toContain("General settings");
+    expect(texts(findAll(menu.shadowRoot as ShadowRoot, "a"))).toContain("page.appearance");
+  });
+
+  it("offers the VTherm palette and the theme of Home Assistant, in that order, under an accessible name", async () => {
+    const { panel } = await mountPanel({ plugins: withAppearance(), path: PATH });
+    expect(radios(panel).map((input) => input.value)).toEqual(["vtherm", "home-assistant"]);
+    const root = pageOf(panel).shadowRoot as ShadowRoot;
+    expect(texts(findAll(root, "label"))).toEqual(["VTherm colors", "Home Assistant theme"]);
+    expect(find(root, '[role="radiogroup"] legend')?.textContent?.trim()).toBe("Color theme");
+    expect(find(root, ".help")?.textContent).toContain("this browser only");
+  });
+
+  it("starts on the VTherm palette, which is the default, and says so in text", async () => {
+    const { panel } = await mountPanel({ plugins: withAppearance(), path: PATH });
+    expect(panel.getAttribute("appearance")).toBe("vtherm");
+    expect(radios(panel).find((input) => input.checked)?.value).toBe("vtherm");
+    expect(activeText(panel)).toBe("Active appearance: VTherm colors");
+  });
+
+  it("opens from its direct link with the stored appearance selected", async () => {
+    window.localStorage.setItem("vtherm_dashboard.appearance", "home-assistant");
+    const { panel } = await mountPanel({ plugins: withAppearance(), path: PATH });
+    expect(texts(findAll(panel.shadowRoot as ShadowRoot, "vtherm-breadcrumb li"))).toEqual(["Configuration", "page.appearance"]);
+    expect(radios(panel).find((input) => input.checked)?.value).toBe("home-assistant");
+    expect(activeText(panel)).toBe("Active appearance: Home Assistant theme");
+  });
+
+  it("repaints the panel with no reload, keeps the choice and shows it, when the user selects the theme of Home Assistant", async () => {
+    const { panel } = await mountPanel({ plugins: withAppearance(), path: PATH });
+    await choose(panel, "home-assistant");
+    expect(panel.getAttribute("appearance")).toBe("home-assistant");
+    expect(window.localStorage.getItem("vtherm_dashboard.appearance")).toBe("home-assistant");
+    expect(activeText(panel)).toBe("Active appearance: Home Assistant theme");
+    await choose(panel, "vtherm");
+    expect(panel.getAttribute("appearance")).toBe("vtherm");
+    expect(window.localStorage.getItem("vtherm_dashboard.appearance")).toBe("vtherm");
+  });
+
+  it("sends the choice as the event that the panel handles", async () => {
+    const { panel } = await mountPanel({ plugins: withAppearance(), path: PATH });
+    const received: string[] = [];
+    // The panel handles the event and stops it there: it is observed in the capture phase, which comes first.
+    panel.addEventListener(APPEARANCE_SELECT_EVENT, (event) => received.push((event as CustomEvent<string>).detail), { capture: true });
+    await choose(panel, "home-assistant");
+    expect(received).toEqual(["home-assistant"]);
+  });
+
+  it("reads the stored choice when the dashboard loads, and ignores an unknown value", async () => {
+    window.localStorage.setItem("vtherm_dashboard.appearance", "home-assistant");
+    const first = await mountPanel();
+    expect(first.panel.getAttribute("appearance")).toBe("home-assistant");
+    cleanup();
+    window.localStorage.setItem("vtherm_dashboard.appearance", "nonsense");
+    const second = await mountPanel();
+    expect(second.panel.getAttribute("appearance")).toBe("vtherm");
+  });
+
+  it("falls back to the VTherm palette when the browser refuses the storage", async () => {
+    vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    const { panel } = await mountPanel();
+    expect(panel.getAttribute("appearance")).toBe("vtherm");
   });
 });

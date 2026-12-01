@@ -8,7 +8,7 @@ import type { UiPluginDefinition, VisibilityContext } from "@vtherm/dashboard-sd
 
 import { de, en, fr } from "../catalogs/core.ts";
 import { defineCorePages } from "../core-pages.ts";
-import { CORE_OVERVIEW_ID, PLUGINS_PAGE_ID, THERMOSTAT_OVERVIEW_ID, nativeTabContributions } from "../native-plugin.ts";
+import { APPEARANCE_PAGE_ID, CORE_OVERVIEW_ID, PLUGINS_PAGE_ID, THERMOSTAT_OVERVIEW_ID, nativeTabContributions } from "../native-plugin.ts";
 import { coreWidgets } from "../widgets/core.ts";
 import { coreDetailWidgets } from "../widgets/core_details.ts";
 import { coreGlobalWidgets } from "../widgets/core_overview.ts";
@@ -34,6 +34,9 @@ export const definition: UiPluginDefinition = {
     tab_page: [
       { id: PLUGINS_PAGE_ID, tab: CORE_TOP_TABS.configuration, title: "page.plugins", group: "group.dashboard", component: "core-plugins-page" },
       { id: "core.page.dev_plugins", tab: CORE_TOP_TABS.configuration, title: "page.dev_plugins", group: "group.dashboard", component: "core-dev-plugins-page", visible: administrator },
+      // A preference of the browser, not a section of the central configuration: it is listed whether or not the central configuration
+      // exists, and it draws no save action. It closes the general settings, which the sections of the central configuration fill.
+      { id: APPEARANCE_PAGE_ID, tab: CORE_TOP_TABS.configuration, title: "page.appearance", group: CORE_MENU_GROUPS.settings, component: "core-appearance-page", placement: { before: PLUGINS_PAGE_ID } },
     ],
     global_page: [{ id: CORE_OVERVIEW_ID, title: "page.overview", icon: "mdi:view-dashboard-outline", component: "core-overview-page", placement: { first: true } }],
     general_config: [
@@ -44,7 +47,7 @@ export const definition: UiPluginDefinition = {
         component: "core-create-central-page",
         // The page edits nothing: it draws no save action, and the dashboard draws none under it.
         save_actions: "component",
-        placement: { before: PLUGINS_PAGE_ID },
+        placement: { before: APPEARANCE_PAGE_ID },
         visible: (context: VisibilityContext<"general_config">) => context.values["thermostat_type"] !== "thermostat_central_config",
       },
       ...tabs.general_config,

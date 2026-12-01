@@ -5,12 +5,14 @@
  * panel to open) and `empty` (no thermostat).
  */
 
-import { CORE_TOP_TABS, defineTranslations, registerUiPlugin } from "@vtherm/dashboard-sdk";
+import { CORE_MENU_GROUPS, CORE_TOP_TABS, defineTranslations, registerUiPlugin } from "@vtherm/dashboard-sdk";
 import type { UiPluginDefinition } from "@vtherm/dashboard-sdk";
 import { html, render } from "lit";
 
 import "../src/index.ts";
 import type { VThermDashboardPanel } from "../src/panel.ts";
+import { defineCorePages } from "../src/native/core-pages.ts";
+import { APPEARANCE_PAGE_ID } from "../src/native/native-plugin.ts";
 import { THEMES } from "./themes.ts";
 
 const params = new URLSearchParams(window.location.search);
@@ -51,9 +53,11 @@ const definitions: UiPluginDefinition[] = [
       { id: CORE_TOP_TABS.configuration, title: "Configuration", zone: "end", icon: "mdi:cog" },
     ],
     global_page: [page("core.page.overview", "Overview")],
+    // The real page "Appearance", at the end of the general settings.
+    tab_page: [{ id: APPEARANCE_PAGE_ID, tab: CORE_TOP_TABS.configuration, title: "Appearance", group: CORE_MENU_GROUPS.settings, component: "core-appearance-page" }],
     thermostat_config: [page("core.page.thermostat_overview", "Overview"), ...sections.map((name, index) => page(`core.tab.${index}`, name))],
     general_config: [
-      ...sections.slice(0, 6).map((name, index) => page(`core.general.${index}`, name, { group: "Versatile Thermostat" })),
+      ...sections.slice(0, 6).map((name, index) => page(`core.general.${index}`, name, { group: CORE_MENU_GROUPS.settings, placement: { before: APPEARANCE_PAGE_ID } })),
       page("core.page.plugins", "Plugins", { group: "Dashboard" }),
       page("core.page.dev", "Development", { group: "Dashboard" }),
     ],
@@ -61,6 +65,7 @@ const definitions: UiPluginDefinition[] = [
   plugin("core_complements", { top_tab: [{ id: "core_complements.top", title: "VT add-ons", icon: "mdi:puzzle", placement: { after: CORE_TOP_TABS.thermostats } }], tab_page: [page("core_complements.catalog", "Catalog", { tab: "core_complements.top" })] }),
 ];
 
+defineCorePages();
 customElements.define(
   "preview-page",
   class extends HTMLElement {

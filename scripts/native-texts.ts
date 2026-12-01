@@ -1027,6 +1027,7 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
     "page.plugins": { en: "Plugins", fr: "Plugins", de: "Plugins" },
     "page.dev_plugins": { en: "Development", fr: "Développement", de: "Entwicklung" },
     "page.create_central": { en: "Central configuration", fr: "Configuration centrale", de: "Zentrale Konfiguration" },
+    "page.appearance": { en: "Appearance", fr: "Apparence", de: "Darstellung" },
     "group.dashboard": { en: "Dashboard", fr: "Tableau de bord", de: "Dashboard" },
     ...CORE_WIDGET_TEXTS,
     ...CORE_GLOBAL_WIDGET_TEXTS,

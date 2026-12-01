@@ -9,6 +9,8 @@ import { requestCentralCreation } from "../components/events.ts";
 import { t } from "../shell-translations.ts";
 import { narrowStyles } from "../components/narrow-styles.ts";
 import { isDefined } from "../components/ha.ts";
+import { APPEARANCES, APPEARANCE_CONTROL_LABEL, APPEARANCE_SELECT_EVENT, DEFAULT_APPEARANCE, appearanceKey } from "../components/appearance.ts";
+import type { Appearance } from "../components/appearance.ts";
 
 /**
  * The page Overview of the Dashboard tab: the widgets of the plugins, with the central configuration that the panel gives. When no widget
@@ -145,6 +147,124 @@ export class CoreCreateCentralPage extends LitElement {
   }
 }
 
+/**
+ * The page "Appearance" of the configuration: the choice between the VTherm palette and the theme of Home Assistant.
+ *
+ * The appearance is a preference of the browser, not a value of the central configuration: the page works whether or not a central
+ * configuration exists, writes nothing to Home Assistant and draws no save action. It sends the choice to the panel, which keeps it
+ * and repaints the dashboard.
+ */
+export class CoreAppearancePage extends LitElement {
+  static override properties = { hass: { attribute: false }, appearance: { type: String }, language: { type: String } };
+  static override styles = [
+    narrowStyles,
+    css`
+      :host {
+        display: block;
+        padding: 16px;
+      }
+      .help,
+      .active {
+        color: var(--secondary-text-color);
+      }
+      .active {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      legend {
+        padding: 0;
+        margin-bottom: 8px;
+        font-weight: 500;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+      .palette {
+        display: inline-flex;
+        gap: 2px;
+      }
+      /* The three accents of an appearance: the choice shows what it changes. */
+      .palette span {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+    `,
+  ];
+  declare hass: Hass | undefined;
+  /** The appearance of the dashboard, which the panel gives. */
+  declare appearance: Appearance;
+  declare language: string;
+  constructor() {
+    super();
+    this.appearance = DEFAULT_APPEARANCE;
+    this.language = "";
+  }
+
+  private select(chosen: unknown): void {
+    if (typeof chosen !== "string" || chosen === this.appearance) {
+      return;
+    }
+    this.dispatchEvent(new CustomEvent<string>(APPEARANCE_SELECT_EVENT, { detail: chosen, bubbles: true, composed: true }));
+  }
+
+  private renderChoice(label: string): TemplateResult {
+    if (isDefined("ha-selector")) {
+      const selector = { select: { mode: "box", options: APPEARANCES.map((value) => ({ value, label: t(appearanceKey(value)) })) } };
+      return html`<div role="radiogroup" aria-label=${label}>
+        <ha-selector
+          .hass=${this.hass}
+          .selector=${selector}
+          .value=${this.appearance}
+          .label=${label}
+          .required=${true}
+          @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+            event.stopPropagation();
+            this.select(event.detail.value);
+          }}
+        ></ha-selector>
+      </div>`;
+    }
+    // fallback: radio buttons in a group, when ha-selector is not defined.
+    return html`<fieldset role="radiogroup">
+      <legend>${label}</legend>
+      ${APPEARANCES.map(
+        (value) =>
+          html`<label class="touch-target"
+            ><input type="radio" name="appearance" value=${value} .checked=${value === this.appearance} @change=${() => this.select(value)} />
+            ${t(appearanceKey(value))}</label
+          >`,
+      )}
+    </fieldset>`;
+  }
+
+  protected override render(): TemplateResult {
+    const label = t(APPEARANCE_CONTROL_LABEL);
+    return html`<p class="help">${t("shell.appearance.help")}</p>
+      ${this.renderChoice(label)}
+      <p class="active" role="status">
+        <span class="palette" aria-hidden="true">
+          <span style="background-color: var(--vtherm-accent)"></span>
+          <span style="background-color: var(--vtherm-accent-secondary)"></span>
+          <span style="background-color: var(--vtherm-accent-warm)"></span>
+        </span>
+        ${t("shell.appearance.active", { name: t(appearanceKey(this.appearance)) })}
+      </p>`;
+  }
+}
+
 /** Define the elements of the pages of the core plugin, once. */
 export function defineCorePages(): void {
   const pages: [string, CustomElementConstructor][] = [
@@ -153,6 +273,7 @@ export function defineCorePages(): void {
     ["core-plugins-page", CorePluginsPage],
     ["core-dev-plugins-page", CoreDevPluginsPage],
     ["core-create-central-page", CoreCreateCentralPage],
+    ["core-appearance-page", CoreAppearancePage],
   ];
   for (const [tag, element] of pages) {
     if (customElements.get(tag) === undefined) {

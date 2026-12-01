@@ -21,6 +21,7 @@ export const NATIVE_PAGES: readonly string[] = [
   "core.top.thermostats",
   "core.top.thermostats/new",
   "core.top.configuration",
+  "core.top.configuration/core.page.appearance",
   "core.top.configuration/core.page.plugins",
   "core.top.configuration/core.page.dev_plugins",
   "core_complements.top.complements",

@@ -587,6 +587,56 @@ describe("the central configuration", () => {
   });
 });
 
+describe("the Appearance page", () => {
+  const APPEARANCE = `/vtherm/${CONFIGURATION}/core.page.appearance`;
+  const menuTexts = (panel: HTMLElement) => findAll((find(root(panel), "vtherm-side-menu") as HTMLElement).shadowRoot as ShadowRoot, "a").map(linkTitle);
+  const page = (panel: HTMLElement) => find(root(panel), "core-appearance-page") as HTMLElement;
+  /** Choose an appearance with the radio buttons of the page, which it draws when ha-selector is not defined. */
+  const choose = async (panel: HTMLElement, value: string) => {
+    const radio = findAll<HTMLInputElement>(page(panel).shadowRoot as ShadowRoot, 'input[type="radio"]').find((input) => input.value === value) as HTMLInputElement;
+    radio.checked = true;
+    radio.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle(panel as never);
+  };
+  const writes = (hass: { callWS: ReturnType<typeof vi.fn> }) => [...calls(hass, "vtherm_dashboard/save_config"), ...calls(hass, "vtherm_dashboard/create_config")];
+
+  it("is listed after the creation offer and works when no central configuration exists, writing nothing", async () => {
+    const { panel, hass } = await mount({ configs: salonAndChambre(), path: `/vtherm/${CONFIGURATION}` });
+    // The gear still opens the creation offer: the page is not the first of the menu.
+    expect(find(root(panel), "core-create-central-page")).not.toBeNull();
+    expect(menuTexts(panel).slice(0, 2)).toEqual(["Central configuration", "Appearance"]);
+    await openMenu(panel, "Appearance");
+    expect(window.location.pathname).toBe(APPEARANCE);
+    await choose(panel, "home-assistant");
+    expect(panel.getAttribute("appearance")).toBe("home-assistant");
+    // A preference of the browser: no save action, and nothing written to Home Assistant.
+    expect(actions(panel)).toBeNull();
+    expect(writes(hass)).toEqual([]);
+  });
+
+  it("neither saves nor discards the unsaved changes of the central configuration", async () => {
+    const central = { thermostat_type: "thermostat_central_config", external_temperature_sensor_entity_id: "sensor.outdoor", temp_min: 7, temp_max: 35, step_temperature: 0.1 };
+    const configs: FakeConfigs = { ...salonAndChambre(), central: { name: "Central", type: "central", values: central } };
+    const confirm = stubConfirm(false);
+    const { panel, hass } = await mount({ configs, path: `/vtherm/${CONFIGURATION}` });
+    await vi.waitFor(() => expect(find(root(panel), "vtherm-native-main-central")).not.toBeNull());
+    expect(menuTexts(panel)).toContain("Appearance");
+    nativeTab(panel, "vtherm-native-main-central").proposeChanges({ temp_min: 8 });
+    await drawn(panel);
+    expect(actionButton(panel, "save").disabled).toBe(false);
+    await openMenu(panel, "Appearance");
+    // The page is in the tab of the central configuration: going there keeps the draft, without asking.
+    expect(confirm).not.toHaveBeenCalled();
+    await choose(panel, "home-assistant");
+    expect(panel.getAttribute("appearance")).toBe("home-assistant");
+    expect(writes(hass)).toEqual([]);
+    await openMenu(panel, "Main attributes");
+    await drawn(panel);
+    expect(nativeTab(panel, "vtherm-native-main-central").values["temp_min"]).toBe(8);
+    expect(actionButton(panel, "save").disabled).toBe(false);
+  });
+});
+
 describe("a refused save", () => {
   const MAIN = `/vtherm/${THERMOSTATS}/climate.salon/core.tab.main`;
   const refusingTpi = async (message: Record<string, unknown>) =>

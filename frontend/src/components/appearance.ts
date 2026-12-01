@@ -176,10 +176,10 @@ export const appearanceStyles = css`
   }
 `;
 
-/** The event that asks the panel to open the choice of the appearance. */
+/** The event that the page "Appearance" sends to the panel with the appearance chosen by the user, as its `detail`. */
 export const APPEARANCE_SELECT_EVENT = "vtherm-appearance-select";
 
-/** The key of the translated text of the control that opens the choice of the appearance. */
+/** The key of the translated accessible name of the choice of the appearance. */
 export const APPEARANCE_CONTROL_LABEL = "shell.appearance.control";
 
 /** The detail of the event that selects an appearance. */
@@ -188,7 +188,7 @@ export interface AppearanceSelectDetail {
   readonly appearance: Appearance;
 }
 
-/** The translated keys of the names of the appearances, for the control of the top bar. */
+/** The translated keys of the accessible name of the choice and of the names of the appearances. */
 export function appearanceLabels(): Record<string, string> {
   return {
     [APPEARANCE_CONTROL_LABEL]: APPEARANCE_CONTROL_LABEL,

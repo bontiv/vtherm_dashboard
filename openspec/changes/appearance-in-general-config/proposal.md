@@ -12,7 +12,7 @@ The maintainer asks for the selector to live in the general configuration instea
 - Add an **Appearance** entry to the group "Paramètres généraux" of the configuration menu. It opens a page with the same two choices as before, "VTherm" (default) and "Home Assistant".
 - The Appearance page is a browser preference, not a field of the central configuration entry. It stays reachable and usable when no central configuration exists, and it has no Save or Create action.
 - The choice keeps its storage (`window.localStorage`), its default and its immediate repaint with no reload. A user who already chose an appearance keeps it.
-- Supersede the requirement "Appearance selection control" of `vtherm-color-theme`, which placed the control in the top bar.
+- **REMOVED:** the requirement "Appearance selection control" of the `dashboard-panel` spec, added by `vtherm-color-theme`, which placed the control in the top bar.
 
 ## Capabilities
 

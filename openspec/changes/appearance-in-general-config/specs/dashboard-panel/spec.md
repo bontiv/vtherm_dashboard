@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Appearance setting in the configuration menu
-The Configuration menu SHALL list an Appearance entry in the group "Paramètres généraux". The entry SHALL open a page where the user chooses between the VTherm appearance and the Home Assistant appearance, shows which one is active in text, and has an accessible name that says what it changes. This requirement supersedes the requirement "Appearance selection control" of the change `vtherm-color-theme`.
+The Configuration menu SHALL list an Appearance entry in the group "Paramètres généraux". The entry SHALL open a page where the user chooses between the VTherm appearance and the Home Assistant appearance, shows which one is active in text, and has an accessible name that says what it changes.
 
 #### Scenario: Entry in the menu
 - **WHEN** the user opens the configuration
@@ -35,3 +35,9 @@ The top bar SHALL NOT hold the appearance selection. Its right zone SHALL hold t
 #### Scenario: Existing choice kept
 - **WHEN** a user who chose the Home Assistant appearance before this change opens the dashboard
 - **THEN** the dashboard renders in the Home Assistant appearance
+
+## REMOVED Requirements
+
+### Requirement: Appearance selection control
+**Reason**: The appearance selector in the top bar squeezed the top tabs on a narrow screen until they disappeared. The appearance moves to the Appearance page of the configuration menu, see "Appearance setting in the configuration menu" and "Top bar without appearance control".
+**Migration**: Open the configuration, then the Appearance entry of the group "Paramètres généraux". The stored choice and its default are unchanged, so a user keeps the appearance they already chose.

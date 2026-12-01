@@ -8,9 +8,21 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.2.1]
+
+A patch release: the supported Versatile Thermostat range and the place of the appearance choice.
+
 ### Changed
+
+- The appearance choice (**VTherm** or **Home Assistant**) moves from the top bar to the general configuration (issue #12).
 - The configurations are editable for Versatile Thermostat `>=10.6.6,<12.0`, instead of the single major version `11`. Only the numeric release of the installed version is compared, so a pre-release such as `11.0.0.beta1` is no longer read-only (issue #13).
 - `ws_get_thermostats` replaces `supported_vtherm_major` by `supported_vtherm_versions`, the range of the supported versions. Nothing in the dashboard read the old field.
+
+### For contributors
+- The GitHub workflows of a push run on `master` only, so a pull request no longer runs them twice. The completed OpenSpec changes are archived.
+
+### For plugin authors
+- Nothing changes for plugins.
 
 ## [0.2.0]
 The first stable release, with the VTherm appearance.

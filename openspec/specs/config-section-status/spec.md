@@ -36,7 +36,19 @@ Quand plusieurs statuts s'appliquent à une section, le menu SHALL afficher le p
 - **THEN** l'entrée affiche « Off » et non « Central »
 
 ### Requirement: Sections des fonctionnalités éteintes
-Une section qui représente une fonctionnalité désactivée SHALL rester dans le menu, en retrait et avec le statut éteinte. Ouverte, elle SHALL afficher une courte explication de la fonctionnalité et un interrupteur d'activation, sans ses champs. Activer cet interrupteur SHALL modifier, dans le brouillon, la valeur de l'étape du config flow qui la porte (« features », ou « Sous-jacents » pour la synchronisation de la température), et afficher les champs de la section.
+Une section qui représente une fonctionnalité désactivée SHALL rester dans le menu avec le statut éteinte, grisée et alignée sur les autres entrées. Ouverte, elle SHALL afficher une courte explication de la fonctionnalité et un interrupteur d'activation, sans ses champs. Activer cet interrupteur SHALL modifier, dans le brouillon, la valeur de l'étape du config flow qui la porte (« features », ou « Sous-jacents » pour la synchronisation de la température), et afficher les champs de la section.
+
+#### Scenario: Entrée éteinte alignée
+- **WHEN** le menu de la configuration d'un thermostat montre l'entrée « Ouverture » éteinte entre deux entrées activées
+- **THEN** l'icône, le titre et le statut de « Ouverture » commencent à la même position horizontale que ceux des entrées activées, et seuls la couleur secondaire et le statut « Off » la distinguent
+
+#### Scenario: Entrée héritée éteinte alignée
+- **WHEN** une entrée a le statut héritée éteinte « Central (off) »
+- **THEN** elle est dans la couleur secondaire et alignée sur les autres entrées, comme une entrée éteinte
+
+#### Scenario: Entrée éteinte sans les composants de Home Assistant
+- **WHEN** le menu est dessiné avec ses liens de repli, parce que les composants de liste de Home Assistant ne sont pas définis
+- **THEN** le lien d'une entrée éteinte a la même marge intérieure gauche que celui d'une entrée activée
 
 #### Scenario: Découverte de la détection d'ouverture
 - **WHEN** l'administrateur ouvre la section « Ouverture » d'un thermostat dont la fonctionnalité est éteinte

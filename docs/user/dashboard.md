@@ -65,8 +65,8 @@ the menu and in the drawer of a phone, as soon as you change a value, before you
 | a check mark    | Nothing required is missing, for a section of the optional features. A section of the general settings is always on: it shows nothing then.                       |
 | `Central`       | The section uses the central configuration.                                                                                                                       |
 | `N missing`     | N required values have no value.                                                                                                                                  |
-| `Off`           | The section does nothing: its feature is off, the humidity sensor is not used, or the lock blocks neither the users nor the automations. The entry is in retreat. |
-| `Central (off)` | The section uses the central configuration, and the central values make it do nothing, such as a central lock that blocks nothing. The entry is in retreat.       |
+| `Off`           | The section does nothing: its feature is off, the humidity sensor is not used, or the lock blocks neither the users nor the automations. The entry is greyed out. |
+| `Central (off)` | The section uses the central configuration, and the central values make it do nothing, such as a central lock that blocks nothing. The entry is greyed out.       |
 | `Error`         | The last save refused a value of the section. It goes away when you change the refused value, or when a save succeeds.                                            |
 
 When several apply, the first of `Error`, `Off`, `Central (off)`, `N missing`, `Central`, the check mark is shown. A screen reader says the status after

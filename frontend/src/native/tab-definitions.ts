@@ -76,7 +76,26 @@ export interface TabDefinition {
    * only the central values that it uses do. Undefined when the tab is on.
    */
   readonly off?: (values: Values, centralValues: Values, kind: ConfigKind) => OffState | undefined;
+  /**
+   * Whether what the tab configures is deprecated in Versatile Thermostat, replaced by a plugin, for these values. The page then shows
+   * a notice with the text `deprecated.notice` of the catalog of the plugin of the tab: in the card of the switch of its feature for a
+   * tab with a feature, at the top of its own card otherwise.
+   */
+  readonly deprecation?: (values: Values, kind: ConfigKind) => Deprecation | undefined;
 }
+
+/** A deprecated feature of the core of Versatile Thermostat, and the add-on that replaces it. */
+export interface Deprecation {
+  /** The identifier of the replacing add-on in the catalog of the Add-ons, its slug `owner/name`. */
+  readonly addon: string;
+}
+
+/** The add-ons of the catalog that replace the deprecated features of the core. */
+export const REPLACING_ADDONS = {
+  autoStartStop: "jmcollin78/vtherm_auto_start_stop",
+  heatingFailure: "jmcollin78/vtherm_heating_failure_detection",
+  climateReplication: "jmcollin78/vtherm_climate_replication",
+} as const;
 
 /** Why a tab is off: by its own values, or by the central values that it uses. */
 export type OffState = "off" | "inherited_off";
@@ -277,6 +296,8 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
       return { base: [type === SWITCH ? "build_step_thermostat_switch_schema" : type === VALVE ? "build_step_thermostat_valve_schema" : "STEP_THERMOSTAT_CLIMATE"] };
     },
     applies: (_values, kind) => kind === "thermostat",
+    // The switch "Follow underlying temp change" of a thermostat over a climate is replaced by the plugin of climate replication.
+    deprecation: (values, kind) => (kind === "thermostat" && thermostatTypeOf(values) === CLIMATE ? { addon: REPLACING_ADDONS.climateReplication } : undefined),
   },
   {
     plugin: "core_tpi",
@@ -349,6 +370,7 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
     feature: "use_auto_start_stop_feature",
     thermostat: fixed({ base: ["STEP_AUTO_START_STOP"] }),
     applies: (values, kind) => kind === "thermostat" && thermostatTypeOf(values) === CLIMATE && !usesValveRegulation(values) && isOn(values, "use_auto_start_stop_feature"),
+    deprecation: () => ({ addon: REPLACING_ADDONS.autoStartStop }),
   },
   {
     plugin: "core_valve_regulation",
@@ -399,6 +421,7 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
     thermostat: fixed({ base: ["STEP_HEATING_FAILURE_DETECTION_SCHEMA"], inherit: "use_heating_failure_detection_central_config", specific: ["STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA"] }),
     central: fixed({ base: ["STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA"] }),
     applies: (values) => isOn(values, "use_heating_failure_detection_feature"),
+    deprecation: () => ({ addon: REPLACING_ADDONS.heatingFailure }),
   },
 ];
 

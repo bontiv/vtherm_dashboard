@@ -1165,11 +1165,16 @@ export class VThermDashboardPanel extends LitElement {
       return undefined;
     }
     const registry = (this.loaded as BootstrapResult).registry;
-    const on = draft.values()[key] === true;
+    const values = draft.values();
+    const on = values[key] === true;
+    // A feature of the core that a plugin replaces: its notice is in this card, which is the only one shown while the feature is off.
+    const native = definitionOfContribution(entry.id);
+    const deprecation = native?.definition.deprecation?.(values, native.kind);
     return {
       title,
       intro: registry.translate(entry.pluginId, `feature_intro.${key}`),
       on,
+      notice: deprecation === undefined ? undefined : { text: registry.translate(entry.pluginId, "deprecated.notice"), addon: deprecation.addon },
       toggle: (value) => draft.propose(this.featureStep(entry, key, draft.values()), { [key]: value }),
       // While the feature is off, its component is not shown: the save actions are at the foot of the card of the switch, so that a
       // feature turned off in place is saved there.

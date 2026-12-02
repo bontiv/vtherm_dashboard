@@ -9,6 +9,7 @@ import { createFormatters, resolveLocalizedFieldWithLanguage, userLanguage } fro
 import { buildPath } from "../router.ts";
 import { en as english } from "./catalogs.ts";
 import { displayName, isEnglishFallback } from "./display.ts";
+import { CATALOG_PAGE, COMPLEMENTS_TOP_TAB, INSTALLED_PAGE } from "./ids.ts";
 import { complementsModel } from "./model.ts";
 import { plainText, sanitizeDescription } from "./sanitize.ts";
 import { configFlowPath } from "./states.ts";
@@ -27,9 +28,7 @@ const ALL = "__all__";
 const TO_HANDLE = "to_handle";
 
 /** The identifiers of the contributions of the plugin. */
-export const COMPLEMENTS_TOP_TAB = "core_complements.top.complements";
-export const CATALOG_PAGE = "core_complements.page.catalog";
-export const INSTALLED_PAGE = "core_complements.page.installed";
+export { CATALOG_PAGE, COMPLEMENTS_TOP_TAB, INSTALLED_PAGE };
 
 type Filters = ListCriteria;
 

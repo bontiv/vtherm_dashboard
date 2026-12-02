@@ -4,6 +4,8 @@ import type { PropertyValues, TemplateResult } from "lit";
 import { t } from "../shell-translations.ts";
 import { errorText } from "../errors.ts";
 import { defineElement } from "./define.ts";
+import { renderDeprecation } from "./deprecation-notice.ts";
+import type { DeprecationNotice } from "./deprecation-notice.ts";
 import { isDefined, renderAlert } from "./ha.ts";
 import { narrowStyles } from "./narrow-styles.ts";
 
@@ -22,6 +24,8 @@ export interface FeatureControl {
    * them at the foot of its own card, is not shown then.
    */
   readonly actions?: TemplateResult | undefined;
+  /** The notice of a feature of the core that a plugin replaces, drawn in the card whether the feature is on or off. */
+  readonly notice?: DeprecationNotice | undefined;
 }
 
 /**
@@ -67,6 +71,15 @@ export class VThermContributionHost extends LitElement {
       .intro {
         margin: 0 0 16px;
         color: var(--secondary-text-color);
+      }
+      .deprecation {
+        display: block;
+        margin: 0 0 16px;
+      }
+      .deprecation-link {
+        display: inline-block;
+        margin-inline-start: 4px;
+        color: var(--primary-color);
       }
       .switch {
         display: flex;
@@ -129,14 +142,15 @@ export class VThermContributionHost extends LitElement {
 
   /**
    * The switch of the feature: alone in a card with the explanation and the save actions while the feature is off, above the section
-   * while it is on.
+   * while it is on. The notice of a deprecated feature comes before the switch in both cases.
    */
   private renderFeature(feature: FeatureControl): TemplateResult {
+    const notice = feature.notice === undefined ? undefined : renderDeprecation(this, feature.notice);
     const content = feature.on
-      ? this.renderSwitch(feature)
+      ? html`${notice}${this.renderSwitch(feature)}`
       : html`<h2>${feature.title}</h2>
           <p class="intro">${feature.intro}</p>
-          ${this.renderSwitch(feature)}`;
+          ${notice}${this.renderSwitch(feature)}`;
     const actions = feature.on ? undefined : feature.actions;
     return isDefined("ha-card")
       ? html`<ha-card class="feature"><div class="feature-content">${content}</div>${actions}</ha-card>`

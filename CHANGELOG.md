@@ -21,6 +21,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   version that runs in the page, when the dashboard opens or once Home Assistant runs again after a restart, Home Assistant shows a
   message with the installed version and a **Reload** button. The message stays until it is closed, is shown once per version, and
   the dashboard never reloads the page by itself. It replaces the warning that was only written in the browser console.
+- The features of Versatile Thermostat that plugins replace are marked as deprecated (issue #27): the sections **Auto start and
+  stop** and **Heating failure detection** show a warning in the card of their switch, whether the feature is on or off, and the
+  section **Underlyings** of a climate thermostat warns about the switch "Follow underlying temp change". The warning says that the
+  feature will be removed in 2027, and its link opens the page of the replacing plugin in the **VT add-ons** catalog. The features
+  can still be turned on, changed and saved.
 
 ### Changed
 

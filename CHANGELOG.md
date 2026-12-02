@@ -14,6 +14,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   next sample, as the mean power of the cycle and the power asked of the boiler change at once, not gradually (issue #26). The outdoor
   temperature keeps its line.
 
+### Fixed
+
+- In the menu of a configuration, the sections of the features that are off line up with the other entries instead of being indented.
+  They stay greyed out, with the status `Off` or `Central (off)` (issue #20).
+
 ### For plugin authors
 - Nothing changes for plugins.
 

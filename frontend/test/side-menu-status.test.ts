@@ -64,9 +64,35 @@ describe("the menu without the components of Home Assistant", () => {
     expect(links[6]?.querySelector(".title")?.textContent?.replace(/\s+/g, " ").trim()).toBe("Humidity, uses the central configuration, off");
   });
 
-  it("puts a section that is off, or whose central values turn it off, in retreat", async () => {
+  it("subdues a section that is off, or whose central values turn it off", async () => {
     const root = await mount();
     expect([...root.querySelectorAll("a.off")].map((link) => link.getAttribute("href"))).toEqual(["/vtherm/x/Window", "/vtherm/x/Humidity"]);
+  });
+
+  it("aligns a section that is off with the other entries", async () => {
+    const root = await mount();
+    const off = root.querySelector<HTMLElement>('a.off[href="/vtherm/x/Window"]');
+    const on = root.querySelector<HTMLElement>('a[href="/vtherm/x/TPI"]');
+    expect(off).not.toBeNull();
+    expect(on).not.toBeNull();
+    expect(getComputedStyle(off as HTMLElement).paddingLeft).toBe(getComputedStyle(on as HTMLElement).paddingLeft);
+  });
+});
+
+describe("the styles of a section that is off", () => {
+  /** The innermost rules of the styles of the menu, as a selector and its declarations. */
+  const rules = (): { selector: string; body: string }[] => {
+    const text = [VThermSideMenu.styles].flat(Infinity).map((style) => (style as { cssText: string }).cssText).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+    return [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: (match[1] ?? "").trim(), body: match[2] ?? "" }));
+  };
+
+  it("only change the color, never the position of the entry", () => {
+    const off = rules().filter((rule) => rule.selector.includes(".off"));
+    expect(off.map((rule) => rule.selector)).toEqual(["ha-md-list-item.off", "a.off"]);
+    for (const rule of off) {
+      expect(rule.body).toContain("var(--secondary-text-color)");
+      expect(rule.body).not.toMatch(/\b(padding|margin|inset|left|text-indent)[\w-]*\s*:/);
+    }
   });
 });
 

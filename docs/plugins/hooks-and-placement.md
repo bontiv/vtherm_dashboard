@@ -179,8 +179,8 @@ phone. When several apply, the first of this list is shown:
 | Status | Shown as | Who knows it |
 | --- | --- | --- |
 | Refused | `Error` | The dashboard: the last save refused a value of the section. It goes away when the refused value changes or a save succeeds. |
-| Off | `Off`, and the entry in retreat | The dashboard: the contribution declares a `feature` whose value is false. The contribution: `status` returns `{ kind: "off" }`. |
-| Inherited off | `Central (off)`, and the entry in retreat | The contribution: `status` returns `{ kind: "inherited", off: true }`, when the central values that it uses turn it off. |
+| Off | `Off`, and the entry in the secondary text color, aligned with the others | The dashboard: the contribution declares a `feature` whose value is false. The contribution: `status` returns `{ kind: "off" }`. |
+| Inherited off | `Central (off)`, and the entry in the secondary text color, aligned with the others | The contribution: `status` returns `{ kind: "inherited", off: true }`, when the central values that it uses turn it off. |
 | Incomplete | `N missing` | The contribution: `status` returns `{ kind: "incomplete", missing: N }`. |
 | Inherited | `Central` | The contribution: `status` returns `{ kind: "inherited" }`. |
 | Complete | a check mark, except in the group `CORE_MENU_GROUPS.settings` | The contribution: `status` returns `{ kind: "complete" }`. |

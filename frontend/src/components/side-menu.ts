@@ -39,7 +39,7 @@ export function statusView(status: MenuStatus): StatusView {
   }
 }
 
-/** Whether a status turns the section off, by its own values or by the central values it uses: its entry is in retreat. */
+/** Whether a status turns the section off, by its own values or by the central values it uses: its entry is subdued. */
 const isOff = (status: MenuStatus | undefined): boolean => status?.kind === "off" || (status?.kind === "inherited" && status.off === true);
 
 /** The event sent when the user chooses another thermostat in the selector. Its detail is the identifier of the thermostat. */
@@ -157,14 +157,12 @@ export class VThermSideMenu extends LitElement {
       min-width: 0;
       overflow-wrap: anywhere;
     }
-    /* A section whose feature is off is in retreat, with its title in the secondary color. */
+    /* A section whose feature is off is subdued: its title and icon are in the secondary color, aligned with the other entries. */
     ha-md-list-item.off {
       --md-list-item-label-text-color: var(--secondary-text-color);
       --md-list-item-leading-icon-color: var(--secondary-text-color);
-      padding-inline-start: 16px;
     }
     a.off {
-      padding-left: 32px;
       color: var(--secondary-text-color);
     }
     .visually-hidden {

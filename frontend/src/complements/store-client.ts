@@ -9,6 +9,7 @@
  * fields and the same values. One client therefore serves both, with the names of the commands of each store.
  */
 import type { Hass } from "@vtherm/dashboard-sdk";
+import { errorText } from "../errors.ts";
 import type { Complement, StoreRepository } from "./types.ts";
 
 /** The stores that the dashboard knows. */
@@ -132,7 +133,6 @@ export interface InstallOutcome {
 /** The shape of an error that `hass.callWS` rejects with. */
 interface WsFailure {
   readonly code?: string;
-  readonly message?: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
@@ -202,7 +202,7 @@ export class StoreClient {
       return await this.hass.callWS<Result>(message);
     } catch (error) {
       const failure = (isRecord(error) ? error : {}) as WsFailure;
-      const message_ = failure.message ?? (error instanceof Error ? error.message : String(error));
+      const message_ = errorText(error);
       if (failure.code === "unknown_command") {
         throw new StoreError("interface_changed", `The store does not know the command ${String(message["type"])}.`, failure.code);
       }

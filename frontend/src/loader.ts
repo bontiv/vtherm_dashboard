@@ -7,6 +7,7 @@
  * whose required plugin failed to import is not imported.
  */
 
+import { errorText } from "./errors.ts";
 import type { PluginInfo, PluginList, PluginSource, ServerState } from "./plugin-list.ts";
 import { pluginsToLoad } from "./plugin-list.ts";
 
@@ -42,7 +43,7 @@ export interface LoaderOptions {
 const importWithBrowser = (url: string): Promise<unknown> => import(/* @vite-ignore */ url);
 
 function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return errorText(error);
 }
 
 function initialStatus(plugin: PluginInfo): PluginStatus {

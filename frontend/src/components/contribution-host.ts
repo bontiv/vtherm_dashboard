@@ -2,6 +2,7 @@ import { LitElement, css, html } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 
 import { t } from "../shell-translations.ts";
+import { errorText } from "../errors.ts";
 import { defineElement } from "./define.ts";
 import { isDefined, renderAlert } from "./ha.ts";
 import { narrowStyles } from "./narrow-styles.ts";
@@ -170,7 +171,7 @@ export class VThermContributionHost extends LitElement {
         this.element = element;
         this.renderRoot.querySelector("#mount")?.append(element);
       } catch (error) {
-        this.failure = error instanceof Error ? error.message : String(error);
+        this.failure = errorText(error);
         this.requestUpdate();
       }
       return;

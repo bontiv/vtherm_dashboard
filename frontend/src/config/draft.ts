@@ -253,10 +253,29 @@ export class ConfigDraft {
     this.notify();
   }
 
-  /** Replace the saved values, after the configuration was read again from the server. The changes of the draft are kept. */
+  /**
+   * Replace the saved values, after the configuration was read again from the server. A change that equals the value read again is no
+   * longer a change, as when the user types the saved value back; the other changes and the errors are kept. After a save whose answer
+   * was lost, this tells whether it went through: the draft becomes clean when it did.
+   */
   refresh(saved: Readonly<Record<string, unknown>>, presets: Readonly<Record<string, number | null>> = this.savedPresets): void {
     this.saved = { ...saved };
     this.savedPresets = { ...presets };
+    for (const [tab, values] of [...this.changes]) {
+      for (const [key, value] of [...values]) {
+        if (sameValue(value, this.saved[key])) {
+          values.delete(key);
+        }
+      }
+      if (values.size === 0) {
+        this.changes.delete(tab);
+      }
+    }
+    for (const [preset, value] of [...this.presetChanges]) {
+      if (sameValue(value, this.savedPresets[preset])) {
+        this.presetChanges.delete(preset);
+      }
+    }
     this.notify();
   }
 }

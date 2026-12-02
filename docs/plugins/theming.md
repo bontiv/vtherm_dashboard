@@ -96,7 +96,7 @@ These are the variables that the components of the dashboard use. They are defin
 ## The components of Home Assistant
 
 The dashboard draws its controls with the components of Home Assistant: `ha-selector` for the fields, `ha-button`, `ha-card`,
-`ha-alert` for the messages, `ha-dialog` for the confirmations, `ha-expansion-panel`, `ha-md-list-item` for the menus and `ha-spinner`.
+`ha-alert` for the messages, `ha-dialog` for the confirmations, `ha-expansion-panel`, `ha-list-base` with `ha-list-item-button` for the menus, and `ha-spinner`.
 These components follow the theme and the dark mode by themselves, so the dashboard sets no color literal on them: it only gives
 them the `--vtherm-*` properties above. Do the same in a plugin:
 

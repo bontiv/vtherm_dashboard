@@ -1,4 +1,4 @@
-import { LitElement, css, html, unsafeCSS } from "lit";
+import { LitElement, css, html, nothing, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 
 import type { Hass } from "@vtherm/dashboard-sdk";
@@ -68,10 +68,23 @@ export class VThermSideMenu extends LitElement {
       display: block;
       margin: 12px;
     }
-    ha-md-list-item.active {
-      --md-list-item-label-text-color: var(--primary-color);
-      --md-list-item-leading-icon-color: var(--primary-color);
+    /*
+     * The entries drawn with the list of Home Assistant are styled through their host, their documented parts and custom
+     * properties only: the inner structure of ha-list-item-button changes between versions of Home Assistant.
+     */
+    ha-list-item-button {
+      --ha-row-item-gap: 12px;
+    }
+    ha-list-item-button::part(headline) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    /* The current entry, as the links below: accent color, background and a bar at the start that does not move the content. */
+    ha-list-item-button.current {
+      color: var(--primary-color);
+      font-weight: 500;
       background-color: var(--secondary-background-color);
+      box-shadow: inset 3px 0 0 var(--primary-color);
     }
     :host {
       display: block;
@@ -158,9 +171,8 @@ export class VThermSideMenu extends LitElement {
       overflow-wrap: anywhere;
     }
     /* A section whose feature is off is subdued: its title and icon are in the secondary color, aligned with the other entries. */
-    ha-md-list-item.off {
-      --md-list-item-label-text-color: var(--secondary-text-color);
-      --md-list-item-leading-icon-color: var(--secondary-text-color);
+    ha-list-item-button.off {
+      color: var(--secondary-text-color);
     }
     a.off {
       color: var(--secondary-text-color);
@@ -253,44 +265,55 @@ export class VThermSideMenu extends LitElement {
   }
 
   private itemClass(item: NavItem): string {
-    return [item.active ? "active" : "", isOff(item.status) ? "off" : ""].filter(Boolean).join(" ");
+    return [item.active ? "current" : "", isOff(item.status) ? "off" : ""].filter(Boolean).join(" ");
+  }
+
+  /**
+   * The entries of a section with the list of the Home Assistant sidebar: a tab stop per section, the arrow keys between its
+   * entries. The `active` property of ha-list-item-button is the row that the keyboard points at, not the current page: it is
+   * never set here, the current entry has the `current` class and `aria-current`.
+   */
+  private renderHaList(section: NavSection, headingId: string | undefined): TemplateResult {
+    return html`<ha-list-base aria-labelledby=${headingId ?? nothing}>
+      ${section.items.map((item) => {
+        const { status, spoken } = this.renderStatus(item, "end");
+        return html`<ha-list-item-button
+          href=${item.path}
+          class=${this.itemClass(item)}
+          aria-current=${item.active ? "page" : "false"}
+          @click=${(event: MouseEvent) => followLink(this, event, item.path)}
+          >${item.icon === undefined ? undefined : html`<ha-icon slot="start" .icon=${item.icon}></ha-icon>`}<span slot="headline">${item.title}${spoken}</span>${status}</ha-list-item-button
+        >`;
+      })}
+    </ha-list-base>`;
+  }
+
+  /** The entries of a section as plain links, when the list of Home Assistant is not defined (before Home Assistant 2026.6). */
+  private renderLinks(section: NavSection): TemplateResult {
+    return html`<ul>
+      ${section.items.map((item) => {
+        const { status, spoken } = this.renderStatus(item, undefined);
+        return html`<li>
+          <a href=${item.path} class=${this.itemClass(item)} aria-current=${item.active ? "page" : "false"} @click=${(event: MouseEvent) => followLink(this, event, item.path)}
+            >${renderIcon(item.icon)}<span class="title">${item.title}${spoken}</span>${status}</a
+          >
+        </li>`;
+      })}
+    </ul>`;
   }
 
   protected override render(): TemplateResult {
+    const haList = isDefined("ha-list-base") && isDefined("ha-list-item-button");
     return html`<nav aria-label=${this.label}>
       ${this.renderSelector()}
-      ${this.sections.map(
-        (section) => html`${section.heading === undefined ? undefined : html`<h2>${section.heading}</h2>`}
-          ${isDefined("ha-md-list-item")
-            ? html`<div class="list" role="list">
-                ${section.items.map(
-                  (item) => {
-                    const { status, spoken } = this.renderStatus(item, "end");
-                    return html`<ha-md-list-item
-                      type="link"
-                      href=${item.path}
-                      class=${this.itemClass(item)}
-                      aria-current=${item.active ? "page" : "false"}
-                      @click=${(event: MouseEvent) => followLink(this, event, item.path)}
-                      >${item.icon === undefined ? undefined : html`<ha-icon slot="start" .icon=${item.icon}></ha-icon>`}<span slot="headline">${item.title}${spoken}</span>${status}</ha-md-list-item
-                    >`;
-                  },
-                )}
-              </div>`
-            : // fallback: plain links, when ha-md-list-item is not defined.
-              html`<ul>
-                ${section.items.map(
-                  (item) => {
-                    const { status, spoken } = this.renderStatus(item, undefined);
-                    return html`<li>
-                      <a href=${item.path} class=${this.itemClass(item)} aria-current=${item.active ? "page" : "false"} @click=${(event: MouseEvent) => followLink(this, event, item.path)}
-                        >${renderIcon(item.icon)}<span class="title">${item.title}${spoken}</span>${status}</a
-                      >
-                    </li>`;
-                  },
-                )}
-              </ul>`}`,
-      )}
+      ${this.sections.map((section, index) => {
+        const headingId = section.heading === undefined ? undefined : `menu-section-${index}`;
+        return html`${headingId === undefined ? undefined : html`<h2 id=${headingId}>${section.heading}</h2>`}
+        ${haList
+          ? this.renderHaList(section, headingId)
+          : // fallback: plain links, when ha-list-base or ha-list-item-button is not defined (before Home Assistant 2026.6).
+            this.renderLinks(section)}`;
+      })}
     </nav>`;
   }
 }

@@ -709,7 +709,7 @@ export class VThermDashboardPanel extends LitElement {
     if (this.drawerOpen) {
       const menu = this.renderRoot.querySelector<HTMLElement & { updateComplete?: Promise<unknown> }>(".drawer vtherm-side-menu");
       await menu?.updateComplete;
-      const links = [...(menu?.shadowRoot?.querySelectorAll<HTMLElement>("a, select, ha-md-list-item, ha-selector") ?? [])];
+      const links = [...(menu?.shadowRoot?.querySelectorAll<HTMLElement>("a, select, ha-list-item-button, ha-selector") ?? [])];
       (links.find((link) => link.getAttribute("aria-current") === "page") ?? links[0])?.focus();
     } else {
       this.renderRoot.querySelector<HTMLElement>(".menu-button")?.focus();

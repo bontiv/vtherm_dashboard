@@ -13,6 +13,12 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - The curves of the **Energy** and **Power asked of the boiler** widgets are drawn as steps instead of lines: each value holds until the
   next sample, as the mean power of the cycle and the power asked of the boiler change at once, not gradually (issue #26). The outdoor
   temperature keeps its line.
+- The left menu is drawn with the list of the Home Assistant sidebar (`ha-list-base` and `ha-list-item-button`) on Home Assistant
+  2026.6 and later, and with plain links before. Home Assistant 2026.11 removed `ha-md-list-item`, which the menu used before, so
+  the menu always fell back to its links there. Long titles wrap instead of being cut, and the arrow keys move between the entries
+  of a section.
+- On Home Assistant 2026.11, a page opened directly no longer waits up to 10 seconds for `ha-md-list-item` before drawing the
+  components of Home Assistant.
 
 ### Fixed
 
@@ -20,7 +26,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   They stay greyed out, with the status `Off` or `Central (off)` (issue #20).
 
 ### For plugin authors
-- Nothing changes for plugins.
+- `HA_CONTROLS` and `MOCKED_HA_CONTROLS` no longer list `ha-md-list-item`, which Home Assistant 2026.11 removed, and list
+  `ha-list-base` and `ha-list-item-button`. `ensureHaControls` does not wait for these two, which Home Assistant defines since
+  2026.6. **Breaking** for a plugin that reads `defined["ha-md-list-item"]` from `haControlsStatus()` or `ensureHaControls()`: the
+  key is gone from the `HaControl` type; check `customElements.get("ha-md-list-item")` instead if it still needs it.
 
 ## [0.2.1]
 

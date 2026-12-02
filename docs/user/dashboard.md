@@ -162,7 +162,8 @@ Then the details, and the history last:
   learning as Versatile Thermostat writes it, and when the learning started. There is no button to start, stop or calibrate the
   learning: use the services of Versatile Thermostat.
 - **Central boiler**: a flame and "Calls the boiler" while the thermostat, used by the central boiler, has an active equipment.
-- **Energy**: the mean power of the cycle with its curve over 24 hours, and the energy used, with the unit of its sensor.
+- **Energy**: the mean power of the cycle with its curve over 24 hours, and the energy used, with the unit of its sensor. The curve is
+  drawn as steps: each value holds until the next cycle, as Versatile Thermostat computes the mean power once per cycle.
 - **Humidity**: the humidity of the room on a gauge. It has no curve.
 - **Tracking of the equipment**: for a thermostat over a climate, the temperature sent to each equipment, the value of each entity that
   it synchronises, and an alert when Versatile Thermostat suspended the tracking of the setpoint, with its reason and its attempts;
@@ -193,7 +194,8 @@ configuration, the page says that there is nothing to show yet.
   thermostats that call the boiler (each with a link to its overview; a device that no thermostat claims is shown by its name), an
   hourglass with "Activation in 30 s" while the activation is delayed, and "Boiler not ready" when Versatile Thermostat says so.
 - **Power asked of the boiler**: the power that the active thermostats ask of the boiler on a gauge whose marker is the power threshold,
-  and its curve over the last 24 hours with the threshold, in the unit of the sensor (W or kW).
+  and its curve over the last 24 hours with the threshold, in the unit of the sensor (W or kW). The curve is drawn as steps: the power
+  jumps when a thermostat starts or stops asking for heat.
 - **Power of the home**: the power of the home against its maximum ("4,1 / 6 kW"), the margin, and the energy of all the thermostats
   when their counters share one unit. The margin and the energy are computed by the dashboard, as their tooltip says. Above the maximum,
   the gauge turns to the color of a warning and the margin says by how much. Shown when the power management is on.

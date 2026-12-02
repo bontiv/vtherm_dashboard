@@ -1,7 +1,8 @@
 /**
  * The widget of the energy of a thermostat, of the plugin `core_power`: the mean power of the cycle with its curve over 24 hours, and the
  * energy that the thermostat used, with the unit of its sensor. It reads the sensors `mean_power_cycle` and `energy` of Versatile
- * Thermostat (`sensor.py`); the curve is read once the card is visible.
+ * Thermostat (`sensor.py`); the curve is read once the card is visible. The curve is drawn as steps: Versatile Thermostat computes the
+ * mean power once per cycle and the value holds for the whole cycle, so a line between two samples would draw ramps that never happened.
  */
 
 import type { AnyTranslations, Contribution } from "@vtherm/dashboard-sdk";
@@ -48,6 +49,7 @@ export class EnergyWidget extends NativeWidget {
               .active=${this.visible}
               .label=${this.text("widget.energy.curve")}
               .unit=${typeof unit === "string" ? unit : "W"}
+              .step=${true}
               .language=${localeOf(this.hass)}
               .text=${this.text}
             ></vtherm-history-curve>`}

@@ -480,6 +480,18 @@ describe("the widget Energy", () => {
     expect(chartsOf(element)[0]?.points).toEqual([2]);
   });
 
+  it("draws the mean power as steps: each value holds until the next cycle, with no ramp between them", async () => {
+    const hass = detailHass();
+    const now = Date.now() / 1000;
+    hass.setWebSocketHandler(() => ({ [sensor("mean_power_cycle")]: [{ s: "300", lu: now - 3600 }, { s: "420", lu: now - 60 }] }));
+    const element = await render(D.energy, hass, { visible: true });
+    const chart = deepFindAll<HTMLElement & { series: readonly { step?: boolean }[] }>(element, "vtherm-time-chart")[0];
+    expect(chart?.series[0]?.step).toBe(true);
+    const path = deepFindAll<SVGPathElement>(element, "path.line")[0]?.getAttribute("d") ?? "";
+    expect(path).toMatch(/V/);
+    expect(path).not.toMatch(/L/);
+  });
+
   it("shows — for an unavailable counter, and keeps the curve", async () => {
     const hass = detailHass();
     hass.setState(sensor("energy"), "unavailable", {});

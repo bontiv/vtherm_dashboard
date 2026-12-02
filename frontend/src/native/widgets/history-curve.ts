@@ -29,6 +29,7 @@ export class VThermHistoryCurve extends LitElement {
     unit: { type: String },
     language: { type: String },
     rules: { attribute: false },
+    step: { type: Boolean },
     text: { attribute: false },
     status: { state: true },
     samples: { state: true },
@@ -64,6 +65,11 @@ export class VThermHistoryCurve extends LitElement {
   declare language: string;
   /** The thresholds drawn as horizontal rules. */
   declare rules: readonly ChartRule[];
+  /**
+   * Whether the curve is drawn as steps: each value holds until the next sample. For a sensor whose value holds for a while and then
+   * jumps, such as a power computed per cycle; a sensor that varies continuously, such as a temperature, keeps the line.
+   */
+  declare step: boolean;
   /** The translations of the plugin of the widget. */
   declare text: WidgetText;
   declare status: CurveStatus;
@@ -83,6 +89,7 @@ export class VThermHistoryCurve extends LitElement {
     this.unit = "";
     this.language = "";
     this.rules = [];
+    this.step = false;
     this.text = (key) => key;
     this.status = "idle";
     this.samples = [];
@@ -146,7 +153,7 @@ export class VThermHistoryCurve extends LitElement {
       return html`<p class="note empty">${this.text("widget.no_data")}</p>`;
     }
     const values = this.samples.map((sample) => sample.v);
-    const series: ChartSeries[] = [{ id: "value", label: this.label, points: this.samples, axis: "left", tone: "primary", format: this.format }];
+    const series: ChartSeries[] = [{ id: "value", label: this.label, points: this.samples, axis: "left", tone: "primary", step: this.step, format: this.format }];
     const summary = this.text("widget.curve.summary", {
       min: this.format(Math.min(...values)),
       max: this.format(Math.max(...values)),

@@ -11,7 +11,7 @@
 - [x] 2.3 Draw the switch "Reset the learning data" (`ha-switch`, checkbox fallback) only while the learning is stopped, and the confirmation with `renderDialog` when the switch is on; send `reinitialise: true` only after the confirmation and turn the switch off after every call. Verify: tests for confirm, cancel (no call), and the switch hidden in `active`.
 - [x] 2.4 Show the error of a failed call with `renderAlert("error", …)`, re-enable the button, keep the state of the sensor, clear the alert at the next click. Verify: test with a rejecting `callService`.
 - [x] 2.5 Update the header comments of `core_tpi_auto.ts` (it no longer says "draws no button") and `native-widget.ts` (the widgets only show, except Auto TPI). Verify: re-read the diff.
-- [ ] 2.6 Check the layout of the card (one column, two rows) at 1 440 px and at 375 px with the button and the switch. Verify: `frontend/test/narrow-styles.test.ts` passes; look at the widget in the preview (`frontend/preview`) in the stopped, active and error states.
+- [x] 2.6 Check the layout of the card (one column, two rows) at 1 440 px and at 375 px with the button and the switch. Verify: `frontend/test/narrow-styles.test.ts` passes; look at the widget in the preview (`frontend/preview`) in the stopped, active and error states.
 
 ## 3. Tests
 
@@ -26,4 +26,4 @@
 
 ## 5. Final check
 
-- [ ] 5.1 Run the whole check: `npm run check` and the frontend tests. Verify: they pass, and `git --no-pager diff --stat` shows only the files named above.
+- [x] 5.1 Run the whole check: `npm run check` and the frontend tests. Verify: they pass, and `git --no-pager diff --stat` shows only the files named above.

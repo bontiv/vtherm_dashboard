@@ -54,6 +54,36 @@ describe("the configurations of the panel", () => {
     expect(session.centralId).toBe("c");
   });
 
+  it("sends the switch of a feature that is on with the changes of its tab, while the draft keeps its own changes", async () => {
+    const api = fakeApi();
+    vi.mocked(api.config).mockImplementation(async (id: string) => ({
+      id,
+      name: "Central",
+      type: "central",
+      values: { thermostat_type: "thermostat_central_config", use_window_feature: true },
+      version: 2,
+      minor_version: 4,
+      read_only: false,
+      read_only_reason: null,
+    }));
+    vi.mocked(api.save).mockResolvedValueOnce({ ok: false, config_saved: false, entry_id: null, errors: [{ tab: "window", field: "window_delay", code: "invalid_value" }], preset_errors: [] });
+    const session = new ConfigSession(api);
+    const { draft } = await session.load("c");
+    draft.propose("window", { window_auto_open_threshold: 4 });
+    await session.save("c");
+    expect(api["save"]).toHaveBeenCalledWith("c", { features: { use_window_feature: true }, window: { window_auto_open_threshold: 4 } }, {});
+    expect(draft.tabChanges()).toEqual({ window: { window_auto_open_threshold: 4 } });
+    expect(draft.dirty).toBe(true);
+  });
+
+  it("sends the tab of a feature that is turned on, with no change of its fields", async () => {
+    const api = fakeApi();
+    const session = new ConfigSession(api);
+    (await session.load("a")).draft.propose("features", { use_window_feature: true });
+    await session.save("a");
+    expect(api["save"]).toHaveBeenCalledWith("a", { features: { use_window_feature: true }, window: {} }, {});
+  });
+
   it("reports a save as written when the configuration cannot be read again, without throwing", async () => {
     const api = fakeApi();
     const session = new ConfigSession(api);

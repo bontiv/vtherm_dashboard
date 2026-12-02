@@ -120,7 +120,13 @@ applies to the thermostat. The sections of the general settings show no check ma
 
 **Optional features**, the sections that can be off. A section whose feature is off stays in the menu with the status `Off`, and
 offers to turn it on. The switch stays above the section while the feature is on, to turn it off; it is the only place to turn a
-feature on or off, and the save actions are at the foot of its card while the feature is off:
+feature on or off, and the save actions are at the foot of its card while the feature is off.
+
+Turning a feature on and saving also saves its section: the values that the section shows, the defaults of Versatile Thermostat
+included, are stored, as when you go through the form of Home Assistant. Versatile Thermostat decides whether a feature is on from
+these values (the window needs a sensor, the central configuration or an opening threshold, the motion needs its sensor), so a section
+whose feature needs a value that is still empty, such as the motion sensor, is refused until you fill it in. Saving the section of a
+feature that is on sends its switch again, which repairs a feature saved before without its values.
 
 | Section | Appears when | Off when | What it configures |
 | --- | --- | --- | --- |
@@ -166,10 +172,17 @@ The section Window asks first **How to detect an open window?**, with two button
 - **Temperature drop**: the section shows the thresholds of the detection (opening, closing) and its maximum duration, with the
   defaults of Versatile Thermostat.
 
-The choice comes from the values: the sensor when the thermostat has one, the drop of temperature when it has a threshold of
-detection without a sensor, otherwise the sensor. Choosing a method removes the values of the other one from the draft: the sensor
+The choice comes from the values: the sensor when the thermostat has one; otherwise the drop of temperature when the thermostat uses
+the central configuration of the window (**Customize for this thermostat** is off) or has a threshold of detection; otherwise the
+sensor. A thermostat that uses the central configuration without a sensor of its own can only detect a window by the drop of
+temperature, with the thresholds of the central configuration, so the section does not ask it for a sensor. Choosing a method removes the values of the other one from the draft: the sensor
 when you choose the drop of temperature, the thresholds of this thermostat when you choose the sensor. The thresholds that come from
 the central configuration are not touched.
+
+When a thermostat uses the central configuration of the window and that configuration lacks what the method needs (the opening
+threshold for **Temperature drop**, the delay on opening or the action for **Opening sensor**), Versatile Thermostat does not detect
+an open window for it. The section then shows a warning with a link to the Window section of the central configuration, where these
+values are set. The section of the thermostat is not marked as missing them, since they cannot be set there.
 
 ## The presets table
 The Presets section shows the temperatures as a table: one row for each preset (frost, eco, comfort, boost) and one column for each

@@ -11,7 +11,7 @@ import { LABEL_ABOVE_HEIGHT, isWideField, labelAbove } from "../src/native/field
 import { NativeTabElement } from "../src/native/native-tab.ts";
 import { allForms } from "../src/native/schemas.ts";
 import type { FieldSpec } from "../src/native/schemas.ts";
-import { ADVANCED_FIELDS, isAdvanced, windowMethod, windowValues } from "../src/native/tab-definitions.ts";
+import { ADVANCED_FIELDS, isAdvanced, windowMethod, windowMethodOf, windowValues } from "../src/native/tab-definitions.ts";
 import { find, findAll } from "./support/dashboard-harness.ts";
 import { nativeHost } from "./support/native-host.ts";
 
@@ -182,7 +182,15 @@ describe("the inheritance", () => {
     const { root } = await render("core_window.tab.main", { ...WINDOW, use_window_central_config: true }, { central: centralWindow });
     expect(customize(root, "use_window_central_config").checked).toBe(false);
     expect(find(root, ".customize")?.textContent).toContain("Customize for this thermostat");
-    expect(findAll<HTMLElement>(root, ".chip").map((chip) => chip.dataset["key"])).toEqual(["window_delay", "window_off_delay", "window_action"]);
+    // Without a sensor, an inheriting thermostat detects a window by the drop of temperature: the central thresholds are shown too.
+    expect(findAll<HTMLElement>(root, ".chip").map((chip) => chip.dataset["key"])).toEqual([
+      "window_delay",
+      "window_off_delay",
+      "window_auto_open_threshold",
+      "window_auto_close_threshold",
+      "window_auto_max_duration",
+      "window_action",
+    ]);
     expect(find(root, '.chip[data-key="window_delay"] .chip-value')?.textContent?.trim()).toBe("60");
     const link = find<HTMLAnchorElement>(root, "a.central-link") as HTMLAnchorElement;
     expect(link.textContent).toBe("Edit the central configuration");
@@ -207,7 +215,7 @@ describe("the inheritance", () => {
   });
 
   it("says that the defaults of Versatile Thermostat apply when the central configuration has no value for the section", async () => {
-    const { root } = await render("core_window.tab.main", { ...WINDOW, use_window_central_config: true });
+    const { root } = await render("core_advanced.tab.main", { ...SWITCH, use_advanced_central_config: true });
     expect(find(root, ".chip")).toBeNull();
     expect(find(root, ".central-defaults")?.textContent).toContain("the defaults of Versatile Thermostat apply");
     expect(find(root, "a.central-link")).not.toBeNull();
@@ -267,6 +275,57 @@ describe("the method of detection of a window", () => {
     expect(method(root).value).toBe("drop");
     method(root).change("sensor");
     expect(proposals).toEqual([]);
+  });
+
+  it("is the drop of temperature for a thermostat that uses the central window without a sensor, whatever the central values hold", () => {
+    const central = { thermostat_type: "thermostat_central_config", use_window_feature: true };
+    expect(windowMethodOf({ use_window_central_config: true }, central)).toBe("drop");
+    expect(windowMethodOf({}, central)).toBe("drop");
+    expect(windowMethodOf({ use_window_central_config: true, window_sensor_entity_id: "binary_sensor.window" }, central)).toBe("sensor");
+    expect(windowMethodOf({ use_window_central_config: true }, central, "sensor")).toBe("sensor");
+    // Without inheritance, or without a central configuration, the values decide.
+    expect(windowMethodOf({ use_window_central_config: false }, central)).toBe("sensor");
+    expect(windowMethodOf({ use_window_central_config: true }, {})).toBe("sensor");
+  });
+
+  it("proposes nothing when the drop of temperature is chosen on an inheriting thermostat without a sensor", async () => {
+    const { root, proposals } = await render("core_window.tab.main", { ...WINDOW, use_window_central_config: true }, { central: CENTRAL });
+    expect(method(root).value).toBe("drop");
+    method(root).change("drop");
+    expect(proposals).toEqual([]);
+  });
+
+  it("asks for the sensor, which is then a change, when the sensor is chosen on an inheriting thermostat", async () => {
+    const { element, root, proposals } = await render("core_window.tab.main", { ...WINDOW, use_window_central_config: true }, { central: CENTRAL });
+    method(root).change("sensor");
+    await element.updateComplete;
+    expect(proposals).toEqual([]);
+    const sensor = find<MockHaElement>(root, '.field[data-key="window_sensor_entity_id"] ha-selector') as MockHaElement;
+    sensor.change("binary_sensor.window");
+    expect(proposals).toEqual([{ window_sensor_entity_id: "binary_sensor.window" }]);
+  });
+
+  it("warns, with a link to the central section, when the central configuration has no opening threshold for the drop of temperature", async () => {
+    const { root } = await render("core_window.tab.main", { ...WINDOW, use_window_central_config: true }, { central: { ...CENTRAL, use_window_feature: true } });
+    const warning = find(root, ".central-incomplete") as HTMLElement;
+    expect(warning.textContent).toContain("The detection by the temperature drop is not active: the central configuration has no opening threshold.");
+    expect(find<HTMLAnchorElement>(warning, "a.central-link")?.getAttribute("href")).toBe(`/vtherm/${CORE_TOP_TABS.configuration}/core_window.general.main`);
+    // The defaults of Versatile Thermostat do not apply to a detection that is not active.
+    expect(find(root, ".central-defaults")).toBeNull();
+  });
+
+  it("warns when the central configuration has no delay or no action for an inheriting thermostat with a sensor", async () => {
+    const values = { ...WINDOW, use_window_central_config: true, window_sensor_entity_id: "binary_sensor.window" };
+    const { root } = await render("core_window.tab.main", values, { central: { ...CENTRAL, window_delay: 30 } });
+    expect(find(root, ".central-incomplete")?.textContent).toContain("The detection by the opening sensor is not active");
+    const complete = await render("core_window.tab.main", values, { central: { ...CENTRAL, window_delay: 30, window_action: "window_turn_off" } });
+    expect(find(complete.root, ".central-incomplete")).toBeNull();
+  });
+
+  it("does not warn when the central configuration has what the drop of temperature needs, nor when the thermostat has its own values", async () => {
+    const central = { ...CENTRAL, window_delay: 30, window_off_delay: 30, window_auto_open_threshold: 3, window_auto_close_threshold: 0, window_auto_max_duration: 30, window_action: "window_turn_off" };
+    expect(find((await render("core_window.tab.main", { ...WINDOW, use_window_central_config: true }, { central })).root, ".central-incomplete")).toBeNull();
+    expect(find((await render("core_window.tab.main", own, { central: CENTRAL })).root, ".central-incomplete")).toBeNull();
   });
 
   it("is not offered in the general configuration, which has no sensor", async () => {

@@ -40,6 +40,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 - In the menu of a configuration, the sections of the features that are off line up with the other entries instead of being indented.
   They stay greyed out, with the status `Off` or `Central (off)` (issue #20).
+- The open window detection with the central configuration works again (issue #19). Turning a feature on and saving now stores the
+  values that its section shows: before, the central window was saved without its thresholds, so Versatile Thermostat treated it as
+  off and refused any later save of its section with "This section does not apply to this thermostat". Saving the section now
+  repairs such a configuration. A thermostat that uses the central window settings without a sensor of its own uses the temperature
+  drop: it no longer shows `1 missing` for a sensor, and it warns when the central configuration lacks what the detection needs.
 - A save whose connection to Home Assistant drops no longer shows "The configuration could not be saved: [object Object]" (issue #37).
   The dashboard says that the result is unknown and offers **Read the configuration again**, which keeps only the changes that were
   not saved. A save that is written but cannot be read again afterwards is reported as saved, with the same action. The Save button

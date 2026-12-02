@@ -28,7 +28,7 @@ import type { FieldSpec, SchemaName } from "./schemas.ts";
 import { fieldsOf } from "./schemas.ts";
 import { buildPresetGrid, parseTemperature, presetOrderWarnings } from "./preset-table.ts";
 import type { PresetCell, Situation } from "./preset-table.ts";
-import { CENTRAL_REQUIRED_OPTIONS, WINDOW_METHOD_KEYS, centralContributionId, isAdvanced, windowMethod, windowValues } from "./tab-definitions.ts";
+import { CENTRAL_REQUIRED_OPTIONS, WINDOW_METHOD_KEYS, centralContributionId, centralWindowGaps, isAdvanced, windowMethodOf } from "./tab-definitions.ts";
 import type { ConfigKind, TabDefinition, TabLayout, WindowMethod } from "./tab-definitions.ts";
 import { commandsByUnderlying, formatBoilerService, formatCommand, needsCommands, parseBoilerService, parseCommand, storedCommands } from "./commands.ts";
 import { renderCardActions } from "../components/card-actions.ts";
@@ -1067,15 +1067,18 @@ export class NativeTabElement extends LitElement {
 
   /**
    * The values that the section takes from the central configuration: a chip "label: value" for each one, the entities by their name,
-   * then a link to the same section of the general configuration. Without any central value, the defaults of Versatile Thermostat apply.
+   * then a link to the same section of the general configuration. Without any central value, the defaults of Versatile Thermostat apply,
+   * which the section says unless `defaultsApply` is false, as for a window whose detection needs central values that are missing.
    */
-  private renderInherited(fields: readonly FieldSpec[]): TemplateResult {
+  private renderInherited(fields: readonly FieldSpec[], defaultsApply = true): TemplateResult {
     const link = this.centralLink();
     const empty = fields.every((field) => !isSet(this.centralValues[field.key]));
     return html`<div class="inherited">
       <h3 id="central-values">${t("config.central_values")}</h3>
       ${empty
-        ? html`<p class="note central-defaults">${t("config.central_defaults")}</p>`
+        ? defaultsApply
+          ? html`<p class="note central-defaults">${t("config.central_defaults")}</p>`
+          : undefined
         : html`<ul class="chips" aria-labelledby="central-values">
             ${fields.map(
               (field) =>
@@ -1116,7 +1119,7 @@ export class NativeTabElement extends LitElement {
     if (this.statics.definition.tab !== "window" || this.statics.kind !== "thermostat") {
       return undefined;
     }
-    return windowMethod(windowValues(this.values, this.centralValues), this.picked);
+    return windowMethodOf(this.values, this.centralValues, this.picked);
   }
 
   /**
@@ -1147,6 +1150,20 @@ export class NativeTabElement extends LitElement {
     if (Object.keys(changes).length > 0) {
       this.propose(changes);
     }
+  }
+
+  /**
+   * The warning of a thermostat that uses the central configuration of the window while it lacks what the method of detection needs:
+   * the detection is not active, and only the general configuration can give these values, so they are not missing in this section.
+   */
+  private renderCentralWindowGaps(method: WindowMethod): TemplateResult {
+    const link = this.centralLink();
+    return renderAlert(
+      "warning",
+      html`${this.text(`window_central_incomplete.${method}`)}
+        <a class="central-link" href=${link} @click=${(event: MouseEvent) => followLink(this, event, link)}>${t("config.edit_central")}</a>`,
+      "central-incomplete",
+    );
   }
 
   /** The choice of the method of detection of a window: a group of buttons, one of which is chosen. */
@@ -1402,6 +1419,7 @@ export class NativeTabElement extends LitElement {
     // The window of a thermostat shows the fields of the method of detection that is chosen.
     const windowMethodShown = this.shownWindowMethod();
     const hidden = windowMethodShown === undefined ? [] : WINDOW_METHOD_KEYS[windowMethodShown === "sensor" ? "drop" : "sensor"];
+    const windowGaps = windowMethodShown === undefined ? [] : centralWindowGaps(this.values, this.centralValues, windowMethodShown);
     const shown = (names: readonly SchemaName[] | undefined): FieldSpec[] =>
       (names ?? []).flatMap((name) => fieldsOf(name)).filter((field) => isFieldShown(field, this.values) && !hidden.includes(field.key) && field.key !== layout.inherit);
     const base = shown(layout.base);
@@ -1419,13 +1437,14 @@ export class NativeTabElement extends LitElement {
     const content = html`${descriptionKey in this.statics.translations.english ? html`<p class="description">${this.text(descriptionKey)}</p>` : undefined}
     ${baseError === undefined ? undefined : renderAlert("error", baseError, "base-error")}
     ${windowMethodShown === undefined ? undefined : this.renderWindowMethod(windowMethodShown, ha)}
+    ${windowMethodShown === undefined || windowGaps.length === 0 ? undefined : this.renderCentralWindowGaps(windowMethodShown)}
     ${layout.inherit === undefined
       ? this.renderFields(own.filter(isCurrent), layout, ha, true)
       : html`${this.renderFields(base.filter(isCurrent), layout, ha, true)} ${this.renderCustomize(layout.inherit, ha)}
         ${inherited
           ? specific.length === 0
             ? undefined
-            : html`${this.renderInherited(specific)} ${this.renderInheritedTiles(specific)}`
+            : html`${this.renderInherited(specific, windowGaps.length === 0)} ${this.renderInheritedTiles(specific)}`
           : this.renderFields([...specific, ...extra].filter(isCurrent), layout, ha, true)}`}
     ${this.renderAdvanced(own.filter(isAdvanced), layout, ha)} ${this.renderInsights(ha)}
     ${layout.presets === true ? this.renderPresets(layout) : undefined}`;

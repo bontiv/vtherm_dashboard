@@ -5,7 +5,7 @@
  * dropped when the user leaves the thermostat after confirming it.
  */
 
-import { CENTRAL_TYPE, THERMOSTAT_TYPES, creationTabs } from "../native/tab-definitions.ts";
+import { CENTRAL_TYPE, THERMOSTAT_TYPES, creationTabs, withFeatureSteps } from "../native/tab-definitions.ts";
 import type { ConfigKind } from "../native/tab-definitions.ts";
 import { areaSignature } from "../thermostat-areas.ts";
 import type { HassRegistries } from "../thermostat-areas.ts";
@@ -176,7 +176,10 @@ export class ConfigSession {
     if (opened === undefined) {
       throw new Error(`The configuration ${entryId} is not open`);
     }
-    const outcome = await opened.draft.save(this.api);
+    const kind: ConfigKind = opened.data.type === "central" ? "central" : "thermostat";
+    const draft = opened.draft;
+    // The flow decides again which features are on: the tabs of the features that are on are completed so that it keeps them.
+    const outcome = await draft.save(this.api, (changes) => withFeatureSteps(changes, draft.values(), kind));
     if (!outcome.configSaved) {
       return { ...outcome, reread: "done" };
     }

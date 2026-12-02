@@ -1,5 +1,6 @@
 /**
- * The areas of the thermostats: how the list and the selector of thermostats group and order them by room of Home Assistant.
+ * The areas of the thermostats: how the list and the selector of thermostats group and order them by floor and by room of Home
+ * Assistant.
  *
  * The server says which area each thermostat is in (`area_id`); the names, icons and floors are read from the registries of `hass`, which
  * Home Assistant keeps up to date, so a renamed area shows its new name at once. When `hass` does not have these registries, the names
@@ -22,6 +23,7 @@ export interface HaFloor {
   readonly floor_id: string;
   readonly name: string;
   readonly level?: number | null;
+  readonly icon?: string | null;
 }
 
 /** The registries of the areas and of the floors that the `hass` of Home Assistant carries. The SDK type does not describe them. */
@@ -110,6 +112,8 @@ interface Place {
   readonly floorId: string | undefined;
   readonly floorName: string | undefined;
   readonly floorLevel: number | undefined;
+  /** The icon that the user gave to the floor in Home Assistant, undefined when it has none or when it is not known. */
+  readonly floorIcon: string | undefined;
 }
 
 function placeOf(thermostat: ThermostatInfo, hass: HassAreas | undefined): Place | undefined {
@@ -125,7 +129,7 @@ function placeOf(thermostat: ThermostatInfo, hass: HassAreas | undefined): Place
       return undefined;
     }
     const floorName = thermostat.floorName ?? undefined;
-    return { areaId, name, icon: undefined, floorId: floorName, floorName, floorLevel: thermostat.floorLevel ?? undefined };
+    return { areaId, name, icon: undefined, floorId: floorName, floorName, floorLevel: thermostat.floorLevel ?? undefined, floorIcon: undefined };
   }
   const area = areas[areaId];
   if (area === undefined) {
@@ -134,20 +138,35 @@ function placeOf(thermostat: ThermostatInfo, hass: HassAreas | undefined): Place
   }
   const floorId = area.floor_id ?? undefined;
   const floor = floorId === undefined ? undefined : hass?.floors?.[floorId];
-  return { areaId, name: area.name, icon: area.icon ?? undefined, floorId: floor === undefined ? undefined : floorId, floorName: floor?.name, floorLevel: floor?.level ?? undefined };
+  return {
+    areaId,
+    name: area.name,
+    icon: area.icon ?? undefined,
+    floorId: floor === undefined ? undefined : floorId,
+    floorName: floor?.name,
+    floorLevel: floor?.level ?? undefined,
+    floorIcon: floor?.icon ?? undefined,
+  };
 }
 
-/** The order of the floors: the floors with a level by level, then the floors without level, then the areas without floor. */
-function floorRank(place: Place): [number, number] {
-  if (place.floorId === undefined) {
-    return [2, 0];
-  }
-  return place.floorLevel === undefined ? [1, 0] : [0, place.floorLevel];
+/** The floor of a place, as far as the order of the floors reads it. */
+type FloorKey = Pick<Place, "floorId" | "floorName" | "floorLevel">;
+
+/**
+ * The order of the floors, shared by the list by floor, the list by area and the selector: the floors with a level from the top floor
+ * down, then the floors without level by name, then the places without floor.
+ *
+ * @param collator - The alphabetical order of the language of the user.
+ */
+function compareFloors(collator: Intl.Collator): (left: FloorKey, right: FloorKey) => number {
+  const rank = (place: FloorKey): number => (place.floorId === undefined ? 2 : place.floorLevel === undefined ? 1 : 0);
+  return (left, right) =>
+    rank(left) - rank(right) || (right.floorLevel ?? 0) - (left.floorLevel ?? 0) || collator.compare(left.floorName ?? "", right.floorName ?? "");
 }
 
 /**
- * Group the thermostats by area: the groups are ordered by floor, then by name of area, and the thermostats of a group by name. The
- * thermostats without area form the last group. When no thermostat has an area, there is one group, without area.
+ * Group the thermostats by area: the groups are ordered by floor, from the top floor down, then by name of area, and the thermostats of
+ * a group by name. The thermostats without area form the last group. When no thermostat has an area, there is one group, without area.
  *
  * @param thermostats - The thermostats.
  * @param hass - The state of Home Assistant, with the registries of the areas and of the floors when it has them.
@@ -171,16 +190,8 @@ export function groupByArea(thermostats: readonly ThermostatInfo[], hass: HassAr
       group.thermostats.push(thermostat);
     }
   }
-  const ordered = [...groups.values()].sort((left, right) => {
-    const [leftRank, leftLevel] = floorRank(left.place);
-    const [rightRank, rightLevel] = floorRank(right.place);
-    return (
-      leftRank - rightRank ||
-      leftLevel - rightLevel ||
-      collator.compare(left.place.floorName ?? "", right.place.floorName ?? "") ||
-      collator.compare(left.place.name, right.place.name)
-    );
-  });
+  const byFloor = compareFloors(collator);
+  const ordered = [...groups.values()].sort((left, right) => byFloor(left.place, right.place) || collator.compare(left.place.name, right.place.name));
   const result: AreaGroup[] = ordered.map(({ place, thermostats: items }) => ({
     areaId: place.areaId,
     name: place.name,
@@ -214,4 +225,114 @@ export function selectorOptions(thermostats: readonly ThermostatInfo[], hass: Ha
   return groupByArea(thermostats, hass, language).flatMap((group) =>
     group.thermostats.map((thermostat) => ({ thermostat, label: group.areaId === null ? thermostat.name : `${group.name}${AREA_SEPARATOR}${thermostat.name}` })),
   );
+}
+
+/** The icons that Home Assistant gives to a floor without icon of its own, by level. */
+const FLOOR_LEVEL_ICONS: Readonly<Record<number, string>> = {
+  [-1]: "mdi:home-floor-negative-1",
+  0: "mdi:home-floor-0",
+  1: "mdi:home-floor-1",
+  2: "mdi:home-floor-2",
+  3: "mdi:home-floor-3",
+};
+
+/** The icon of a floor whose level has no icon of its own, or which has no level. */
+export const FLOOR_ICON = "mdi:layers";
+
+/**
+ * The icon of a floor: the icon that the user gave it in Home Assistant, otherwise the icon of its level, as Home Assistant shows it.
+ *
+ * @param icon - The icon of the floor in the registry, if any.
+ * @param level - The level of the floor, if any.
+ */
+export function floorIcon(icon: string | null | undefined, level: number | null | undefined): string {
+  if (icon !== null && icon !== undefined && icon !== "") {
+    return icon;
+  }
+  return (level === null || level === undefined ? undefined : FLOOR_LEVEL_ICONS[level]) ?? FLOOR_ICON;
+}
+
+/** A thermostat of the list by floor, with the room it is in, which its tile shows. */
+export interface FloorThermostat {
+  readonly thermostat: ThermostatInfo;
+  /** The name of the area of the thermostat, undefined when it has none. */
+  readonly areaName: string | undefined;
+  /** The icon of the area, undefined when the area has none or when the thermostat has no area. */
+  readonly areaIcon: string | undefined;
+}
+
+/**
+ * A group of the list by floor: a floor, the thermostats whose area is on no floor (`no-floor`), or the thermostats without area
+ * (`no-area`).
+ */
+export interface FloorGroup {
+  readonly kind: "floor" | "no-floor" | "no-area";
+  /** The floor, null for the two groups that are not a floor. */
+  readonly floorId: string | null;
+  /** The name of the floor. Empty for the two groups that are not a floor: the component gives their translated title. */
+  readonly name: string;
+  /** The icon of the floor, undefined for the two groups that are not a floor. */
+  readonly icon: string | undefined;
+  readonly thermostats: readonly FloorThermostat[];
+}
+
+/**
+ * Group the thermostats by floor: the floors are ordered from the top floor down, and the thermostats of a floor by name of area, then by
+ * name. The thermostats whose area is on no floor form a group after the floors, and the thermostats without area the last group.
+ *
+ * @param thermostats - The thermostats.
+ * @param hass - The state of Home Assistant, with the registries of the areas and of the floors when it has them.
+ * @param language - The language of the user, for the alphabetical order.
+ */
+export function groupByFloor(thermostats: readonly ThermostatInfo[], hass: HassAreas | undefined, language: string): FloorGroup[] {
+  const collator = new Intl.Collator(language === "" ? undefined : language, { sensitivity: "base", numeric: true });
+  const byRoom = (left: FloorThermostat, right: FloorThermostat): number =>
+    collator.compare(left.areaName ?? "", right.areaName ?? "") || collator.compare(left.thermostat.name, right.thermostat.name);
+  const floors = new Map<string, { place: Place; items: FloorThermostat[] }>();
+  const floorless: FloorThermostat[] = [];
+  const homeless: FloorThermostat[] = [];
+  for (const thermostat of thermostats) {
+    const place = placeOf(thermostat, hass);
+    if (place === undefined) {
+      homeless.push({ thermostat, areaName: undefined, areaIcon: undefined });
+      continue;
+    }
+    const item: FloorThermostat = { thermostat, areaName: place.name, areaIcon: place.icon };
+    if (place.floorId === undefined) {
+      floorless.push(item);
+      continue;
+    }
+    const floor = floors.get(place.floorId);
+    if (floor === undefined) {
+      floors.set(place.floorId, { place, items: [item] });
+    } else {
+      floor.items.push(item);
+    }
+  }
+  const byFloor = compareFloors(collator);
+  const result: FloorGroup[] = [...floors.entries()]
+    .sort(([, left], [, right]) => byFloor(left.place, right.place))
+    .map(([floorId, { place, items }]) => ({
+      kind: "floor",
+      floorId,
+      name: place.floorName ?? "",
+      icon: floorIcon(place.floorIcon, place.floorLevel),
+      thermostats: items.sort(byRoom),
+    }));
+  if (floorless.length > 0) {
+    result.push({ kind: "no-floor", floorId: null, name: "", icon: undefined, thermostats: floorless.sort(byRoom) });
+  }
+  if (homeless.length > 0) {
+    result.push({ kind: "no-area", floorId: null, name: "", icon: undefined, thermostats: homeless.sort(byRoom) });
+  }
+  return result;
+}
+
+/**
+ * Whether at least one group is a floor, so the list can be shown by floor.
+ *
+ * @param groups - The groups of `groupByFloor`.
+ */
+export function hasFloor(groups: readonly FloorGroup[]): boolean {
+  return groups.some((group) => group.kind === "floor");
 }

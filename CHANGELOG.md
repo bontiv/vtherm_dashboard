@@ -10,12 +10,17 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ### Added
 
+- The list of the thermostats can be ordered **By floor**, which is now its default order: a heading per floor of Home Assistant, from
+  the top floor down, and inside a floor the thermostats ordered by room, each tile showing its room (issue #14). **By area** and
+  **By name** stay available, and a choice already saved in the browser is kept.
 - After an update, the dashboard offers to reload the page (issue #25). When the version installed on the server differs from the
   version that runs in the page, when the dashboard opens or once Home Assistant runs again after a restart, Home Assistant shows a
   message with the installed version and a **Reload** button. The message stays until it is closed, is shown once per version, and
   the dashboard never reloads the page by itself. It replaces the warning that was only written in the browser console.
 
 ### Changed
+
+- The list by area and the thermostat selector of the menu order the floors from the top floor down, as the list by floor does.
 
 - The curves of the **Energy** and **Power asked of the boiler** widgets are drawn as steps instead of lines: each value holds until the
   next sample, as the mean power of the cycle and the power asked of the boiler change at once, not gradually (issue #26). The outdoor

@@ -6,8 +6,8 @@ import { CORE_TOP_TABS } from "@vtherm/dashboard-sdk";
 import type { Hass } from "@vtherm/dashboard-sdk";
 import type { ThermostatInfo } from "../navigation.ts";
 import { t } from "../shell-translations.ts";
-import { groupByArea, hasNoArea } from "../thermostat-areas.ts";
-import type { AreaGroup, HassAreas } from "../thermostat-areas.ts";
+import { groupByArea, groupByFloor, hasFloor, hasNoArea } from "../thermostat-areas.ts";
+import type { AreaGroup, FloorGroup, HassAreas } from "../thermostat-areas.ts";
 import { followLink } from "./events.ts";
 import { defineElement } from "./define.ts";
 import { narrowStyles } from "./narrow-styles.ts";
@@ -15,8 +15,8 @@ import { isDefined, renderAlert } from "./ha.ts";
 import { renderIcon } from "./icon.ts";
 import { FOCUS_OUTLINE, SURFACE_BACKGROUND, SURFACE_BORDER, SURFACE_RADIUS } from "./surface-styles.ts";
 
-/** How the list orders the thermostats: grouped by area of Home Assistant, or by name. */
-export type Grouping = "area" | "name";
+/** How the list orders the thermostats: grouped by floor or by area of Home Assistant, or by name. */
+export type Grouping = "floor" | "area" | "name";
 
 /** The key of the browser storage that keeps the grouping chosen by the user. */
 export const GROUPING_STORAGE_KEY = "vtherm_dashboard.thermostat_list.grouping";
@@ -26,6 +26,24 @@ const AREA_ICON = "mdi:texture-box";
 
 /** The icon of the group of the thermostats without area. */
 const NO_AREA_ICON = "mdi:home-outline";
+
+/** The icon of the group of the thermostats whose area is on no floor. */
+const NO_FLOOR_ICON = "mdi:layers-off-outline";
+
+/** The translated label of each choice of the order. */
+const GROUPING_LABELS = {
+  floor: "shell.thermostats.grouping.floor",
+  area: "shell.thermostats.grouping.area",
+  name: "shell.thermostats.grouping.name",
+} as const satisfies Record<Grouping, string>;
+
+/** A tile of the list: a thermostat, with the room it is in when the list shows it on the tile. */
+interface TileItem {
+  readonly thermostat: ThermostatInfo;
+  readonly room?: { readonly name: string; readonly icon: string | undefined } | undefined;
+}
+
+const plainTiles = (thermostats: readonly ThermostatInfo[]): TileItem[] => thermostats.map((thermostat) => ({ thermostat }));
 
 /** The icon of each type of thermostat, on its tile. */
 const TYPE_ICONS: Readonly<Record<ThermostatInfo["type"], string>> = {
@@ -131,13 +149,17 @@ export function tileState(states: States | undefined, entityId: string | null | 
   };
 }
 
-/** The grouping kept in the browser, or the grouping by area when there is none or when the browser refuses the storage. */
+/**
+ * The grouping kept in the browser, or the grouping by floor when there is none, when it is unknown or when the browser refuses the
+ * storage. A choice by area or by name saved before the grouping by floor existed is kept.
+ */
 function readGrouping(): Grouping {
   try {
-    return window.localStorage.getItem(GROUPING_STORAGE_KEY) === "name" ? "name" : "area";
+    const stored = window.localStorage.getItem(GROUPING_STORAGE_KEY);
+    return stored === "area" || stored === "name" ? stored : "floor";
   } catch {
-    // fallback: a private window can refuse the storage; the list is then grouped by area.
-    return "area";
+    // fallback: a private window can refuse the storage; the list is then grouped by floor.
+    return "floor";
   }
 }
 
@@ -152,8 +174,9 @@ function keepGrouping(grouping: Grouping): void {
 /**
  * The list of the thermostats, shown in full width in the Thermostats tab, with a message when there is none.
  *
- * The thermostats are grouped by area of Home Assistant, ordered by floor then by name of area, with the thermostats without area at
- * the end; the user can order them by name instead. The names of the areas come from `hass`, so they change live.
+ * By default the thermostats are grouped by floor of Home Assistant, from the top floor down, and ordered by room inside a floor; the
+ * user can group them by area instead, or order them by name. The thermostats without area come at the end. The names of the floors
+ * and of the areas come from `hass`, so they change live.
  */
 export class VThermThermostatList extends LitElement {
   static override properties = {
@@ -288,9 +311,22 @@ export class VThermThermostatList extends LitElement {
     }
     .type,
     .preset,
-    .unavailable {
+    .unavailable,
+    .room {
       font-size: 0.875rem;
       color: var(--secondary-text-color);
+    }
+    /* The room of the thermostat, on its tile in the list by floor: a small icon and the name, which wraps on a phone. */
+    .room {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .room ha-icon {
+      flex: 0 0 auto;
+      --mdc-icon-size: 16px;
     }
     .unavailable {
       display: flex;
@@ -403,24 +439,27 @@ export class VThermThermostatList extends LitElement {
     return this.hass?.locale?.language ?? this.hass?.language ?? "";
   }
 
-  /** The choice between the list by area and the list by name: a group of two buttons, the chosen one filled. */
-  private renderGrouping(): TemplateResult {
-    const options: readonly Grouping[] = ["area", "name"];
-    const label = (grouping: Grouping): string => t(grouping === "area" ? "shell.thermostats.grouping.area" : "shell.thermostats.grouping.name");
+  /**
+   * The choice of the order of the list: a group of buttons, the shown order filled.
+   *
+   * @param options - The orders offered: by floor only when an area of the thermostats is on a floor.
+   * @param shown - The order that the list shows, which is the chosen one unless it is not offered.
+   */
+  private renderGrouping(options: readonly Grouping[], shown: Grouping): TemplateResult {
     return html`<div class="grouping" role="radiogroup" aria-label=${t("shell.thermostats.grouping")}>
       ${options.map((grouping) =>
         isDefined("ha-button")
           ? html`<ha-button
               role="radio"
-              aria-checked=${grouping === this.grouping ? "true" : "false"}
-              appearance=${grouping === this.grouping ? "filled" : "plain"}
+              aria-checked=${grouping === shown ? "true" : "false"}
+              appearance=${grouping === shown ? "filled" : "plain"}
               size="small"
               data-grouping=${grouping}
               @click=${() => this.choose(grouping)}
-              >${label(grouping)}</ha-button
+              >${t(GROUPING_LABELS[grouping])}</ha-button
             >`
           : // fallback: plain buttons, when ha-button is not defined.
-            html`<button role="radio" aria-checked=${grouping === this.grouping ? "true" : "false"} data-grouping=${grouping} @click=${() => this.choose(grouping)}>${label(grouping)}</button>`,
+            html`<button role="radio" aria-checked=${grouping === shown ? "true" : "false"} data-grouping=${grouping} @click=${() => this.choose(grouping)}>${t(GROUPING_LABELS[grouping])}</button>`,
       )}
     </div>`;
   }
@@ -457,18 +496,22 @@ export class VThermThermostatList extends LitElement {
     return isDefined("ha-card") ? html`<ha-card class=${className}>${content}</ha-card>` : html`<div class=${className}>${content}</div>`;
   }
 
-  /** A tile per thermostat: its type, the temperature of the room and the setpoint, the action and the preset, read live in `hass`. */
-  private renderTiles(thermostats: readonly ThermostatInfo[], withNew: boolean): TemplateResult {
+  /**
+   * A tile per thermostat: its type, the temperature of the room and the setpoint, the action and the preset, read live in `hass`, and
+   * the room of the thermostat when the item carries it.
+   */
+  private renderTiles(items: readonly TileItem[], withNew: boolean): TemplateResult {
     const states = (this.hass as { states?: States } | undefined)?.states;
     const newPath = buildPath({ tab: CORE_TOP_TABS.thermostats, thermostat: NEW_THERMOSTAT, rest: [] });
     return html`<ul class="tiles">
-      ${thermostats.map((thermostat) => {
+      ${items.map(({ thermostat, room }) => {
         const path = buildPath({ tab: CORE_TOP_TABS.thermostats, thermostat: thermostat.id, rest: [] });
         const state = tileState(states, thermostat.climateEntityId);
         return html`<li>
           <a class="tile" href=${path} @click=${(event: MouseEvent) => followLink(this, event, path)}>
             ${this.card(
               html`<div class="head">${renderIcon(TYPE_ICONS[thermostat.type])}<span class="name">${thermostat.name}</span></div>
+                ${room === undefined ? undefined : html`<div class="room">${renderIcon(room.icon ?? AREA_ICON)}<span>${room.name}</span></div>`}
                 <div class="type">${t(`shell.thermostats.type.${thermostat.type}`)}</div>
                 ${this.renderState(state)}`,
               state,
@@ -492,7 +535,22 @@ export class VThermThermostatList extends LitElement {
         <span class="area breakable">${homeless ? t("shell.thermostats.no_area") : group.name}</span>
         ${group.floorName === undefined ? undefined : html`<span class="floor breakable">${group.floorName}</span>`}
       </h3>
-      ${this.renderTiles(group.thermostats, false)}
+      ${this.renderTiles(plainTiles(group.thermostats), false)}
+    </section>`;
+  }
+
+  /** A floor of the list by floor, or the group of the thermostats whose area is on no floor, or of those without area. */
+  private renderFloor(group: FloorGroup): TemplateResult {
+    const id = `floor-${group.floorId ?? group.kind}`;
+    const icon = group.kind === "floor" ? group.icon : group.kind === "no-floor" ? NO_FLOOR_ICON : NO_AREA_ICON;
+    const title = group.kind === "floor" ? group.name : t(group.kind === "no-floor" ? "shell.thermostats.no_floor" : "shell.thermostats.no_area");
+    const items = group.thermostats.map(({ thermostat, areaName, areaIcon }) => ({ thermostat, room: areaName === undefined ? undefined : { name: areaName, icon: areaIcon } }));
+    return html`<section aria-labelledby=${id}>
+      <h3 id=${id}>
+        <ha-icon .icon=${icon}></ha-icon>
+        <span class="floor-name breakable">${title}</span>
+      </h3>
+      ${this.renderTiles(items, false)}
     </section>`;
   }
 
@@ -500,16 +558,26 @@ export class VThermThermostatList extends LitElement {
     if (this.thermostats.length === 0) {
       return html`${renderAlert("info", t("shell.thermostats.empty"), "empty")}${this.renderTiles([], true)}`;
     }
-    const groups = groupByArea(this.thermostats, this.hass as HassAreas | undefined, this.locale);
-    const flat = hasNoArea(groups);
-    const toolbar = flat ? undefined : html`<div class="toolbar">${this.renderGrouping()}</div>`;
-    if (flat || this.grouping === "name") {
-      const byName = groups.flatMap((group) => group.thermostats);
-      const sorted = flat ? byName : [...byName].sort((left, right) => left.name.localeCompare(right.name, this.locale === "" ? undefined : this.locale, { sensitivity: "base", numeric: true }));
-      return html`${toolbar}${this.renderTiles(sorted, true)}`;
+    const hass = this.hass as HassAreas | undefined;
+    const groups = groupByArea(this.thermostats, hass, this.locale);
+    if (hasNoArea(groups)) {
+      // No thermostat has an area: the list is ordered by name, without heading and without choice.
+      return this.renderTiles(plainTiles(groups.flatMap((group) => group.thermostats)), true);
     }
-    // The tile "New thermostat" ends the list, after the last area.
-    return html`${toolbar}${groups.map((group) => this.renderGroup(group))}
+    const floors = groupByFloor(this.thermostats, hass, this.locale);
+    const floorOffered = hasFloor(floors);
+    // A home without floor shows the list by area, without rewriting the stored choice, so the floors bring the list by floor back.
+    const shown: Grouping = this.grouping === "floor" && !floorOffered ? "area" : this.grouping;
+    const options: readonly Grouping[] = floorOffered ? ["floor", "area", "name"] : ["area", "name"];
+    const toolbar = html`<div class="toolbar">${this.renderGrouping(options, shown)}</div>`;
+    if (shown === "name") {
+      const locale = this.locale === "" ? undefined : this.locale;
+      const sorted = groups.flatMap((group) => group.thermostats).sort((left, right) => left.name.localeCompare(right.name, locale, { sensitivity: "base", numeric: true }));
+      return html`${toolbar}${this.renderTiles(plainTiles(sorted), true)}`;
+    }
+    // The tile "New thermostat" ends the list, after the last group.
+    const sections = shown === "floor" ? floors.map((group) => this.renderFloor(group)) : groups.map((group) => this.renderGroup(group));
+    return html`${toolbar}${sections}
       <section class="new-section">${this.renderTiles([], true)}</section>`;
   }
 }

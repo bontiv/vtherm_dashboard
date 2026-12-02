@@ -44,8 +44,17 @@ setpoint (`19.5 °C → 21 °C`), what it does now (heating, cooling, idle or of
 When its climate entity is unavailable, the tile says so and still opens the thermostat. The last tile, **New thermostat**, opens the
 creation of a thermostat. The tiles wrap to the width of the screen: one column on a phone.
 
-The tiles are grouped by area, the rooms of Home Assistant. Each area has a heading with its icon and its name,
-and the floor it is on when your home has floors. The areas are ordered by floor, then by name, and the thermostats of an area by name.
+Above the list, **By floor**, **By area** and **By name** let you choose the order. The list opens **By floor**, and the dashboard
+remembers your choice in this browser.
+
+- **By floor**: each floor of Home Assistant has a heading with its icon and its name. The floors are ordered from the top floor down,
+  by the level you gave them in Home Assistant; the floors without level come after, by name. Inside a floor, the thermostats are
+  ordered by room, then by name, and each tile shows the name of its room. The thermostats whose area is on no floor come after the
+  floors, under **No floor**.
+- **By area**: the tiles are grouped by area, the rooms of Home Assistant. Each area has a heading with its icon and its name, and the
+  floor it is on when your home has floors. The areas are ordered by floor, from the top floor down, then by name, and the thermostats
+  of an area by name.
+- **By name**: all the tiles, ordered by name, without headings.
 
 A thermostat is in the area of its device. If you gave its climate entity an area of its own in Home Assistant, that area wins, as
 everywhere in Home Assistant. To change the area of a thermostat, change it in Home Assistant: the list follows at once, and so do the
@@ -53,8 +62,8 @@ names of the areas and of the floors when you rename them.
 
 The thermostats without area come last, under **No area**. Give them an area in Home Assistant, on the page of their device.
 
-Above the list, **By area** and **By name** let you choose the order. The dashboard remembers your choice in this browser. When none
-of your thermostats has an area, the list is simply ordered by name, without headings and without this choice.
+When none of the areas of your thermostats is on a floor, **By floor** is not offered and the list is shown by area. When none of your
+thermostats has an area, the list is simply ordered by name, without headings and without this choice.
 
 ## The menu and the breadcrumb
 
@@ -67,7 +76,8 @@ In the Thermostats tab, the menu starts with a selector of thermostat, then the 
 two headings: **General settings**, the sections that every thermostat has, and **Optional features**, the ones that can be off. The
 Configuration groups the sections of the central configuration the same way (see
 [Configuring thermostats](configuration.md#the-sections-one-by-one)). The
-selector orders the thermostats as the list does, and names each one with its area, for example `Living room · Sofa`.
+selector orders the thermostats as the list by area does, from the top floor down, and names each one with its area, for example
+`Living room · Sofa`.
 When you choose another thermostat, the page you are on stays open if the new thermostat has it. Otherwise its overview opens.
 
 Each section of the configuration of a thermostat, and of the central configuration, shows its status at the right of its title, in

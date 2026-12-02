@@ -1,16 +1,20 @@
 // @vitest-environment happy-dom
 import { CORE_MENU_GROUPS, CORE_TOP_TABS } from "@vtherm/dashboard-sdk";
 import type { UiPluginDefinition } from "@vtherm/dashboard-sdk";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import manifest from "../../custom_components/vtherm_dashboard/manifest.json" with { type: "json" };
 
-import { cleanup, find, findAll, mountPanel, nativePlugins, page, plugin, thermostats } from "./support/dashboard-harness.ts";
+import { cleanup, find, findAll, mountPanel, nativePlugins, page, plugin, serverAnswer, thermostats } from "./support/dashboard-harness.ts";
 import { settle } from "./support/dashboard-harness.ts";
 import type { TestPlugin } from "./support/dashboard-harness.ts";
 import { APPEARANCE_SELECT_EVENT } from "../src/components/appearance.ts";
 import { defineCorePages } from "../src/native/core-pages.ts";
 import { APPEARANCE_PAGE_ID } from "../src/native/native-plugin.ts";
+import type { VThermDashboardPanel } from "../src/panel.ts";
+import { NOTIFICATION_EVENT, UPDATE_TOAST_ID, resetAnnouncedUpdates } from "../src/update-notice.ts";
+import type { UpdateToast } from "../src/update-notice.ts";
+import { DASHBOARD_VERSION } from "../src/version.ts";
 
 afterEach(() => {
   cleanup();
@@ -239,21 +243,137 @@ describe("a panel created again", () => {
 });
 
 describe("the version", () => {
-  it("shows the version of the frontend on the panel, and warns when the server has another one", async () => {
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  /** A connection of Home Assistant that the test makes ready again, as after a restart. */
+  class FakeConnection {
+    readonly listeners = new Set<() => void>();
+    addEventListener(_type: "ready", listener: () => void): void {
+      this.listeners.add(listener);
+    }
+    removeEventListener(_type: "ready", listener: () => void): void {
+      this.listeners.delete(listener);
+    }
+    ready(): void {
+      this.listeners.forEach((listener) => listener());
+    }
+  }
+
+  /** The toasts that the panel asks Home Assistant for. */
+  const toasts: UpdateToast[] = [];
+  const collect = (event: Event): void => {
+    toasts.push((event as CustomEvent<UpdateToast>).detail);
+  };
+
+  /** The answer of the server, with the native plugins, for a given version of the dashboard. */
+  const versionHandler = (version: () => string) => async (message: Record<string, unknown>) =>
+    message["type"] === "vtherm_dashboard/get_ui_plugins" ? { ...serverAnswer(natives), dashboard_version: version() } : undefined;
+
+  /** Mount the panel, then give it a `hass` with a connection and a state, as Home Assistant does. */
+  const mountConnected = async (version: () => string = () => DASHBOARD_VERSION) => {
+    const mounted = await mountPanel({ handlers: [versionHandler(version)] });
+    const connection = new FakeConnection();
+    const runtime = (state: string) => ({ ...mounted.hass, connection, config: { state } });
+    mounted.panel.hass = runtime("RUNNING") as never;
+    await settle(mounted.panel);
+    const pluginRequests = () => mounted.hass.callWS.mock.calls.filter(([message]) => (message as { type?: string }).type === "vtherm_dashboard/get_ui_plugins").length;
+    return { ...mounted, connection, runtime, pluginRequests };
+  };
+
+  beforeEach(() => {
+    resetAnnouncedUpdates();
+    toasts.length = 0;
+    document.addEventListener(NOTIFICATION_EVENT, collect);
+  });
+
+  afterEach(() => {
+    document.removeEventListener(NOTIFICATION_EVENT, collect);
+  });
+
+  it("shows the version of the frontend on the panel, and asks for no toast when the server runs the same version", async () => {
     const { panel } = await mountPanel();
     expect(panel.dataset["version"]).toBe(manifest.version);
-    expect(warning).not.toHaveBeenCalled();
-    cleanup();
+    expect(toasts).toEqual([]);
+  });
 
-    const { hass } = await mountPanel({ plugins: [] });
-    expect(hass).toBeDefined();
-    warning.mockClear();
-    const other = document.createElement("vtherm-dashboard-panel") as typeof panel;
-    const answer = { dashboard_version: "9.9.9", plugins: [] };
-    other.hass = { language: "en", locale: { language: "en" }, states: {}, callWS: vi.fn().mockResolvedValue(answer) } as never;
-    document.body.append(other);
-    await vi.waitFor(() => expect(warning).toHaveBeenCalledWith(expect.stringContaining("9.9.9")));
+  it("offers to reload when the server runs another version, and still shows the pages", async () => {
+    const { panel } = await mountPanel({ handlers: [versionHandler(() => "9.9.9")] });
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]).toMatchObject({ id: UPDATE_TOAST_ID, duration: -1, dismissable: true, action: { text: "Reload" } });
+    expect(toasts[0]?.message).toContain("9.9.9");
+    expect(panel.phase).toBe("ready");
+    expect(find(panel.shadowRoot as ShadowRoot, "core-page-overview-el")).not.toBeNull();
+  });
+
+  it("reloads the page only when the user chooses Reload", async () => {
+    const reload = vi.fn();
+    const panel = document.createElement("vtherm-dashboard-panel") as VThermDashboardPanel;
+    panel.reloadPage = reload;
+    const answer = { ...serverAnswer([]), dashboard_version: "9.9.9" };
+    panel.hass = { language: "en", locale: { language: "en" }, states: {}, callWS: vi.fn().mockResolvedValue(answer) } as never;
+    document.body.append(panel);
+    await vi.waitFor(() => expect(toasts).toHaveLength(1));
+    expect(reload).not.toHaveBeenCalled();
+    toasts[0]?.action.action();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("compares the versions again after a reconnection, once Home Assistant runs", async () => {
+    let version = DASHBOARD_VERSION;
+    const { panel, connection, runtime, pluginRequests } = await mountConnected(() => version);
+    const before = pluginRequests();
+    version = "9.9.9";
+    // The connection is ready while Home Assistant starts: the integration may not answer yet.
+    panel.hass = runtime("NOT_RUNNING") as never;
+    await settle(panel);
+    connection.ready();
+    await settle(panel);
+    expect(pluginRequests()).toBe(before);
+    expect(toasts).toEqual([]);
+
+    panel.hass = runtime("RUNNING") as never;
+    await vi.waitFor(() => expect(toasts).toHaveLength(1));
+    expect(pluginRequests()).toBe(before + 1);
+    expect(toasts[0]?.message).toContain("9.9.9");
+    expect(panel.phase).toBe("ready");
+  });
+
+  it("compares at once after a reconnection while Home Assistant already runs, and shows nothing for the same version", async () => {
+    const { panel, connection, pluginRequests } = await mountConnected();
+    const before = pluginRequests();
+    connection.ready();
+    await vi.waitFor(() => expect(pluginRequests()).toBe(before + 1));
+    await settle(panel);
+    expect(toasts).toEqual([]);
+  });
+
+  it("ignores a command that fails after a reconnection, and keeps the pages", async () => {
+    const { panel, hass, connection } = await mountConnected();
+    const failing = vi.fn().mockRejectedValue(new Error("unknown_command"));
+    hass.callWS.mockImplementation(failing);
+    connection.ready();
+    await vi.waitFor(() => expect(failing).toHaveBeenCalled());
+    await settle(panel);
+    expect(toasts).toEqual([]);
+    expect(find(panel.shadowRoot as ShadowRoot, "core-page-overview-el")).not.toBeNull();
+  });
+
+  it("stops listening to the connection when the panel leaves the page", async () => {
+    const { panel, connection } = await mountConnected();
+    expect(connection.listeners.size).toBe(1);
+    panel.remove();
+    expect(connection.listeners.size).toBe(0);
+    document.body.append(panel);
+    expect(connection.listeners.size).toBe(1);
+  });
+
+  it("announces a version once per page, also to a panel created again", async () => {
+    await mountPanel({ handlers: [versionHandler(() => "9.9.9")] });
+    expect(toasts).toHaveLength(1);
+    cleanup();
+    await mountPanel({ handlers: [versionHandler(() => "9.9.9")] });
+    expect(toasts).toHaveLength(1);
+    cleanup();
+    await mountPanel({ handlers: [versionHandler(() => "9.9.10")] });
+    expect(toasts).toHaveLength(2);
   });
 });
 

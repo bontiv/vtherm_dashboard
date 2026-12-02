@@ -45,7 +45,9 @@ import { DASHBOARD_VERSION } from "./version.ts";
 import { defineElement } from "./components/define.ts";
 import { DevStore } from "./dev/dev-store.ts";
 import { NARROW_QUERY, narrowStyles } from "./components/narrow-styles.ts";
+import { fetchPluginList } from "./plugin-list.ts";
 import type { DevelopmentEntry } from "./plugin-list.ts";
+import { announceUpdate } from "./update-notice.ts";
 import { APPEARANCE_ATTRIBUTE, appearanceStyles, keepAppearance, readAppearance } from "./components/appearance.ts";
 import type { Appearance } from "./components/appearance.ts";
 
@@ -57,6 +59,21 @@ export { NARROW_QUERY } from "./components/narrow-styles.ts";
 
 /** Gives the thermostats of Versatile Thermostat. */
 export type ThermostatProvider = (hass: Hass) => Promise<readonly ThermostatInfo[]>;
+
+/** The connection of Home Assistant, as far as the panel listens to it. The SDK does not describe it. */
+interface ConnectionEvents {
+  addEventListener(type: "ready", listener: () => void): void;
+  removeEventListener(type: "ready", listener: () => void): void;
+}
+
+/** What the panel reads of `hass` beyond the type of the SDK: the connection, and whether Home Assistant has started. */
+interface HassRuntime {
+  readonly connection?: Partial<ConnectionEvents>;
+  readonly config?: { readonly state?: string };
+}
+
+/** The state of Home Assistant once it has started, when the integrations are set up and their commands answer. */
+const RUNNING = "RUNNING";
 
 /** The panel "Versatile Thermostat", which Home Assistant shows in its side menu. */
 export class VThermDashboardPanel extends LitElement {
@@ -241,6 +258,9 @@ export class VThermDashboardPanel extends LitElement {
   /** How to import a module. The default is the dynamic `import()` of the browser. */
   declare importModule: ((url: string) => Promise<unknown>) | undefined;
 
+  /** How to reload the page when the user chooses Reload in the toast about an update. The default is `location.reload()`. */
+  reloadPage: (() => void) | undefined = undefined;
+
   /** What the panel is doing: `loading` the plugins, `ready`, or `error`. */
   declare phase: "loading" | "ready" | "error";
 
@@ -308,6 +328,10 @@ export class VThermDashboardPanel extends LitElement {
   /** The draft of creation whose type the user chose, so that a card is shown as selected only on the way back, not by default. */
   private typeChosenFor: object | undefined;
   private query: MediaQueryList | undefined;
+  /** The connection whose `ready` event the panel listens to. */
+  private watchedConnection: ConnectionEvents | undefined;
+  /** Whether the connection was ready again after a loss, and the versions must be compared once Home Assistant runs. */
+  private updateCheckPending = false;
 
   constructor() {
     super();
@@ -358,9 +382,11 @@ export class VThermDashboardPanel extends LitElement {
     this.compact = this.query.matches;
     this.query.addEventListener("change", this.onWidthChange);
     this.readLocation();
+    this.watchConnection();
   }
 
   override disconnectedCallback(): void {
+    this.unwatchConnection();
     window.removeEventListener("popstate", this.readLocation);
     window.removeEventListener("location-changed", this.readLocation);
     window.removeEventListener("beforeunload", this.onBeforeUnload);
@@ -723,6 +749,8 @@ export class VThermDashboardPanel extends LitElement {
     }
     if (changed.has("hass") && this.hass !== undefined) {
       this.pluginHass = this.hass;
+      this.watchConnection();
+      this.checkPendingUpdate();
       if (!this.started) {
         this.started = true;
         void this.start(this.hass);
@@ -761,6 +789,50 @@ export class VThermDashboardPanel extends LitElement {
     }
   }
 
+  /** Offer to reload the page when the server runs another version of the dashboard than the page. */
+  private announceUpdate(serverVersion: string): void {
+    announceUpdate(this, serverVersion, this.reloadPage === undefined ? {} : { reload: this.reloadPage });
+  }
+
+  /** Listen to the `ready` event of the connection of the current `hass`, which Home Assistant fires after each reconnection. */
+  private watchConnection(): void {
+    const connection = (this.hass as HassRuntime | undefined)?.connection;
+    const usable = typeof connection?.addEventListener === "function" && typeof connection.removeEventListener === "function" ? (connection as ConnectionEvents) : undefined;
+    if (!this.isConnected || usable === this.watchedConnection) {
+      return;
+    }
+    this.unwatchConnection();
+    usable?.addEventListener("ready", this.onConnectionReady);
+    this.watchedConnection = usable;
+  }
+
+  private unwatchConnection(): void {
+    this.watchedConnection?.removeEventListener("ready", this.onConnectionReady);
+    this.watchedConnection = undefined;
+  }
+
+  /** Home Assistant may have restarted with another version: compare the versions once it runs. */
+  private readonly onConnectionReady = (): void => {
+    this.updateCheckPending = true;
+    this.checkPendingUpdate();
+  };
+
+  /**
+   * Compare the versions after a reconnection, once Home Assistant has started: before, the integration may not be set up and its
+   * command would not answer. A failure is ignored: the next reconnection, or the next opening of the panel, compares again.
+   */
+  private checkPendingUpdate(): void {
+    const hass = this.hass;
+    const state = (hass as HassRuntime | undefined)?.config?.state;
+    if (!this.updateCheckPending || hass === undefined || (state !== undefined && state !== RUNNING)) {
+      return;
+    }
+    this.updateCheckPending = false;
+    void fetchPluginList(hass)
+      .then((list) => this.announceUpdate(list.dashboard_version))
+      .catch(() => undefined);
+  }
+
   /** Ask the server for the plugins, import them, read the thermostats and give the language to everything. */
   private async start(hass: Hass): Promise<void> {
     try {
@@ -783,10 +855,8 @@ export class VThermDashboardPanel extends LitElement {
         dashboardVersion: this.loaded.list.dashboard_version,
         translationWarnings: (pluginId) => registry.definitions().find((definition) => definition.id === pluginId)?.translations.warnings ?? [],
       });
-      if (this.loaded.list.dashboard_version !== DASHBOARD_VERSION) {
-        // After an update, the browser can keep the previous bundle in its cache.
-        console.warn(`The dashboard frontend is ${DASHBOARD_VERSION} but the server is ${this.loaded.list.dashboard_version}. Reload the page without cache.`);
-      }
+      // After an update, the page keeps the previous bundle until it is reloaded. The user chooses when; the dashboard keeps working.
+      this.announceUpdate(this.loaded.list.dashboard_version);
       this.session = new ConfigSession(createConfigApi(hass));
       this.session.subscribe(() => {
         this.configRevision += 1;

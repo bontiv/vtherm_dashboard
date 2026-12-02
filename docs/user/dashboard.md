@@ -12,6 +12,19 @@ Each page of the dashboard has its own address. You can bookmark a page, share i
 back button of the browser. An address that does not exist any more opens the default page of its tab, with a message that you
 can close.
 
+## After an update
+
+When you update the dashboard, for example with HACS, and Home Assistant restarts, the browser keeps running the version of the
+dashboard that it loaded before. The dashboard notices it, when you open it or as soon as Home Assistant runs again while it is
+open, and Home Assistant shows a message at the bottom of the screen: the version that is installed, and a **Reload** button.
+
+- **Reload** reloads the page, which loads the new version. If a configuration has changes that are not saved, the browser asks
+  first whether to leave the page.
+- The message stays until you choose Reload or close it. Closed, it does not come back for the same version until the page is
+  reloaded.
+- The dashboard never reloads the page by itself, and it keeps working with the version that is loaded. Some pages may look wrong
+  until you reload, as the old version may load parts of the new one.
+
 ## The tabs
 
 The bar at the top shows the tabs:

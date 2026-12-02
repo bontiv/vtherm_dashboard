@@ -255,11 +255,15 @@ Le cadre du dashboard SHALL respecter les marges de zone sûre que l'application
 - **THEN** aucun contrôle de l'en-tête n'est sous l'encoche, et en bas de la page les actions de la dernière carte peuvent être amenées au-dessus de la barre de navigation du système
 
 ### Requirement: Tuiles des thermostats
-La liste de l'onglet Thermostats SHALL présenter chaque thermostat par une tuile qui montre son nom, l'icône de son type, la température de la pièce et la consigne, l'action en cours (chauffe, refroidissement, repos, arrêt) et le preset actif, lus en direct dans l'état de son entité climate. Une tuile « Nouveau thermostat » SHALL ouvrir la page de création. Les tuiles SHALL passer à la ligne selon la largeur disponible.
+La liste de l'onglet Thermostats SHALL présenter chaque thermostat par une tuile qui montre son nom, l'icône de son type, la température de la pièce et la consigne, l'action en cours (chauffe, refroidissement, repos, arrêt) et le preset actif, lus en direct dans l'état de son entité climate. Dans la liste par étage, la tuile SHALL aussi montrer le nom de la pièce du thermostat. Une tuile « Nouveau thermostat » SHALL ouvrir la page de création. Les tuiles SHALL passer à la ligne selon la largeur disponible.
 
 #### Scenario: Tuiles par pièce
 - **WHEN** la liste est regroupée par pièce
 - **THEN** chaque groupe de pièce présente ses thermostats en tuiles, et le choix « Par nom » présente toutes les tuiles triées par nom
+
+#### Scenario: Tuiles par étage
+- **WHEN** la liste est regroupée par étage
+- **THEN** chaque groupe d'étage présente ses thermostats en tuiles, et chaque tuile indique le nom de sa pièce, en direct quand la pièce est renommée
 
 #### Scenario: Nouveau thermostat
 - **WHEN** l'administrateur choisit la tuile « Nouveau thermostat », en fin de liste
@@ -431,3 +435,101 @@ A thermostat tile SHALL show its state from both the mode and the action of the 
 #### Scenario: Unavailable
 - **WHEN** a thermostat is unavailable or its state is unknown
 - **THEN** its tile shows an alert indicator and an accessible text, and does not rely on a state color
+
+### Requirement: Menu de gauche dessiné avec la liste de navigation de Home Assistant
+Le menu de gauche SHALL dessiner ses entrées avec la liste de navigation que Home Assistant utilise pour sa barre latérale (`ha-list-base` et `ha-list-item-button`) quand ces deux composants sont définis, et avec des liens HTML sinon. Les deux rendus SHALL montrer les mêmes informations : icône, titre, statut et texte lu par un lecteur d'écran, mise en évidence de l'entrée courante, couleur secondaire d'une entrée éteinte. Le dashboard SHALL ne plus dépendre de `ha-md-list-item`.
+
+#### Scenario: Home Assistant 2026.11
+- **WHEN** l'administrateur ouvre la configuration d'un thermostat sur Home Assistant 2026.11, sans avoir ouvert d'autre page avant
+- **THEN** chaque entrée du menu est un élément de la liste de navigation de Home Assistant, avec l'apparence des entrées de la barre latérale de Home Assistant (survol, ondulation, focus)
+
+#### Scenario: Version de Home Assistant sans liste de navigation
+- **WHEN** la liste de navigation de Home Assistant n'est pas définie
+- **THEN** le menu affiche ses liens HTML, avec les mêmes titres, statuts, mise en évidence et entrées éteintes
+
+#### Scenario: Entrée courante
+- **WHEN** l'utilisateur ouvre une section
+- **THEN** son entrée a la couleur d'accent du thème et une barre à gauche, et un lecteur d'écran l'annonce comme la page courante
+
+#### Scenario: Titre long
+- **WHEN** le titre d'une entrée est plus long que la largeur du menu
+- **THEN** il passe à la ligne au lieu d'être coupé par des points de suspension, et le statut reste visible à droite
+
+#### Scenario: Ouverture dans un nouvel onglet
+- **WHEN** l'utilisateur clique sur une entrée en tenant la touche Ctrl, ou avec le bouton du milieu
+- **THEN** le navigateur ouvre la section dans un nouvel onglet, et le dashboard ne change pas de page
+
+#### Scenario: Navigation au clavier
+- **WHEN** l'utilisateur atteint le menu avec la touche Tab puis appuie sur Entrée sur une entrée
+- **THEN** la section de cette entrée s'ouvre
+
+#### Scenario: Focus dans le tiroir
+- **WHEN** le tiroir du menu s'ouvre sur un téléphone
+- **THEN** le focus va sur l'entrée courante, quel que soit le rendu du menu
+
+### Requirement: Reload offered after an update
+When the version of the dashboard installed on the server differs from the version of the dashboard that runs in the page, the dashboard SHALL show the toast of Home Assistant with a message that names the installed version and a Reload action. The toast SHALL stay until the user reloads or closes it. The Reload action SHALL reload the page.
+
+#### Scenario: Old bundle in the page at start
+- **GIVEN** the page runs the dashboard 0.2.1 and the server reports the version 0.3.0
+- **WHEN** the dashboard starts
+- **THEN** the toast of Home Assistant says that the version 0.3.0 of the dashboard is installed and offers a Reload action
+
+#### Scenario: Same version
+- **GIVEN** the page and the server both report the version 0.3.0
+- **WHEN** the dashboard starts
+- **THEN** no toast about an update is shown
+
+#### Scenario: Reload chosen
+- **GIVEN** the toast about an update is shown
+- **WHEN** the user chooses Reload
+- **THEN** the page is reloaded and loads the installed version of the dashboard
+
+#### Scenario: Toast closed
+- **GIVEN** the toast about an update is shown
+- **WHEN** the user closes it
+- **THEN** the toast disappears and the dashboard keeps working with the version that runs in the page
+
+#### Scenario: Language of the user
+- **GIVEN** the language of the Home Assistant user is French
+- **WHEN** the toast about an update is shown
+- **THEN** its message and its action are in French
+
+### Requirement: Update check after a reconnection
+While the dashboard is open, the dashboard SHALL compare the versions again each time the connection to Home Assistant becomes ready after it was lost, so that a restart of Home Assistant after an update is noticed without leaving the dashboard.
+
+#### Scenario: Home Assistant restarted after an update
+- **GIVEN** the dashboard 0.2.1 is open and Home Assistant restarts with the dashboard 0.3.0 installed
+- **WHEN** the connection to Home Assistant is ready again
+- **THEN** the toast offers to reload the page for the version 0.3.0
+
+#### Scenario: Restart without update
+- **GIVEN** the dashboard 0.3.0 is open and Home Assistant restarts with the same version
+- **WHEN** the connection to Home Assistant is ready again
+- **THEN** no toast about an update is shown
+
+### Requirement: No forced reload after an update
+The dashboard SHALL never reload the page by itself after an update and SHALL keep its pages usable with the version that runs in the page. A reload chosen by the user SHALL still be subject to the confirmation that protects the unsaved changes of a configuration.
+
+#### Scenario: User ignores the toast
+- **GIVEN** the toast about an update is shown
+- **WHEN** the user keeps navigating in the dashboard without choosing Reload
+- **THEN** the page is not reloaded and the pages of the dashboard stay usable
+
+#### Scenario: Unsaved changes
+- **GIVEN** a configuration has unsaved changes and the toast about an update is shown
+- **WHEN** the user chooses Reload
+- **THEN** the browser asks for confirmation before leaving the page, as for any other reload
+
+### Requirement: Update announced once per page
+The dashboard SHALL announce a given installed version once per loaded page. Leaving the dashboard and opening it again, or a new reconnection that reports the same version, SHALL not show the toast again. A different installed version SHALL be announced again.
+
+#### Scenario: Panel opened again
+- **GIVEN** the toast about the version 0.3.0 was shown and closed
+- **WHEN** the user leaves the dashboard and opens it again without reloading the page
+- **THEN** the toast is not shown again
+
+#### Scenario: Another update
+- **GIVEN** the toast about the version 0.3.0 was shown and closed, and the page still runs the version 0.2.1
+- **WHEN** Home Assistant restarts with the version 0.3.1 installed and the connection is ready again
+- **THEN** the toast offers to reload the page for the version 0.3.1

@@ -333,11 +333,23 @@ Les onglets natifs liés à une fonctionnalité (ouverture, mouvement, puissance
 - **THEN** l'onglet de la chaudière centrale figure dans son menu avec le statut éteinte
 
 ### Requirement: Choix de la méthode de détection d'ouverture
-Quand la fonctionnalité d'ouverture est active, l'onglet d'ouverture SHALL proposer un choix exclusif entre « Capteur d'ouverture » et « Chute de température », présenté comme un groupe de boutons, et n'afficher que les champs de la méthode choisie. La méthode initiale SHALL être déduite des valeurs : capteur si un capteur est renseigné, chute de température si un seuil de détection l'est sans capteur, capteur sinon.
+Quand la fonctionnalité d'ouverture est active, l'onglet d'ouverture SHALL proposer un choix exclusif entre « Capteur d'ouverture » et « Chute de température », présenté comme un groupe de boutons, et n'afficher que les champs de la méthode choisie. La méthode initiale SHALL être déduite des valeurs : capteur si un capteur est renseigné ; sinon chute de température si le thermostat hérite de la configuration centrale de l'ouverture, ou si un seuil de détection est renseigné ; capteur sinon.
 
 #### Scenario: Thermostat avec capteur
 - **WHEN** l'onglet ouverture d'un thermostat qui a un capteur d'ouverture est affiché
 - **THEN** « Capteur d'ouverture » est choisi et les seuils de détection automatique ne sont pas affichés
+
+#### Scenario: Thermostat hérité sans capteur
+- **WHEN** l'onglet ouverture d'un thermostat qui hérite de la configuration centrale de l'ouverture et n'a pas de capteur est affiché
+- **THEN** « Chute de température » est choisi, et la section n'est pas signalée incomplète à cause du capteur
+
+#### Scenario: Thermostat hérité sans capteur dont la configuration centrale n'a pas de seuil
+- **WHEN** un thermostat hérite de la configuration centrale de l'ouverture, n'a pas de capteur, et la configuration centrale n'a pas de seuil de détection
+- **THEN** « Chute de température » est choisi et la section n'est pas signalée incomplète
+
+#### Scenario: Thermostat propre sans capteur ni seuil
+- **WHEN** l'onglet ouverture d'un thermostat qui n'hérite pas de la configuration centrale de l'ouverture, sans capteur ni seuil de détection, est affiché
+- **THEN** « Capteur d'ouverture » est choisi et la section est signalée incomplète tant que le capteur est vide
 
 #### Scenario: Passage à la chute de température
 - **WHEN** l'administrateur choisit « Chute de température »
@@ -385,11 +397,23 @@ Le plugin `core` SHALL fournir les onglets "principal" et "type". L'onglet "prin
 - **THEN** la page par défaut du thermostat s'ouvre avec l'avis d'adresse inconnue
 
 ### Requirement: Activation des fonctionnalités par leur onglet
-Chaque fonctionnalité que Versatile Thermostat propose pour le type de la configuration (ouverture, mouvement, puissance et présence pour tous ; panne de chauffage sans climate simple ; démarrage et arrêt automatiques pour `over_climate` sans régulation par vanne ; chaudière centrale pour la configuration générale) SHALL s'activer et se désactiver par l'interrupteur de son onglet. La valeur SHALL être enregistrée dans l'étape « features » du config flow.
+Chaque fonctionnalité que Versatile Thermostat propose pour le type de la configuration (ouverture, mouvement, puissance et présence pour tous ; panne de chauffage sans climate simple ; démarrage et arrêt automatiques pour `over_climate` sans régulation par vanne ; chaudière centrale pour la configuration générale) SHALL s'activer et se désactiver par l'interrupteur de son onglet. La valeur SHALL être enregistrée dans l'étape « features » du config flow. L'enregistrement d'une fonctionnalité active SHALL aussi soumettre le formulaire de son onglet, et SHALL renvoyer son interrupteur dans l'étape « features » à chaque enregistrement de son onglet.
 
 #### Scenario: Activation d'une fonctionnalité
 - **WHEN** l'administrateur active la fonctionnalité mouvement par l'interrupteur de l'onglet mouvement, puis enregistre
 - **THEN** l'onglet mouvement passe du statut éteinte à son statut calculé, affiche ses champs, et Versatile Thermostat reçoit `use_motion_feature` dans l'étape « features »
+
+#### Scenario: Valeurs affichées enregistrées à l'activation
+- **WHEN** l'administrateur active la fonctionnalité d'ouverture de la configuration générale sans modifier ses champs, puis enregistre
+- **THEN** la configuration générale enregistre les délais d'ouverture et de fermeture (30), les seuils d'ouverture (3) et de fermeture (0), la durée maximale (30) et l'action « éteindre » que l'onglet affichait
+
+#### Scenario: Fonctionnalité gardée active après l'activation
+- **WHEN** l'administrateur a activé la fonctionnalité d'ouverture de la configuration générale, puis rouvre la section et modifie le seuil d'ouverture
+- **THEN** l'enregistrement réussit et le nouveau seuil est enregistré
+
+#### Scenario: Réparation d'une fonctionnalité enregistrée sans ses valeurs
+- **WHEN** la configuration générale a la fonctionnalité d'ouverture active sans aucun seuil enregistré, et l'administrateur enregistre la section d'ouverture
+- **THEN** l'enregistrement réussit, sans l'erreur « Cette section ne s'applique pas à ce thermostat », et les valeurs de la section sont enregistrées
 
 #### Scenario: Désactivation d'une fonctionnalité
 - **WHEN** l'administrateur décoche l'interrupteur affiché au-dessus de l'onglet mouvement actif
@@ -446,3 +470,81 @@ Les plugins natifs SHALL déclarer chacun leurs widgets de détail de la vue d'e
 #### Scenario: Remplacement de l'historique
 - **WHEN** un plugin tiers déclare `replace: core.widget.history`
 - **THEN** son widget prend la place de la carte d'historique, en dernière position
+
+### Requirement: Configuration centrale de l'ouverture incomplète
+Quand un thermostat hérite de la configuration centrale de l'ouverture et que celle-ci n'a pas ce que la méthode choisie demande (le seuil d'ouverture pour « Chute de température », le délai d'ouverture et l'action pour « Capteur d'ouverture »), l'onglet d'ouverture du thermostat SHALL avertir que la détection n'est pas active et proposer d'ouvrir la section d'ouverture de la configuration générale. Le thermostat SHALL ne pas compter ces valeurs comme manquantes.
+
+#### Scenario: Chute de température sans seuil central
+- **WHEN** un thermostat hérite de la configuration centrale de l'ouverture, n'a pas de capteur, et la configuration centrale n'a pas de seuil d'ouverture
+- **THEN** l'onglet d'ouverture du thermostat affiche un avertissement indiquant que la détection n'est pas active tant que la configuration générale n'a pas de seuil d'ouverture, avec un lien vers la section d'ouverture de la configuration générale
+
+#### Scenario: Configuration centrale complète
+- **WHEN** un thermostat hérite de la configuration centrale de l'ouverture et la configuration centrale a ses délais, ses seuils, sa durée maximale et son action
+- **THEN** aucun avertissement n'est affiché et la section a le statut hérité
+
+#### Scenario: Statut du thermostat
+- **WHEN** l'avertissement de configuration centrale incomplète est affiché
+- **THEN** l'entrée « Ouverture » du menu du thermostat n'indique pas de valeur manquante
+
+### Requirement: Notice on the deprecated features of the core
+The sections of the automatic start and stop (thermostat) and of the heating failure detection (thermostat and general configuration) SHALL show, in the card of the switch of their feature, a warning notice that the feature of the core is deprecated, will be removed in 2027 and should be replaced by the corresponding plugin. The notice SHALL be shown while the feature is off and while it is on.
+
+#### Scenario: Feature off
+- **GIVEN** a thermostat over a climate whose automatic start and stop is off
+- **WHEN** the user opens its section "Auto-start/stop"
+- **THEN** the card of the switch shows the explanation of the feature, the deprecation notice and the switch
+
+#### Scenario: Feature on
+- **GIVEN** a thermostat whose heating failure detection is on
+- **WHEN** the user opens its section of the heating failure detection
+- **THEN** the card of the switch above the settings of the section shows the deprecation notice
+
+#### Scenario: General configuration
+- **WHEN** the user opens the section of the heating failure detection of the general configuration
+- **THEN** the card of the switch shows the deprecation notice
+
+#### Scenario: Other features
+- **WHEN** the user opens the section of a feature that is not deprecated, such as the window or the motion
+- **THEN** no deprecation notice is shown
+
+#### Scenario: Language of the user
+- **GIVEN** a user whose Home Assistant language is French
+- **WHEN** the deprecation notice is shown
+- **THEN** its text is in French
+
+### Requirement: Notice on the switch that follows the underlying temperature
+The tab of the underlyings of a thermostat over a climate SHALL show, at the top of its card, a warning notice that the switch "Follow underlying temp change" of Versatile Thermostat is deprecated, will be removed in 2027 and should be replaced by the plugin "VTherm climate replication". The tab of a thermostat over a switch or over a valve SHALL NOT show it.
+
+#### Scenario: Thermostat over a climate
+- **WHEN** the user opens the tab of the underlyings of a thermostat over a climate
+- **THEN** the notice about the switch "Follow underlying temp change" is shown at the top of the card
+
+#### Scenario: Thermostat over a switch
+- **WHEN** the user opens the tab of the underlyings of a thermostat over a switch
+- **THEN** no deprecation notice is shown
+
+### Requirement: Link to the replacing plugin
+Each deprecation notice SHALL link to the page of the replacing plugin in the Add-ons catalog of the dashboard: `jmcollin78/vtherm_auto_start_stop` for the automatic start and stop, `jmcollin78/vtherm_heating_failure_detection` for the heating failure detection, and `jmcollin78/vtherm_climate_replication` for the switch that follows the underlying temperature. Following the link SHALL NOT leave the dashboard.
+
+#### Scenario: Open the replacing plugin
+- **GIVEN** the deprecation notice of the automatic start and stop is shown
+- **WHEN** the user follows its link
+- **THEN** the dashboard opens the page of the add-on `jmcollin78/vtherm_auto_start_stop` in its Add-ons catalog, from which it can be installed
+
+#### Scenario: Unsaved changes
+- **GIVEN** the section has unsaved changes
+- **WHEN** the user follows the link of the notice
+- **THEN** the dashboard asks before leaving the section, as for any other navigation
+
+#### Scenario: Plugin missing from the catalog
+- **GIVEN** the catalog of the add-ons cannot be read or does not hold the replacing plugin
+- **WHEN** the user follows the link of the notice
+- **THEN** the Add-ons page says that the add-on is not found and offers to go back to the catalog
+
+### Requirement: Deprecated features stay usable
+A deprecation notice SHALL NOT prevent the user from turning the feature on or off, changing its settings or saving them.
+
+#### Scenario: Turn a deprecated feature on
+- **GIVEN** a thermostat whose heating failure detection is off
+- **WHEN** the user turns the feature on and saves
+- **THEN** the feature is saved as on, and its settings are shown below the notice

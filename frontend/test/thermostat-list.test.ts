@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-/** The list of the thermostats grouped by area of Home Assistant, and the selector of the menu ordered the same way. */
+/** The list of the thermostats grouped by floor or by area of Home Assistant, and the selector of the menu ordered by area. */
 import type { Hass } from "@vtherm/dashboard-sdk";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VThermSideMenu } from "../src/components/side-menu.ts";
 import { GROUPING_STORAGE_KEY, VThermThermostatList } from "../src/components/thermostat-list.ts";
@@ -50,10 +50,14 @@ afterEach(() => {
 });
 
 describe("the list of the thermostats by area", () => {
-  it("groups the thermostats by area, ordered by floor, with the thermostats without area at the end", async () => {
+  beforeEach(() => {
+    window.localStorage.setItem(GROUPING_STORAGE_KEY, "area");
+  });
+
+  it("groups the thermostats by area, ordered by floor from the top floor down, with the thermostats without area at the end", async () => {
     const list = await mountList();
-    expect(headings(list)).toEqual(["Living room Ground floor", "Bedroom First floor", "No area"]);
-    expect(names(list)).toEqual(["Sofa", "Bed", "Attic", "Towel rail"]);
+    expect(headings(list)).toEqual(["Bedroom First floor", "Living room Ground floor", "No area"]);
+    expect(names(list)).toEqual(["Bed", "Sofa", "Attic", "Towel rail"]);
   });
 
   it("shows no link to give an area to the thermostats without area", async () => {
@@ -90,7 +94,7 @@ describe("the choice of the order of the list", () => {
     const list = await mountList();
     const group = shadow(list).querySelector(".grouping");
     expect(group?.getAttribute("role")).toBe("radiogroup");
-    expect(shadow(list).querySelector('[data-grouping="area"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(shadow(list).querySelector('[data-grouping="floor"]')?.getAttribute("aria-checked")).toBe("true");
     await choose(list, "name");
     expect(headings(list)).toEqual([]);
     expect(names(list)).toEqual(["Attic", "Bed", "Sofa", "Towel rail"]);
@@ -103,7 +107,7 @@ describe("the choice of the order of the list", () => {
     expect(headings(again)).toHaveLength(3);
   });
 
-  it("groups by area and lets the user choose for the time of the page when the browser refuses the storage", async () => {
+  it("groups by floor and lets the user choose for the time of the page when the browser refuses the storage", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("denied");
     });
@@ -111,21 +115,118 @@ describe("the choice of the order of the list", () => {
       throw new Error("denied");
     });
     const list = await mountList();
-    expect(headings(list)).toHaveLength(3);
+    expect(headings(list)).toEqual(["First floor", "Ground floor", "No area"]);
     await choose(list, "name");
     expect(headings(list)).toEqual([]);
+  });
+
+  it("offers the order by floor first, and opens by floor when the user never chose", async () => {
+    const list = await mountList();
+    expect([...shadow(list).querySelectorAll("[data-grouping]")].map((button) => button.getAttribute("data-grouping"))).toEqual(["floor", "area", "name"]);
+    expect(shadow(list).querySelector('[data-grouping="floor"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(headings(list)).toEqual(["First floor", "Ground floor", "No area"]);
+  });
+
+  it("keeps the order by area that the user chose before the order by floor existed", async () => {
+    window.localStorage.setItem(GROUPING_STORAGE_KEY, "area");
+    const list = await mountList();
+    expect(shadow(list).querySelector('[data-grouping="area"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(headings(list)).toEqual(["Bedroom First floor", "Living room Ground floor", "No area"]);
+  });
+
+  it("reads an unknown stored order as the order by floor", async () => {
+    window.localStorage.setItem(GROUPING_STORAGE_KEY, "room");
+    const list = await mountList();
+    expect(shadow(list).querySelector('[data-grouping="floor"]')?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("shows the list by area, without the order by floor, when no area is on a floor, and keeps the stored choice", async () => {
+    window.localStorage.setItem(GROUPING_STORAGE_KEY, "floor");
+    const flat = { ...house, floors: {}, areas: { living: { area_id: "living", name: "Living room" }, bedroom: { area_id: "bedroom", name: "Bedroom" } } } as unknown as Hass;
+    const list = await mountList(thermostats, flat);
+    expect([...shadow(list).querySelectorAll("[data-grouping]")].map((button) => button.getAttribute("data-grouping"))).toEqual(["area", "name"]);
+    expect(shadow(list).querySelector('[data-grouping="area"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(headings(list)).toEqual(["Bedroom", "Living room", "No area"]);
+    expect(window.localStorage.getItem(GROUPING_STORAGE_KEY)).toBe("floor");
+    // The floors come back in Home Assistant: so does the list by floor.
+    list.hass = house;
+    await list.updateComplete;
+    expect(headings(list)).toEqual(["First floor", "Ground floor", "No area"]);
   });
 
   it("lets the cards of the thermostats shrink to the width of a phone, and the long names of areas wrap", async () => {
     const css = (VThermThermostatList.styles as unknown as { cssText: string }[]).map((style) => style.cssText).join("");
     expect(css).toContain("minmax(min(240px, 100%), 1fr)");
     const list = await mountList();
-    expect([...shadow(list).querySelectorAll("h3 .area")].every((area) => area.classList.contains("breakable"))).toBe(true);
+    const titles = [...shadow(list).querySelectorAll("h3 .area, h3 .floor-name")];
+    expect(titles).toHaveLength(3);
+    expect(titles.every((title) => title.classList.contains("breakable"))).toBe(true);
+  });
+});
+
+describe("the list of the thermostats by floor", () => {
+  const withOffice = {
+    ...house,
+    areas: {
+      ...(house as unknown as { areas: object }).areas,
+      office: { area_id: "office", name: "Office", icon: "mdi:desk" },
+      kitchen: { area_id: "kitchen", name: "Kitchen", floor_id: "ground" },
+    },
+  } as unknown as Hass;
+  const items: readonly ThermostatInfo[] = [
+    ...thermostats,
+    { id: "desk", name: "Desk", type: "over_switch", areaId: "office" },
+    { id: "radiator", name: "Radiator", type: "over_switch", areaId: "kitchen" },
+  ];
+  const rooms = (element: HTMLElement) =>
+    [...shadow(element).querySelectorAll("a.tile:not(.new)")].map((tile) => `${tile.querySelector(".name")?.textContent}:${tile.querySelector(".room")?.textContent?.trim() ?? "-"}`);
+  const iconOf = (element: Element | null | undefined) => (element as (HTMLElement & { icon: string }) | null | undefined)?.icon;
+
+  it("has a heading per floor from the top floor down, with its icon, then No floor, then No area", async () => {
+    const list = await mountList(items, withOffice);
+    expect(headings(list)).toEqual(["First floor", "Ground floor", "No floor", "No area"]);
+    expect([...shadow(list).querySelectorAll("h3 ha-icon")].map(iconOf)).toEqual(["mdi:home-floor-1", "mdi:home-floor-0", "mdi:layers-off-outline", "mdi:home-outline"]);
+  });
+
+  it("orders the thermostats of a floor by room, then by name, and shows the room on each tile", async () => {
+    const list = await mountList(items, withOffice);
+    expect(rooms(list)).toEqual(["Bed:Bedroom", "Radiator:Kitchen", "Sofa:Living room", "Desk:Office", "Attic:-", "Towel rail:-"]);
+    const sofa = [...shadow(list).querySelectorAll("a.tile")].find((tile) => tile.querySelector(".name")?.textContent === "Sofa");
+    expect(iconOf(sofa?.querySelector(".room ha-icon"))).toBe("mdi:sofa");
+    expect([...shadow(list).querySelectorAll("a.tile")].at(-1)?.classList.contains("new")).toBe(true);
+  });
+
+  it("shows the room on the tiles in the list by floor only", async () => {
+    const list = await mountList(items, withOffice);
+    (shadow(list).querySelector('[data-grouping="area"]') as HTMLElement).click();
+    await list.updateComplete;
+    expect(shadow(list).querySelector(".room")).toBeNull();
+    (shadow(list).querySelector('[data-grouping="name"]') as HTMLElement).click();
+    await list.updateComplete;
+    expect(shadow(list).querySelector(".room")).toBeNull();
+  });
+
+  it("shows the new name and icon of a floor, and the new name of a room, that Home Assistant changed", async () => {
+    const list = await mountList();
+    list.hass = {
+      ...house,
+      floors: { ...(house as unknown as { floors: object }).floors, first: { floor_id: "first", name: "Upstairs", level: 1, icon: "mdi:stairs-up" } },
+      areas: { ...(house as unknown as { areas: object }).areas, bedroom: { area_id: "bedroom", name: "Parents' room", floor_id: "first" } },
+    } as unknown as Hass;
+    await list.updateComplete;
+    expect(headings(list)[0]).toBe("Upstairs");
+    expect(iconOf(shadow(list).querySelector("h3 ha-icon"))).toBe("mdi:stairs-up");
+    expect(rooms(list)[0]).toBe("Bed:Parents' room");
+  });
+
+  it("lets the room of a tile wrap on a phone", () => {
+    const css = (VThermThermostatList.styles as unknown as { cssText?: string }[]).map((style) => style.cssText ?? "").join("\n");
+    expect(css).toMatch(/\.room\s*\{[^}]*overflow-wrap: anywhere/);
   });
 });
 
 describe("the selector of thermostats of the menu", () => {
-  it("orders the thermostats by area and names them with their area", async () => {
+  it("orders the thermostats by area, from the top floor down, and names them with their area", async () => {
     const menu = document.createElement("vtherm-side-menu") as VThermSideMenu;
     menu.thermostats = thermostats;
     menu.hass = house;
@@ -134,7 +235,7 @@ describe("the selector of thermostats of the menu", () => {
     mounted.push(menu);
     await menu.updateComplete;
     const options = [...shadow(menu).querySelectorAll("option")].map((option) => option.textContent);
-    expect(options).toEqual(["Living room · Sofa", "Bedroom · Bed", "Attic", "Towel rail"]);
+    expect(options).toEqual(["Bedroom · Bed", "Living room · Sofa", "Attic", "Towel rail"]);
   });
 });
 

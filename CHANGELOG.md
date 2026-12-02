@@ -7,6 +7,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 [Developing a UI plugin](docs/plugins/plugin-development.md#10-a-new-major-version-of-the-dashboard).
 
 ## [Unreleased]
+### Added
+- The **Auto TPI learning** widget starts and stops the learning with a button, as the Equinox card and the Auto TPI learning card do
+  (issue #32). A stopped learning resumes by default; the switch **Reset the learning data** erases the learned data, after a
+  confirmation. A refused call shows its message in the widget. It is the only native widget that changes something.
 
 ### Added
 

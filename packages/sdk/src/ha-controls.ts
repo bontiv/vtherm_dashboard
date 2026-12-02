@@ -20,15 +20,17 @@ export const HA_CONTROLS = [
   "ha-expansion-panel",
   "ha-service-picker",
   "ha-data-table",
-  "ha-md-list-item",
+  "ha-list-base",
+  "ha-list-item-button",
   "ha-progress-button",
 ] as const;
 
 /**
  * The components that the loader does not wait for: the page draws its fallback while they are missing, and they are not part of
- * every version of Home Assistant. `ha-progress-button` is the save button of the configuration cards.
+ * every version of Home Assistant. `ha-progress-button` is the save button of the configuration cards. `ha-list-base` and
+ * `ha-list-item-button` draw the menus: Home Assistant defines them with its sidebar since 2026.6.
  */
-const OPTIONAL_CONTROLS: ReadonlySet<HaControl> = new Set(["ha-progress-button"]);
+const OPTIONAL_CONTROLS: ReadonlySet<HaControl> = new Set(["ha-progress-button", "ha-list-base", "ha-list-item-button"]);
 
 /** The components that the loader waits for. */
 const awaitedControls = (): readonly HaControl[] => HA_CONTROLS.filter((tag) => !OPTIONAL_CONTROLS.has(tag));

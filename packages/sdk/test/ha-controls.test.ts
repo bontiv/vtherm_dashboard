@@ -47,6 +47,17 @@ describe("the loader of the components of Home Assistant", () => {
     expect(registry.whenDefined).not.toHaveBeenCalled();
   });
 
+  it("does not wait for the list components, nor for ha-md-list-item that Home Assistant 2026.11 removed", async () => {
+    const optional = new Set(["ha-progress-button", "ha-list-base", "ha-list-item-button"]);
+    const { registry } = fakeRegistry(["home-assistant", ...HA_CONTROLS.filter((tag) => !optional.has(tag)), "ha-spinner"]);
+    const result = await ensureHaControls({ registry, timeout: 60_000 });
+    expect(result.loaded).toBe(true);
+    expect(result.defined["ha-list-base"]).toBe(false);
+    expect(result.defined["ha-list-item-button"]).toBe(false);
+    expect(Object.keys(result.defined)).not.toContain("ha-md-list-item");
+    expect(registry.whenDefined).not.toHaveBeenCalled();
+  });
+
   it("answers at once out of Home Assistant, so that the fields use their fallback", async () => {
     const { registry } = fakeRegistry([]);
     const result = await ensureHaControls({ registry, timeout: 60_000 });

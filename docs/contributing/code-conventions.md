@@ -29,7 +29,7 @@ Nothing detects the language automatically: the review and the checklist of the 
   value of the code ([Theming](../plugins/theming.md)). A test checks it.
 - **A component of Home Assistant first.** A control (field, button, message, confirmation, card, list, menu, loading) is drawn
   with the component of Home Assistant that does the job: `ha-selector` for a field, `ha-button`, `ha-alert`, `ha-dialog`, `ha-card`,
-  `ha-expansion-panel`, `ha-md-list-item`, `ha-spinner`. The helpers of `frontend/src/components/ha.ts` and the field contract of the
+  `ha-expansion-panel`, `ha-list-base` with `ha-list-item-button` (the list of the sidebar of Home Assistant), `ha-spinner`. The helpers of `frontend/src/components/ha.ts` and the field contract of the
   SDK do most of it ([Components of Home Assistant](architecture.md#components-of-home-assistant)). A plain HTML control is allowed
   only in these cases, each with a comment next to it:
   - a **fallback**, drawn when the component of Home Assistant is not defined; the comment starts with `fallback:` and names the

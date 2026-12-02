@@ -88,7 +88,7 @@ describe("the styles of a section that is off", () => {
 
   it("only change the color, never the position of the entry", () => {
     const off = rules().filter((rule) => rule.selector.includes(".off"));
-    expect(off.map((rule) => rule.selector)).toEqual(["ha-md-list-item.off", "a.off"]);
+    expect(off.map((rule) => rule.selector)).toEqual(["ha-list-item-button.off", "a.off"]);
     for (const rule of off) {
       expect(rule.body).toContain("var(--secondary-text-color)");
       expect(rule.body).not.toMatch(/\b(padding|margin|inset|left|text-indent)[\w-]*\s*:/);
@@ -99,12 +99,54 @@ describe("the styles of a section that is off", () => {
 describe("the menu with the components of Home Assistant", () => {
   beforeAll(() => defineHaControlMocks());
 
-  it("puts the status in the slot end of the list item, and the spoken status in its headline", async () => {
+  it("draws the entries with the list of Home Assistant, the status in the slot end and the spoken status in the headline", async () => {
     const root = await mount();
-    const items = [...root.querySelectorAll("ha-md-list-item")];
+    expect(root.querySelector("ha-md-list-item")).toBeNull();
+    expect(root.querySelector("ul")).toBeNull();
+    const lists = [...root.querySelectorAll("ha-list-base")];
+    expect(lists).toHaveLength(1);
+    const items = [...lists[0]!.querySelectorAll("ha-list-item-button")];
+    expect(items.map((entry) => entry.getAttribute("href"))).toEqual(SECTIONS[0]!.items.map((entry) => entry.path));
     expect(items.map((entry) => entry.querySelector('[slot="end"]')?.textContent?.trim() ?? null)).toEqual(["1 missing", "", "Off", "Central", "Error", null, "Central (off)"]);
     expect(items[0]?.querySelector('[slot="headline"]')?.textContent?.replace(/\s+/g, " ").trim()).toBe("Main, 1 missing value");
-    expect(items[2]?.classList.contains("off")).toBe(true);
-    expect(items[0]?.classList.contains("active")).toBe(true);
+  });
+
+  it("marks the current entry with its class and aria-current, never with the active property of the list", async () => {
+    const root = await mount();
+    const items = [...root.querySelectorAll("ha-list-item-button")];
+    expect(items.map((entry) => entry.getAttribute("aria-current"))).toEqual(["page", "false", "false", "false", "false", "false", "false"]);
+    expect(items[0]?.classList.contains("current")).toBe(true);
+    expect(items.some((entry) => entry.hasAttribute("active"))).toBe(false);
+  });
+
+  it("puts a section that is off, or whose central values turn it off, in the secondary color", async () => {
+    const root = await mount();
+    expect([...root.querySelectorAll("ha-list-item-button.off")].map((entry) => entry.getAttribute("href"))).toEqual(["/vtherm/x/Window", "/vtherm/x/Humidity"]);
+  });
+
+  it("labels the list of a section by its heading", async () => {
+    const menu = document.createElement("vtherm-side-menu") as VThermSideMenu;
+    menu.sections = [{ heading: "Features", items: [item("Window", { kind: "off" })] }];
+    document.body.append(menu);
+    await menu.updateComplete;
+    const root = menu.shadowRoot as ShadowRoot;
+    const id = root.querySelector("ha-list-base")?.getAttribute("aria-labelledby") ?? "";
+    expect(root.getElementById(id)?.textContent).toBe("Features");
+  });
+
+  it("opens an entry in the dashboard on a plain click, and leaves a Ctrl click to the browser", async () => {
+    const root = await mount();
+    const host = (root as ShadowRoot).host;
+    const paths: string[] = [];
+    host.addEventListener("vtherm-navigate", (event) => paths.push((event as CustomEvent<{ path: string }>).detail.path));
+    const entry = root.querySelectorAll("ha-list-item-button")[1] as HTMLElement;
+    const ctrl = new MouseEvent("click", { button: 0, ctrlKey: true, bubbles: true, cancelable: true });
+    entry.dispatchEvent(ctrl);
+    expect(ctrl.defaultPrevented).toBe(false);
+    expect(paths).toEqual([]);
+    const plain = new MouseEvent("click", { button: 0, bubbles: true, cancelable: true });
+    entry.dispatchEvent(plain);
+    expect(plain.defaultPrevented).toBe(true);
+    expect(paths).toEqual(["/vtherm/x/TPI"]);
   });
 });

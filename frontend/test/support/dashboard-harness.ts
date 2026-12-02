@@ -293,7 +293,7 @@ export function find<Element extends HTMLElement = HTMLElement>(root: ParentNode
 /**
  * The title of an entry of the left menu, without its status and without the words that only a screen reader says.
  *
- * @param link - The link of the entry, `a` or `ha-md-list-item`.
+ * @param link - The link of the entry, `a` or `ha-list-item-button`.
  */
 export function linkTitle(link: Element): string {
   const title = link.querySelector(".title, [slot=headline]") ?? link;

@@ -209,7 +209,7 @@ describe("the menus and the lists", () => {
   it("shows the entries of the menu as list items of Home Assistant that keep their link", async () => {
     const { panel } = await mountPanel({ plugins: natives, path: `/vtherm/${CORE_TOP_TABS.configuration}` });
     const menu = find(root(panel), "vtherm-side-menu") as HTMLElement;
-    const items = findAll<HTMLElement>(menu.shadowRoot as ShadowRoot, "ha-md-list-item");
+    const items = findAll<HTMLElement>(menu.shadowRoot as ShadowRoot, "ha-list-item-button");
     expect(items.length).toBeGreaterThan(1);
     const plugins = items.find((item) => item.getAttribute("href")?.endsWith("/core.page.plugins")) as HTMLElement;
     // A click with the middle button is left to the browser, which opens the link in a new tab.

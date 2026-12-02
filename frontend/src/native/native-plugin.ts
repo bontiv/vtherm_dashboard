@@ -21,8 +21,7 @@ import {
   isAvailable,
   menuGroupOf,
   thermostatContributionId,
-  windowMethod,
-  windowValues,
+  windowMethodOf,
 } from "./tab-definitions.ts";
 import type { ConfigKind, TabDefinition } from "./tab-definitions.ts";
 
@@ -101,7 +100,7 @@ export function nativeStatus(definition: TabDefinition, kind: ConfigKind): (cont
     const fields = [...layout.base, ...(inherited ? [] : [...(layout.specific ?? []), ...(layout.extra ?? [])])].flatMap((name) => fieldsOf(name)).filter((field) => isFieldShown(field, values));
     // With the method "sensor", the window needs its sensor, which Versatile Thermostat does not require.
     const windowSensorMissing =
-      definition.tab === "window" && kind === "thermostat" && windowMethod(windowValues(values, context.centralValues ?? {})) === "sensor" && !values["window_sensor_entity_id"];
+      definition.tab === "window" && kind === "thermostat" && windowMethodOf(values, context.centralValues ?? {}) === "sensor" && !values["window_sensor_entity_id"];
     const missing = missingRequired(fields, values).length + (windowSensorMissing ? 1 : 0);
     if (missing > 0) {
       return { kind: "incomplete", missing };

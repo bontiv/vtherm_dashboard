@@ -1092,6 +1092,16 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
     "window_method.question": { en: "How to detect an open window?", fr: "Comment détecter une fenêtre ouverte ?", de: "Wie wird ein offenes Fenster erkannt?" },
     "window_method.sensor": { en: "Opening sensor", fr: "Capteur d'ouverture", de: "Öffnungssensor" },
     "window_method.drop": { en: "Temperature drop", fr: "Chute de température", de: "Temperaturabfall" },
+    "window_central_incomplete.drop": {
+      en: "The detection by the temperature drop is not active: the central configuration has no opening threshold. Set it in the Window section of the central configuration.",
+      fr: "La détection par la chute de température n'est pas active : la configuration centrale n'a pas de seuil de détection. Renseignez-le dans la section Détection d'ouverture de la configuration centrale.",
+      de: "Die Erkennung über den Temperaturabfall ist nicht aktiv: Die zentrale Konfiguration hat keine Erkennungsschwelle. Legen Sie sie im Abschnitt Fensteröffnungserkennung der zentralen Konfiguration fest.",
+    },
+    "window_central_incomplete.sensor": {
+      en: "The detection by the opening sensor is not active: the central configuration has no delay on opening or no action. Set them in the Window section of the central configuration.",
+      fr: "La détection par le capteur d'ouverture n'est pas active : la configuration centrale n'a pas de délai à l'ouverture ou pas d'action. Renseignez-les dans la section Détection d'ouverture de la configuration centrale.",
+      de: "Die Erkennung über den Öffnungssensor ist nicht aktiv: Die zentrale Konfiguration hat keine Verzögerung beim Öffnen oder keine Aktion. Legen Sie sie im Abschnitt Fensteröffnungserkennung der zentralen Konfiguration fest.",
+    },
     ...helpOf([
       "use_window_central_config", "window_sensor_entity_id", "window_delay", "window_off_delay", "window_auto_open_threshold",
       "window_auto_close_threshold", "window_auto_max_duration", "window_action",

@@ -197,12 +197,52 @@ export function windowMethod(values: Values, picked?: WindowMethod): WindowMetho
  * detection when the thermostat uses the central configuration of the window.
  */
 export function windowValues(values: Values, centralValues: Values): Values {
-  const inherited = Object.keys(centralValues).length > 0 && values["use_window_central_config"] !== false;
-  if (!inherited) {
+  if (!inheritsWindow(values, centralValues)) {
     return values;
   }
   const central = Object.fromEntries(WINDOW_METHOD_KEYS.drop.map((key) => [key, centralValues[key]]));
   return { ...values, ...central };
+}
+
+/** Whether a thermostat uses the central configuration of the window, as the page of the tab shows it. */
+export const inheritsWindow = (values: Values, centralValues: Values): boolean => Object.keys(centralValues).length > 0 && values["use_window_central_config"] !== false;
+
+/**
+ * The method of detection of an open window of a thermostat, with the central configuration: the one that the user picked, otherwise
+ * the sensor when the thermostat has one, otherwise the drop of temperature when it uses the central configuration of the window,
+ * because Versatile Thermostat can then only detect an open window by the drop of temperature, whatever the central values hold;
+ * otherwise the method that the values give (see `windowMethod`).
+ *
+ * @param values - The values of the thermostat, draft included.
+ * @param centralValues - The values of the central configuration, empty when there is none.
+ * @param picked - The method that the user picked on the page, if any.
+ */
+export function windowMethodOf(values: Values, centralValues: Values, picked?: WindowMethod): WindowMethod {
+  if (picked === undefined && !isSet(values["window_sensor_entity_id"]) && inheritsWindow(values, centralValues)) {
+    return "drop";
+  }
+  return windowMethod(windowValues(values, centralValues), picked);
+}
+
+/** The central values that each method of detection of a window needs, without which Versatile Thermostat does not detect a window. */
+const CENTRAL_WINDOW_NEEDS: Readonly<Record<WindowMethod, readonly string[]>> = {
+  drop: ["window_auto_open_threshold"],
+  sensor: ["window_delay", "window_action"],
+};
+
+/**
+ * The central values that a thermostat that uses the central configuration of the window lacks for its method of detection: the
+ * administrator can only set them in the general configuration. Empty when the thermostat does not inherit, or when nothing lacks.
+ *
+ * @param values - The values of the thermostat, draft included.
+ * @param centralValues - The values of the central configuration, empty when there is none.
+ * @param method - The method of detection that the page shows.
+ */
+export function centralWindowGaps(values: Values, centralValues: Values, method: WindowMethod): string[] {
+  if (!inheritsWindow(values, centralValues)) {
+    return [];
+  }
+  return CENTRAL_WINDOW_NEEDS[method].filter((key) => !isSet(centralValues[key]));
 }
 
 const isOn = (values: Values, key: string): boolean => values[key] === true;
@@ -382,6 +422,41 @@ function offers(tab: FlowTab, key: string, values: Values, kind: ConfigKind): bo
  */
 export function featureStepOf(key: string, values: Values, kind: ConfigKind): FlowTab {
   return FEATURE_STEPS.find((tab) => offers(tab, key, values, kind)) ?? "features";
+}
+
+/** The changes of a save, by tab of the flow. */
+export type StepChanges = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+
+/**
+ * Complete the changes of a save so that Versatile Thermostat keeps each feature that is on. When a flow opens, it decides again
+ * whether a feature is on from the values of its tab (the window needs a sensor, the central configuration or an opening threshold),
+ * not from its stored switch, and its menu offers the tab of a feature only while it is on. So, for each feature that is on:
+ *
+ * - when the changes turn it on, its tab is sent too, without changes if it has none, so that the flow goes through its form and stores
+ *   the values that the tab shows, which are the defaults of the form;
+ * - when the changes touch its tab, its switch is sent again in its features step, so that the flow offers the tab even if it would
+ *   decide that the feature is off, as for a configuration that was saved without the values of the tab.
+ *
+ * @param changes - The changes of the draft, by tab.
+ * @param values - The values of the configuration, draft included.
+ * @param kind - A thermostat or the central configuration.
+ */
+export function withFeatureSteps(changes: StepChanges, values: Values, kind: ConfigKind): StepChanges {
+  const result: Record<string, Readonly<Record<string, unknown>>> = { ...changes };
+  for (const definition of TAB_DEFINITIONS) {
+    const feature = definition.feature;
+    if (feature === undefined || !isOn(values, feature) || layoutFor(definition, kind, values) === undefined || !isAvailable(definition, values, kind)) {
+      continue;
+    }
+    const step = featureStepOf(feature, values, kind);
+    if (changes[step]?.[feature] === true) {
+      result[definition.tab] = { ...changes[definition.tab] };
+    }
+    if (changes[definition.tab] !== undefined) {
+      result[step] = { ...result[step], [feature]: true };
+    }
+  }
+  return result;
 }
 
 /**

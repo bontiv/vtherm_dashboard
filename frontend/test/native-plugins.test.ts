@@ -329,6 +329,14 @@ describe("the status of the native tabs", () => {
     const central = { thermostat_type: "thermostat_central_config", window_auto_open_threshold: 3 };
     expect(status("core_window.tab.main", { ...window, use_window_central_config: true }, central)).toEqual({ kind: "inherited" });
   });
+
+  it("does not count the sensor of a thermostat that uses the central window without a sensor, even without central thresholds", () => {
+    const window = { thermostat_type: "thermostat_over_switch", use_window_feature: true, use_window_central_config: true };
+    const central = { thermostat_type: "thermostat_central_config", use_window_feature: true };
+    expect(status("core_window.tab.main", window, central)).toEqual({ kind: "inherited" });
+    // The own thresholds of an inheriting thermostat, which Versatile Thermostat ignores, change nothing.
+    expect(status("core_window.tab.main", { ...window, window_auto_open_threshold: 3 }, central)).toEqual({ kind: "inherited" });
+  });
 });
 
 describe("the tabs that their values turn off", () => {

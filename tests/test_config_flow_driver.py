@@ -240,6 +240,55 @@ async def test_turning_a_feature_off_removes_its_values(hass: HomeAssistant, wri
     assert entry.data["use_window_feature"] is False
 
 
+async def menu_offers(hass: HomeAssistant, entry: ConfigEntry, step: str) -> bool:
+    """Whether a new options flow of the entry offers a step in its menu."""
+    manager = hass.config_entries.options
+    result = await manager.async_init(entry.entry_id)
+    manager.async_abort(result["flow_id"])
+    return step in result["menu_options"]
+
+
+async def test_a_central_window_turned_on_with_its_empty_tab_stores_the_defaults(hass: HomeAssistant, writer: ConfigWriter) -> None:
+    """Sent without changes, the window tab is still filled in by the flow, which stores its defaults and keeps the feature on."""
+    central = await create_central(hass, writer)
+    result = await writer.async_update(central.entry_id, {"features": {"use_window_feature": True}, "window": {}})
+    await hass.async_block_till_done()
+    assert result.ok, result.errors
+    window = {
+        key: central.data.get(key)
+        for key in ("window_delay", "window_off_delay", "window_auto_open_threshold", "window_auto_close_threshold", "window_auto_max_duration", "window_action")
+    }
+    assert window == {
+        "window_delay": 30,
+        "window_off_delay": 30,
+        "window_auto_open_threshold": 3,
+        "window_auto_close_threshold": 0,
+        "window_auto_max_duration": 30,
+        "window_action": "window_turn_off",
+    }
+    assert await menu_offers(hass, central, "window")
+
+
+async def test_a_central_window_saved_without_its_values_is_repaired_by_its_switch(hass: HomeAssistant, writer: ConfigWriter) -> None:
+    """A central window turned on without its tab has no threshold, so the flow no longer offers the tab; sending the switch again does."""
+    central = await create_central(hass, writer)
+    result = await writer.async_update(central.entry_id, {"features": {"use_window_feature": True}})
+    await hass.async_block_till_done()
+    assert result.ok, result.errors
+    assert central.data["use_window_feature"] is True
+    assert "window_auto_open_threshold" not in central.data
+    assert not await menu_offers(hass, central, "window")
+
+    refused = await writer.async_update(central.entry_id, {"window": {"window_auto_open_threshold": 4}})
+    assert codes(refused) == [("window", "base", "tab_unavailable")]
+
+    result = await writer.async_update(central.entry_id, {"features": {"use_window_feature": True}, "window": {"window_auto_open_threshold": 4}})
+    await hass.async_block_till_done()
+    assert result.ok, result.errors
+    assert (central.data["window_auto_open_threshold"], central.data["window_delay"]) == (4, 30)
+    assert await menu_offers(hass, central, "window")
+
+
 async def test_stop_using_the_central_configuration_fills_the_specific_form(hass: HomeAssistant, writer: ConfigWriter) -> None:
     """When the inheritance is turned off, the flow asks for the specific values, which the same tab carries."""
     await create_central(hass, writer)

@@ -206,9 +206,11 @@ export class ConfigDraft {
    * After a save, the draft keeps what could not be saved: everything when the configuration was refused, the failed presets otherwise.
    *
    * @param api - The commands of the configuration.
+   * @param prepare - What the changes become before they are sent, such as the switches of the features that the flow needs again. The
+   *   draft keeps its own changes.
    */
-  async save(api: ConfigApi): Promise<SaveOutcome> {
-    const response: SaveResponse = await api.save(this.entryId, this.tabChanges(), Object.fromEntries(this.presetChanges));
+  async save(api: ConfigApi, prepare: (changes: TabChanges) => TabChanges = (changes) => changes): Promise<SaveOutcome> {
+    const response: SaveResponse = await api.save(this.entryId, prepare(this.tabChanges()), Object.fromEntries(this.presetChanges));
     this.errors = [...response.errors, ...response.preset_errors];
     if (response.config_saved) {
       this.saved = { ...this.saved, ...Object.fromEntries([...this.changes.values()].flatMap((values) => [...values])) };

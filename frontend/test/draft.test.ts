@@ -90,6 +90,16 @@ describe("saving a draft", () => {
     expect(draft.presets()).toEqual({ eco_temp: 18 });
   });
 
+  it("sends the changes that the preparation gives, and saves only its own changes", async () => {
+    const draft = new ConfigDraft("e", saved);
+    draft.propose("window", { window_delay: 10 });
+    const server = api({});
+    await draft.save(server, (changes) => ({ ...changes, features: { use_window_feature: true } }));
+    expect(server.save).toHaveBeenCalledWith("e", { window: { window_delay: 10 }, features: { use_window_feature: true } }, {});
+    expect(draft.savedValues()["window_delay"]).toBe(10);
+    expect(draft.savedValues()["use_window_feature"]).toBe(false);
+  });
+
   it("keeps every change and gives the errors to the fields when the configuration is refused", async () => {
     const draft = new ConfigDraft("e", saved);
     draft.propose("main", { cycle_min: 8, temperature_sensor_entity_id: "sensor.nothing" });

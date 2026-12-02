@@ -24,7 +24,7 @@ import type { Sample, TpiDecision, TpiSettings, WindowSettings } from "../insigh
 import { PERIOD_MS, sharedHistory } from "./history.ts";
 import type { EntityHistory, Period } from "./history.ts";
 import { effectiveValues } from "./effective-values.ts";
-import { thermostatTypeOf, usesValveRegulation, windowMethod, windowValues } from "./tab-definitions.ts";
+import { thermostatTypeOf, usesValveRegulation, windowMethodOf } from "./tab-definitions.ts";
 
 export { effectiveValues };
 
@@ -531,7 +531,7 @@ export class VThermInsightWindow extends InsightPanel {
 
   /** With an opening sensor, there is no detection to replay, so no history to read. */
   protected override get needsHistory(): boolean {
-    return super.needsHistory && windowMethod(windowValues(this.values, this.centralValues)) !== "sensor";
+    return super.needsHistory && windowMethodOf(this.values, this.centralValues) !== "sensor";
   }
 
   /** The thresholds of the page; once an opening threshold is given, the others take the defaults of the form of Versatile Thermostat. */
@@ -591,7 +591,7 @@ export class VThermInsightWindow extends InsightPanel {
   }
 
   protected override render(): TemplateResult {
-    if (windowMethod(windowValues(this.values, this.centralValues)) === "sensor") {
+    if (windowMethodOf(this.values, this.centralValues) === "sensor") {
       return html`<p class="note">${this.text("insight.window.sensor_method")}</p>`;
     }
     return html`${this.renderPeriods(["day", "week"])} ${this.renderReplay()}

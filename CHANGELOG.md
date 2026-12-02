@@ -8,7 +8,15 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Added
+
+- The list of the thermostats can be ordered **By floor**, which is now its default order: a heading per floor of Home Assistant, from
+  the top floor down, and inside a floor the thermostats ordered by room, each tile showing its room (issue #14). **By area** and
+  **By name** stay available, and a choice already saved in the browser is kept.
+
 ### Changed
+
+- The list by area and the thermostat selector of the menu order the floors from the top floor down, as the list by floor does.
 
 - The curves of the **Energy** and **Power asked of the boiler** widgets are drawn as steps instead of lines: each value holds until the
   next sample, as the mean power of the cycle and the power asked of the boiler change at once, not gradually (issue #26). The outdoor

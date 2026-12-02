@@ -8,6 +8,7 @@ import { createConfigApi } from "./config/api.ts";
 import { ConfigSession, creationKey, isCreationKey } from "./config/config-session.ts";
 import type { OpenConfig } from "./config/config-session.ts";
 import { PRESET_PREFIX } from "./config/draft.ts";
+import { describeError, errorText, withTimeout } from "./errors.ts";
 import { fieldLabelKey } from "./native/fields.ts";
 import { APPEARANCE_PAGE_ID, CORE_OVERVIEW_ID, THERMOSTAT_OVERVIEW_ID } from "./native/native-plugin.ts";
 import { creationContributionIds, creationMissing, creationValues, definitionOfContribution, featureStepOf } from "./native/tab-definitions.ts";
@@ -53,6 +54,9 @@ import type { Appearance } from "./components/appearance.ts";
 
 /** The tag name of the panel. The integration registers the panel with this name. */
 export const PANEL_ELEMENT = "vtherm-dashboard-panel";
+
+/** The longest wait for the answer of a command of the configuration: above the 30 s that a reload of every thermostat can block. */
+export const COMMAND_TIMEOUT = 120_000;
 
 /** The width under which the screen is narrow: the menu becomes a drawer. Defined with the styles of the narrow screen. */
 export { NARROW_QUERY } from "./components/narrow-styles.ts";
@@ -261,6 +265,12 @@ export class VThermDashboardPanel extends LitElement {
   /** How to reload the page when the user chooses Reload in the toast about an update. The default is `location.reload()`. */
   reloadPage: (() => void) | undefined = undefined;
 
+  /**
+   * The longest wait for the answer of a command of the configuration, in milliseconds. After it, the connection is treated as lost:
+   * the result of a save is unknown. Home Assistant can stay blocked for tens of seconds while Versatile Thermostat reloads thermostats.
+   */
+  commandTimeout = COMMAND_TIMEOUT;
+
   /** What the panel is doing: `loading` the plugins, `ready`, or `error`. */
   declare phase: "loading" | "ready" | "error";
 
@@ -302,8 +312,8 @@ export class VThermDashboardPanel extends LitElement {
   /** Whether a save is running. */
   declare saving: boolean;
 
-  /** A message of the last save that the draft does not hold: a partial save, or a save that failed. */
-  declare saveNotice: { readonly entryId: string; readonly message: DraftMessage } | undefined;
+  /** The messages of the last save that the draft does not hold: a partial save, a save that failed or whose result is unknown. */
+  declare saveNotice: { readonly entryId: string; readonly messages: readonly DraftMessage[] } | undefined;
 
   /** Changes each time a configuration or a draft changes, so that the panel draws again. */
   declare configRevision: number;
@@ -576,14 +586,17 @@ export class VThermDashboardPanel extends LitElement {
     // The draft of a creation is opened by the panel: there is nothing to read.
     if (opened === undefined && !isCreationKey(entryId)) {
       this.session.load(entryId).catch((error: unknown) => {
-        this.failure = error instanceof Error ? error.message : String(error);
+        this.failure = errorText(error);
       });
     }
     return opened;
   }
 
   /**
-   * Save the draft of a configuration. It never rejects: a failure of the connection is an `error`, with its message above the actions.
+   * Save the draft of a configuration. It never rejects: a failure is an `error`, with its message above the actions.
+   *
+   * The answer of the save decides the result. When the connection is lost before it, the result is unknown: a warning offers to read
+   * the configuration again. When the configuration is written but cannot be read again, the save is a success with a warning.
    *
    * @returns `success` when everything was written, `partial` when the configuration was written but not every preset temperature.
    */
@@ -596,17 +609,57 @@ export class VThermDashboardPanel extends LitElement {
     try {
       const outcome = await this.session.save(entryId);
       this.thermostats = (this.session.list?.thermostats ?? []).map(toThermostatInfo);
+      const messages: DraftMessage[] = [];
+      if (outcome.configSaved && !outcome.ok) {
+        messages.push({ type: "warning", text: t("draft.config_saved_presets_failed") });
+      }
+      if (outcome.reread === "failed") {
+        messages.push(this.readAgainMessage(entryId, "draft.saved_not_reread"));
+      }
+      this.saveNotice = messages.length === 0 ? undefined : { entryId, messages };
       if (outcome.ok) {
         return "success";
       }
-      if (outcome.configSaved) {
-        this.saveNotice = { entryId, message: { type: "warning", text: t("draft.config_saved_presets_failed") } };
-        return "partial";
+      return outcome.configSaved ? "partial" : "error";
+    } catch (error) {
+      const described = describeError(error);
+      if (described.connectionLost) {
+        this.saveNotice = { entryId, messages: [this.readAgainMessage(entryId, "draft.result_unknown")] };
+      } else {
+        const text = described.message === undefined ? t("draft.save_failed_generic") : t("draft.save_failed", { message: described.message });
+        this.saveNotice = { entryId, messages: [{ type: "error", text }] };
       }
       return "error";
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  /** A warning about a save that offers to read the configuration again. */
+  private readAgainMessage(entryId: string, key: "draft.result_unknown" | "draft.saved_not_reread"): DraftMessage {
+    return { type: "warning", text: t(key), action: { label: t("draft.read_again"), run: () => void this.readAgain(entryId, key) } };
+  }
+
+  /**
+   * Read a configuration again after a save whose result is unknown, or that could not be read again. The changes that the save wrote
+   * are no longer changes; the others stay. When reading fails, the warning stays with an error under it.
+   */
+  private async readAgain(entryId: string, key: "draft.result_unknown" | "draft.saved_not_reread"): Promise<void> {
+    if (this.session === undefined || this.saving) {
+      return;
+    }
+    this.saving = true;
+    try {
+      await this.session.reload(entryId);
+      await this.session
+        .refreshList()
+        .then((list) => {
+          this.thermostats = list.thermostats.map(toThermostatInfo);
+        })
+        .catch(() => undefined);
+      this.saveNotice = undefined;
     } catch (error) {
-      this.saveNotice = { entryId, message: { type: "error", text: t("draft.save_failed", { message: error instanceof Error ? error.message : String(error) }) } };
-      return "error";
+      this.saveNotice = { entryId, messages: [this.readAgainMessage(entryId, key), { type: "error", text: t("draft.read_again_failed", { message: errorText(error) }) }] };
     } finally {
       this.saving = false;
     }
@@ -634,7 +687,7 @@ export class VThermDashboardPanel extends LitElement {
       this.onNavigate(new CustomEvent<NavigateDetail>(NAVIGATE_EVENT, { detail: { path: buildPath(route) } }));
       return "success";
     } catch (error) {
-      this.saveNotice = { entryId: creationKey(kind), message: { type: "error", text: t("creation.failed", { message: error instanceof Error ? error.message : String(error) }) } };
+      this.saveNotice = { entryId: creationKey(kind), messages: [{ type: "error", text: t("creation.failed", { message: errorText(error) }) }] };
       return "error";
     } finally {
       this.saving = false;
@@ -678,7 +731,7 @@ export class VThermDashboardPanel extends LitElement {
     const messages: DraftMessage[] = [
       ...(draft.dirty ? [{ type: "info" as const, text: t("draft.unsaved") }] : []),
       ...draft.generalErrors().map((error) => ({ type: "error" as const, text: translateErrorCode(shell, error.code) })),
-      ...(this.saveNotice?.entryId === entryId ? [this.saveNotice.message] : []),
+      ...(this.saveNotice?.entryId === entryId ? this.saveNotice.messages : []),
       ...this.goToRefused(),
     ];
     return {
@@ -699,7 +752,7 @@ export class VThermDashboardPanel extends LitElement {
     const refusals = draft.generalErrors().map((error) => translateErrorCode(shell, error.code));
     const messages: DraftMessage[] = [
       ...(refusals.length === 0 ? [] : [{ type: "error" as const, text: `${t("creation.refused")} ${refusals.join(" ")}` }]),
-      ...(this.saveNotice?.entryId === creationKey(kind) ? [this.saveNotice.message] : []),
+      ...(this.saveNotice?.entryId === creationKey(kind) ? this.saveNotice.messages : []),
     ];
     return {
       dirty: draft.dirty,
@@ -857,7 +910,8 @@ export class VThermDashboardPanel extends LitElement {
       });
       // After an update, the page keeps the previous bundle until it is reloaded. The user chooses when; the dashboard keeps working.
       this.announceUpdate(this.loaded.list.dashboard_version);
-      this.session = new ConfigSession(createConfigApi(hass));
+      // Every command of the configuration has a bounded wait: a socket that closes without being noticed must not keep a save running.
+      this.session = new ConfigSession(createConfigApi({ callWS: (message) => withTimeout(hass.callWS(message), this.commandTimeout) }));
       this.session.subscribe(() => {
         this.configRevision += 1;
       });
@@ -866,7 +920,7 @@ export class VThermDashboardPanel extends LitElement {
       await this.language.update(hass);
       this.phase = "ready";
     } catch (error) {
-      this.failure = error instanceof Error ? error.message : String(error);
+      this.failure = errorText(error);
       this.phase = "error";
     }
   }

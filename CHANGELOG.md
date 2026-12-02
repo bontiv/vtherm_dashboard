@@ -36,6 +36,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 - In the menu of a configuration, the sections of the features that are off line up with the other entries instead of being indented.
   They stay greyed out, with the status `Off` or `Central (off)` (issue #20).
+- A save whose connection to Home Assistant drops no longer shows "The configuration could not be saved: [object Object]" (issue #37).
+  The dashboard says that the result is unknown and offers **Read the configuration again**, which keeps only the changes that were
+  not saved. A save that is written but cannot be read again afterwards is reported as saved, with the same action. The Save button
+  never stays in its saving state, and the dashboard waits two minutes at most for an answer. Every error message is readable text.
 
 ### For plugin authors
 - `HA_CONTROLS` and `MOCKED_HA_CONTROLS` no longer list `ha-md-list-item`, which Home Assistant 2026.11 removed, and list

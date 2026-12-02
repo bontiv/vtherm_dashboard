@@ -41,7 +41,7 @@ puts yours in place of the lock tab.
 
 ### The widgets of the overview of a thermostat
 Thirteen native plugins add widgets to the overview of a thermostat (`thermostat_widget`). They only show how Versatile Thermostat works;
-none draws a command. Their order, from the placements, is:
+the only command is the button of `core_tpi.widget.auto_tpi`, which starts and stops the learning of Auto TPI. Their order, from the placements, is:
 
 | Order | Widget | Plugin | Placement | Shown when |
 | --- | --- | --- | --- | --- |

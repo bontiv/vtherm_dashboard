@@ -19,6 +19,13 @@ changes" shows above them.
   and the error shows under the field; an error that concerns no field shows above the actions. The temperatures of the presets are
   applied after the configuration. If one of them fails, the configuration is still saved, the button turns red and a warning above
   the actions says so.
+- A save of the central configuration makes Versatile Thermostat reload every thermostat that uses it, and Home Assistant can stop
+  answering for a while. If the connection is lost before the answer, the dashboard cannot know whether the save went through: the
+  button turns red, the draft is kept, and a warning above the actions offers **Read the configuration again**. Once Home Assistant
+  answers again, use it: the changes that were saved are no longer changes, and those that were not stay in the draft, ready to be
+  saved again. The dashboard waits two minutes at most for an answer.
+- If the configuration is saved but cannot be read again afterwards, the save is done: the button turns green, and a warning offers
+  **Read the configuration again** to show the values that Home Assistant holds.
 - **Discard** goes back to the saved values, in every section.
 - When a save is refused because of a value of another section, the message above the actions offers **Go to** that section, which
   opens it with the refused field shown. The section has the status `Error` in the menu until you change the value.

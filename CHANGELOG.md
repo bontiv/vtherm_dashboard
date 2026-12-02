@@ -7,6 +7,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 [Developing a UI plugin](docs/plugins/plugin-development.md#10-a-new-major-version-of-the-dashboard).
 
 ## [Unreleased]
+### Added
+- The **Auto TPI learning** widget starts and stops the learning with a button, as the Equinox card and the Auto TPI learning card do
+  (issue #32). A stopped learning resumes by default; the switch **Reset the learning data** erases the learned data, after a
+  confirmation. A refused call shows its message in the widget. It is the only native widget that changes something.
 
 ### Added
 
@@ -41,6 +45,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   off and refused any later save of its section with "This section does not apply to this thermostat". Saving the section now
   repairs such a configuration. A thermostat that uses the central window settings without a sensor of its own uses the temperature
   drop: it no longer shows `1 missing` for a sensor, and it warns when the central configuration lacks what the detection needs.
+- A save whose connection to Home Assistant drops no longer shows "The configuration could not be saved: [object Object]" (issue #37).
+  The dashboard says that the result is unknown and offers **Read the configuration again**, which keeps only the changes that were
+  not saved. A save that is written but cannot be read again afterwards is reported as saved, with the same action. The Save button
+  never stays in its saving state, and the dashboard waits two minutes at most for an answer. Every error message is readable text.
 
 ### For plugin authors
 - `HA_CONTROLS` and `MOCKED_HA_CONTROLS` no longer list `ha-md-list-item`, which Home Assistant 2026.11 removed, and list

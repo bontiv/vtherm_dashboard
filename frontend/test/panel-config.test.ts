@@ -76,6 +76,20 @@ async function openMenu(panel: HTMLElement, text: string): Promise<void> {
   await settle(panel as never);
 }
 
+describe("the errors of Home Assistant", () => {
+  it("shows the message of a refused command, not [object Object]", async () => {
+    const refused = async (message: Record<string, unknown>) => {
+      if (message["type"] === "vtherm_dashboard/get_ui_plugins") {
+        throw { code: "unknown_error", message: "The integration is not loaded" };
+      }
+      return undefined;
+    };
+    const { panel } = await mount({ configs: salonAndChambre(), handlers: [refused] });
+    expect(root(panel).textContent).toContain("The integration is not loaded");
+    expect(root(panel).textContent).not.toContain("[object Object]");
+  });
+});
+
 describe("the draft of a thermostat", () => {
   it("shows the actions at the foot of the card of the section, off until a change, and saves the change in the step of the flow", async () => {
     const { panel, hass } = await mount({ configs: salonAndChambre(), path: `/vtherm/${THERMOSTATS}/climate.salon/core.tab.main` });
@@ -218,24 +232,41 @@ describe("the save actions", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it("keeps the draft and shows an error above the actions when Home Assistant does not answer", async () => {
+  it("keeps the draft and shows the message of a command that Home Assistant refused above the actions", async () => {
     const { panel } = await mount({
       configs: salonAndChambre(),
       path: MAIN,
       handlers: [
         saving(() => {
-          throw new Error("Connection lost");
+          throw { code: "home_assistant_error", message: "The flow was aborted" };
         }),
       ],
     });
     nativeTab(panel, "vtherm-native-main-thermostat").proposeChanges({ name: "Living room" });
     await drawn(panel);
     actionButton(panel, "save").click();
-    await vi.waitFor(() => expect(actionsText(panel)).toContain("The configuration could not be saved: Connection lost"));
+    await vi.waitFor(() => expect(actionsText(panel)).toContain("The configuration could not be saved: The flow was aborted"));
     expect(actionsText(panel)).toContain("Not saved.");
     expect(actionsText(panel)).toContain("Unsaved changes");
     expect(actionButton(panel, "save").disabled).toBe(false);
     expect(nativeTab(panel, "vtherm-native-main-thermostat").values["name"]).toBe("Living room");
+  });
+
+  it("shows a translated text for an error without a message, never [object Object]", async () => {
+    const { panel } = await mount({
+      configs: salonAndChambre(),
+      path: MAIN,
+      handlers: [
+        saving(() => {
+          throw { code: 7 };
+        }),
+      ],
+    });
+    nativeTab(panel, "vtherm-native-main-thermostat").proposeChanges({ name: "Living room" });
+    await drawn(panel);
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(actionsText(panel)).toContain("The configuration could not be saved."));
+    expect(actionsText(panel)).not.toContain("[object Object]");
   });
 
   it("shows a general error of a refused save above the actions, translated", async () => {
@@ -792,3 +823,130 @@ describe("the synchronization of the temperature, off", () => {
 });
 
 const texts = (nodes: readonly HTMLElement[]) => nodes.map((node) => node.textContent?.trim());
+
+describe("a save when the connection to Home Assistant is lost", () => {
+  const MAIN = `/vtherm/${THERMOSTATS}/climate.salon/core.tab.main`;
+  /** What `hass.callWS` rejects with when the socket closes before the answer. */
+  const CONNECTION_LOST = { type: "result", success: false, error: { code: 3, message: "Connection lost" } };
+  const messageAction = (panel: HTMLElement) => find<HTMLButtonElement>(actions(panel)?.shadowRoot as ShadowRoot, "button.message-action");
+  const UNKNOWN = "The connection to Home Assistant was lost before the answer: the configuration may have been saved.";
+
+  /**
+   * Mount the panel with a fake server that can lose the connection: `write` tells whether a lost save still writes its changes, and
+   * `lost` which commands are lost.
+   */
+  async function mountLosing(write: boolean) {
+    const configs = salonAndChambre();
+    const lost = new Set<string>();
+    const handler = async (message: Record<string, unknown>) => {
+      const type = message["type"] as string;
+      if (!lost.has(type)) {
+        return undefined;
+      }
+      if (type === "vtherm_dashboard/save_config" && write) {
+        const config = configs["climate.salon"] as FakeConfigs[string];
+        config.values = { ...config.values, ...Object.assign({}, ...Object.values(message["changes"] as Record<string, object>)) };
+      }
+      throw CONNECTION_LOST;
+    };
+    const mounted = await mount({ configs, path: MAIN, handlers: [handler] });
+    nativeTab(mounted.panel, "vtherm-native-main-thermostat").proposeChanges({ name: "Living room" });
+    await drawn(mounted.panel);
+    return { ...mounted, lost };
+  }
+
+  it("does not claim a failure: it says the result is unknown and offers to read the configuration again", async () => {
+    const { panel, lost } = await mountLosing(true);
+    lost.add("vtherm_dashboard/save_config");
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(actionsText(panel)).toContain(UNKNOWN));
+    expect(actionsText(panel)).not.toContain("could not be saved");
+    expect(actionsText(panel)).toContain("Not saved.");
+    expect(messageAction(panel)?.textContent).toContain("Read the configuration again");
+    expect(actionButton(panel, "save").disabled).toBe(false);
+    expect(nativeTab(panel, "vtherm-native-main-thermostat").values["name"]).toBe("Living room");
+  });
+
+  it("reads the configuration again after a save that went through: the draft is clean and the warning goes away", async () => {
+    const { panel, lost } = await mountLosing(true);
+    lost.add("vtherm_dashboard/save_config");
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(messageAction(panel)).not.toBeNull());
+    messageAction(panel)?.click();
+    await vi.waitFor(() => expect(actionsText(panel)).not.toContain(UNKNOWN));
+    await drawn(panel);
+    expect(actionsText(panel)).not.toContain("Unsaved changes");
+    expect(actionButton(panel, "save").disabled).toBe(true);
+    expect(nativeTab(panel, "vtherm-native-main-thermostat").values["name"]).toBe("Living room");
+  });
+
+  it("reads the configuration again after a save that did not happen: the changes stay and Save sends them again", async () => {
+    const { panel, hass, lost } = await mountLosing(false);
+    lost.add("vtherm_dashboard/save_config");
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(messageAction(panel)).not.toBeNull());
+    messageAction(panel)?.click();
+    await vi.waitFor(() => expect(actionsText(panel)).not.toContain(UNKNOWN));
+    await drawn(panel);
+    expect(actionsText(panel)).toContain("Unsaved changes");
+    lost.clear();
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(calls(hass, "vtherm_dashboard/save_config")).toHaveLength(2));
+    await vi.waitFor(() => expect(actionsText(panel)).not.toContain("Unsaved changes"));
+  });
+
+  it("keeps the warning and shows an error when the configuration cannot be read again", async () => {
+    const { panel, lost } = await mountLosing(true);
+    lost.add("vtherm_dashboard/save_config");
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(messageAction(panel)).not.toBeNull());
+    lost.add("vtherm_dashboard/get_config");
+    messageAction(panel)?.click();
+    await vi.waitFor(() => expect(actionsText(panel)).toContain("The configuration could not be read again: Connection lost"));
+    expect(actionsText(panel)).toContain(UNKNOWN);
+    expect(messageAction(panel)).not.toBeNull();
+  });
+
+  it("reports a save as done when the configuration cannot be read again after it", async () => {
+    const { panel, lost } = await mountLosing(true);
+    lost.add("vtherm_dashboard/get_config");
+    lost.add("vtherm_dashboard/get_presets");
+    lost.add("vtherm_dashboard/get_thermostats");
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(actionsText(panel)).toContain("The configuration is saved, but it could not be read again."));
+    expect(actionsText(panel)).toContain("Saved.");
+    expect(actionsText(panel)).not.toContain("Unsaved changes");
+    expect(messageAction(panel)?.textContent).toContain("Read the configuration again");
+  });
+
+  it("ends the save with an unknown result when Home Assistant never answers", async () => {
+    const never = async (message: Record<string, unknown>) => (message["type"] === "vtherm_dashboard/save_config" ? new Promise(() => undefined) : undefined);
+    const { panel } = await mount({ configs: salonAndChambre(), path: MAIN, handlers: [never] });
+    panel.commandTimeout = 50;
+    nativeTab(panel, "vtherm-native-main-thermostat").proposeChanges({ name: "Living room" });
+    await drawn(panel);
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(actionsText(panel)).toContain(UNKNOWN));
+    expect(panel.saving).toBe(false);
+    expect(actionButton(panel, "save").disabled).toBe(false);
+  });
+
+  it("leaves no rejection unhandled when every command loses the connection during a save", async () => {
+    const { panel, lost } = await mountLosing(false);
+    for (const type of ["vtherm_dashboard/save_config", "vtherm_dashboard/get_config", "vtherm_dashboard/get_presets", "vtherm_dashboard/get_thermostats"]) {
+      lost.add(type);
+    }
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      actionButton(panel, "save").click();
+      await vi.waitFor(() => expect(actionsText(panel)).toContain(UNKNOWN));
+      messageAction(panel)?.click();
+      await vi.waitFor(() => expect(actionsText(panel)).toContain("could not be read again"));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
+  });
+});

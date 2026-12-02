@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Who may write: the widgets and the configuration components of the native plugins never write by themselves, while those of the
- * other plugins are free to. The native sources are checked statically, and a plugin that writes is run in the panel.
+ * Who may write: the widgets and the configuration components of the native plugins never write by themselves, with one exception, the
+ * widget of the learning of Auto TPI that calls the service of its start and stop, while those of the other plugins are free to. The native sources are checked statically, and a plugin that writes is run in the panel.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -88,8 +88,8 @@ describe("the check of a source", () => {
 });
 
 describe("the native widgets", () => {
-  it("never call a service or write by a WebSocket message", () => {
-    expect(nativeWrites(["native/widgets", "components/overview"])).toEqual({});
+  it("never call a service or write by a WebSocket message, except the widget of the learning of Auto TPI, which calls one service", () => {
+    expect(nativeWrites(["native/widgets", "components/overview"])).toEqual({ "native/widgets/core_tpi_auto.ts": ["callService"] });
   });
 });
 

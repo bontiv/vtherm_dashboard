@@ -15,6 +15,7 @@ import { LitElement, css, html } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 
 import { defineElement } from "../components/define.ts";
+import { errorText } from "../errors.ts";
 import { narrowStyles } from "../components/narrow-styles.ts";
 import { renderAlert, renderProgress } from "../components/ha.ts";
 import "../components/time-chart.ts";
@@ -314,7 +315,7 @@ abstract class InsightPanel extends LitElement {
       }
     } catch (error) {
       if (this.period === period) {
-        this.failure = error instanceof Error ? error.message : String(error);
+        this.failure = errorText(error);
       }
     }
   }

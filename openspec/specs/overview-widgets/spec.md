@@ -1,7 +1,7 @@
 # overview-widgets Specification
 
 ## Purpose
-Montrer, dans les vues d'ensemble du dashboard et d'un thermostat, les éléments de fonctionnement de Versatile Thermostat (valeurs mesurées, états, alertes), par des widgets contribués par les plugins. Les widgets des plugins natifs sont en lecture seule ; ceux des autres plugins peuvent aussi écrire.
+Montrer, dans les vues d'ensemble du dashboard et d'un thermostat, les éléments de fonctionnement de Versatile Thermostat (valeurs mesurées, états, alertes), par des widgets contribués par les plugins. Les widgets des plugins natifs sont en lecture seule, à l'exception du widget Apprentissage Auto TPI qui démarre et arrête l'apprentissage ; ceux des autres plugins peuvent aussi écrire.
 
 ## Requirements
 

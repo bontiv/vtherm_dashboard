@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { ConfigApi } from "../src/config/api.ts";
 import { ConfigSession } from "../src/config/config-session.ts";
 
+/** What `hass.callWS` rejects with when the socket closes before the answer. */
+const CONNECTION_LOST = { type: "result", success: false, error: { code: 3, message: "Connection lost" } };
+
 function fakeApi(): ConfigApi & Record<string, ReturnType<typeof vi.fn>> {
   let cycle = 5;
   return {
@@ -79,6 +82,58 @@ describe("the configurations of the panel", () => {
     (await session.load("a")).draft.propose("features", { use_window_feature: true });
     await session.save("a");
     expect(api["save"]).toHaveBeenCalledWith("a", { features: { use_window_feature: true }, window: {} }, {});
+  });
+
+  it("reports a save as written when the configuration cannot be read again, without throwing", async () => {
+    const api = fakeApi();
+    const session = new ConfigSession(api);
+    (await session.load("a")).draft.propose("main", { cycle_min: 8 });
+    vi.mocked(api.config).mockRejectedValue(CONNECTION_LOST);
+    const outcome = await session.save("a");
+    expect(outcome).toMatchObject({ ok: true, configSaved: true, reread: "failed" });
+    // The draft already took the written values: nothing is left to save.
+    expect(session.get("a")?.draft.dirty).toBe(false);
+  });
+
+  it("reads the configuration again only when it was written", async () => {
+    const api = fakeApi();
+    vi.mocked(api.save).mockResolvedValue({ ok: false, config_saved: false, entry_id: "a", errors: [{ tab: "main", field: "cycle_min", code: "invalid" }], preset_errors: [] });
+    const session = new ConfigSession(api);
+    (await session.load("a")).draft.propose("main", { cycle_min: 0 });
+    const outcome = await session.save("a");
+    expect(outcome).toMatchObject({ ok: false, configSaved: false, reread: "done" });
+    expect(api["config"]).toHaveBeenCalledTimes(1);
+  });
+
+  it("throws when the save itself fails", async () => {
+    const api = fakeApi();
+    vi.mocked(api.save).mockRejectedValue(CONNECTION_LOST);
+    const session = new ConfigSession(api);
+    (await session.load("a")).draft.propose("main", { cycle_min: 8 });
+    await expect(session.save("a")).rejects.toBe(CONNECTION_LOST);
+    expect(session.get("a")?.draft.dirty).toBe(true);
+  });
+
+  it("reads an open configuration again and keeps the changes that still differ", async () => {
+    const api = fakeApi();
+    const session = new ConfigSession(api);
+    const draft = (await session.load("a")).draft;
+    draft.propose("main", { cycle_min: 8, name: "Living room" });
+    vi.mocked(api.config).mockResolvedValue({ id: "a", name: "Salon", type: "over_switch", values: { cycle_min: 8 }, version: 2, minor_version: 4, read_only: false, read_only_reason: null });
+    await session.reload("a");
+    expect(draft.savedValues()).toEqual({ cycle_min: 8 });
+    expect(draft.tabChanges()).toEqual({ main: { name: "Living room" } });
+  });
+
+  it("leaves the draft untouched when reading again fails", async () => {
+    const api = fakeApi();
+    const session = new ConfigSession(api);
+    const draft = (await session.load("a")).draft;
+    draft.propose("main", { cycle_min: 8 });
+    vi.mocked(api.presets).mockRejectedValue(CONNECTION_LOST);
+    await expect(session.reload("a")).rejects.toBe(CONNECTION_LOST);
+    expect(draft.savedValues()).toEqual({ cycle_min: 5 });
+    expect(draft.tabChanges()).toEqual({ main: { cycle_min: 8 } });
   });
 
   it("tells its listeners when a draft changes", async () => {

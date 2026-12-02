@@ -1,6 +1,7 @@
 /**
  * The base of the native widgets of the overview of a thermostat: the translations of their plugin, the thermostat that they read, and
- * the card in which they draw. They only show: none calls a service of Home Assistant.
+ * the card in which they draw. They only show: none calls a service of Home Assistant, except the learning of Auto TPI
+ * (`core_tpi_auto.ts`), which starts and stops the learning.
  */
 
 import type { AnyTranslations, ConfigValues } from "@vtherm/dashboard-sdk";

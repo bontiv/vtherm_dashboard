@@ -11,6 +11,13 @@ import { areaSignature } from "../thermostat-areas.ts";
 import type { HassRegistries } from "../thermostat-areas.ts";
 import type { ConfigApi, ConfigData, TabChanges, ThermostatList } from "./api.ts";
 import { ConfigDraft } from "./draft.ts";
+import type { SaveOutcome } from "./draft.ts";
+
+/** The outcome of the save of an open configuration. */
+export interface SessionSaveOutcome extends SaveOutcome {
+  /** Whether the configuration and the list were read again after the save. `failed` only when the configuration was written. */
+  readonly reread: "done" | "failed";
+}
 
 /** The key of the draft of a creation, which is not the identifier of an entry: there is none yet. */
 export const creationKey = (kind: ConfigKind): string => `new:${kind}`;
@@ -141,8 +148,30 @@ export class ConfigSession {
     this.notify();
   }
 
-  /** Save the draft of an entry, then read the configuration and the list again. */
-  async save(entryId: string): Promise<Awaited<ReturnType<ConfigDraft["save"]>>> {
+  /**
+   * Read the configuration of an open entry and its presets again. The draft takes the values read as its saved values and keeps the
+   * changes that still differ from them. When reading fails, nothing changes and the error is thrown.
+   *
+   * @param entryId - The entry.
+   */
+  async reload(entryId: string): Promise<void> {
+    const opened = this.open.get(entryId);
+    if (opened === undefined) {
+      throw new Error(`The configuration ${entryId} is not open`);
+    }
+    const [data, presets] = await Promise.all([this.api.config(entryId), this.api.presets(entryId)]);
+    opened.draft.refresh(data.values, Object.fromEntries(presets.map((preset) => [preset.preset, preset.value])));
+    this.open.set(entryId, { data, draft: opened.draft });
+    this.notify();
+  }
+
+  /**
+   * Save the draft of an entry, then read the configuration and the list again. The answer of the save decides the outcome: when the
+   * configuration is written but cannot be read again, `reread` is `failed` and nothing is thrown. A save that fails throws.
+   *
+   * @param entryId - The entry.
+   */
+  async save(entryId: string): Promise<SessionSaveOutcome> {
     const opened = this.open.get(entryId);
     if (opened === undefined) {
       throw new Error(`The configuration ${entryId} is not open`);
@@ -151,13 +180,16 @@ export class ConfigSession {
     const draft = opened.draft;
     // The flow decides again which features are on: the tabs of the features that are on are completed so that it keeps them.
     const outcome = await draft.save(this.api, (changes) => withFeatureSteps(changes, draft.values(), kind));
-    if (outcome.configSaved) {
-      const [data, presets] = await Promise.all([this.api.config(entryId), this.api.presets(entryId)]);
-      opened.draft.refresh(data.values, Object.fromEntries(presets.map((preset) => [preset.preset, preset.value])));
-      this.open.set(entryId, { data, draft: opened.draft });
-      await this.refreshList();
+    if (!outcome.configSaved) {
+      return { ...outcome, reread: "done" };
     }
-    return outcome;
+    try {
+      await this.reload(entryId);
+      await this.refreshList();
+      return { ...outcome, reread: "done" };
+    } catch {
+      return { ...outcome, reread: "failed" };
+    }
   }
 
   /**

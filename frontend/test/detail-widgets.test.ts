@@ -364,7 +364,6 @@ describe("the widget Auto TPI learning", () => {
     expect(text).toContain("learning");
     expect((deepFindAll(element, "vtherm-bar.confidence")[0] as HTMLElement & { value: number }).value).toBe(62);
     expect(stateIcon(element, ".capacity")?.label).toBe("Capacité de chauffe apprise : 1,25 (8 mesures)");
-    expect(deepFindAll(element, "button, ha-button, ha-switch")).toHaveLength(0);
   });
 
   it("shows the status of the last learning as Versatile Thermostat writes it", async () => {
@@ -391,6 +390,122 @@ describe("the widget Auto TPI learning", () => {
   });
 });
 
+/** The calls of the service of Auto TPI that a hass recorded. */
+const modeCalls = (hass: FakeHass) => hass.serviceCalls.filter((call) => call.service === "set_auto_tpi_mode");
+/** The fallback controls that the widget draws when the components of Home Assistant are not defined. */
+const buttonOf = (element: HTMLElement): HTMLButtonElement | undefined => deepFindAll<HTMLButtonElement>(element, "button.start, button.stop")[0];
+const switchOf = (element: HTMLElement): HTMLInputElement | undefined => deepFindAll<HTMLInputElement>(element, "input[type=checkbox]")[0];
+/** A control that the test needs: it fails with a clear message when the widget does not draw it. */
+function needed<Control>(control: Control | undefined, name: string): Control {
+  if (control === undefined) {
+    throw new Error(`The widget does not draw ${name}.`);
+  }
+  return control;
+}
+const button = (element: HTMLElement): HTMLButtonElement => needed(buttonOf(element), "its button");
+const resetSwitch = (element: HTMLElement): HTMLInputElement => needed(switchOf(element), "its switch");
+const click = async (element: HTMLElement, target: HTMLElement): Promise<void> => {
+  target.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+  await settle(element);
+};
+/** Turn the switch of the erasure on, as the user does. */
+async function askErasure(element: HTMLElement): Promise<void> {
+  resetSwitch(element).checked = true;
+  resetSwitch(element).dispatchEvent(new Event("change", { bubbles: true }));
+  await settle(element);
+}
+describe("the commands of the widget Auto TPI learning", () => {
+  /** A thermostat whose learning is in a state. */
+  const learning = (state: string): FakeHass => {
+    const hass = detailHass();
+    addSensor(hass, "auto_tpi_learning", state, LEARNING);
+    return hass;
+  };
+  it("stops a learning that runs, without a confirmation and without erasing", async () => {
+    const hass = learning("active");
+    const element = await render(D.autoTpi, hass);
+    expect(button(element).className).toContain("stop");
+    expect(switchOf(element)).toBeUndefined();
+    await click(element, button(element));
+    expect(modeCalls(hass)).toEqual([{ domain: "versatile_thermostat", service: "set_auto_tpi_mode", data: { entity_id: CLIMATE, auto_tpi_mode: false, reinitialise: false } }]);
+  });
+  it("offers to stop a learning that is starting", async () => {
+    expect(button(await render(D.autoTpi, learning("bootstrap"))).className).toContain("stop");
+  });
+  it("resumes a stopped learning by default", async () => {
+    const hass = learning("off");
+    const element = await render(D.autoTpi, hass);
+    expect(button(element).className).toContain("start");
+    expect(resetSwitch(element).checked).toBe(false);
+    await click(element, button(element));
+    expect(modeCalls(hass).map((call) => call.data)).toEqual([{ entity_id: CLIMATE, auto_tpi_mode: true, reinitialise: false }]);
+    expect(deepFindAll(element, ".dialog")).toHaveLength(0);
+  });
+  it("erases the data only once the user confirms, then turns the switch off", async () => {
+    const hass = learning("off");
+    const element = await render(D.autoTpi, hass, { language: "fr" });
+    await askErasure(element);
+    await click(element, button(element));
+    expect(modeCalls(hass)).toHaveLength(0);
+    expect(textOf(element)).toContain("Réinitialiser l'apprentissage ?");
+    await click(element, needed(deepFindAll(element, "button.confirm-reset")[0], "its confirmation"));
+    expect(modeCalls(hass).map((call) => call.data)).toEqual([{ entity_id: CLIMATE, auto_tpi_mode: true, reinitialise: true }]);
+    expect(resetSwitch(element).checked).toBe(false);
+    expect(deepFindAll(element, ".dialog")).toHaveLength(0);
+  });
+  it("makes no call when the user cancels the confirmation", async () => {
+    const hass = learning("off");
+    const element = await render(D.autoTpi, hass);
+    await askErasure(element);
+    await click(element, button(element));
+    await click(element, needed(deepFindAll(element, "button.cancel-reset")[0], "its cancellation"));
+    expect(modeCalls(hass)).toHaveLength(0);
+    expect(deepFindAll(element, ".dialog")).toHaveLength(0);
+  });
+  it("disables the button while the call runs", async () => {
+    const hass = learning("off");
+    let answer: (value: unknown) => void = () => undefined;
+    const call = vi.spyOn(hass, "callService").mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const element = await render(D.autoTpi, hass);
+    await click(element, button(element));
+    expect(button(element).disabled).toBe(true);
+    await click(element, button(element));
+    expect(call).toHaveBeenCalledTimes(1);
+    answer(undefined);
+    await settle(element);
+    expect(button(element).disabled).toBe(false);
+  });
+  it("keeps the state of the sensor and shows the error when Versatile Thermostat refuses, until the next click", async () => {
+    const hass = learning("off");
+    const call = vi.spyOn(hass, "callService").mockRejectedValue({ code: "service_validation_error", message: "Auto TPI is not enabled in configuration." });
+    const element = await render(D.autoTpi, hass);
+    await click(element, button(element));
+    expect(textOf(element)).toContain("The learning could not be changed: Auto TPI is not enabled in configuration.");
+    expect(button(element).disabled).toBe(false);
+    expect(button(element).className).toContain("start");
+    expect(stateIcon(element, ".state")?.label).toBe("Stopped");
+    call.mockResolvedValue(undefined);
+    await click(element, button(element));
+    expect(textOf(element)).not.toContain("could not be changed");
+  });
+  it("draws no command for a state that is neither stopped nor running", async () => {
+    expect(buttonOf(await render(D.autoTpi, learning("unavailable")))).toBeUndefined();
+  });
+});
+describe("the other native widgets of a thermostat", () => {
+  it("call no service, whatever the user clicks: only the learning of Auto TPI commands", async () => {
+    const hass = detailHass();
+    const ids = [...Object.values(D), ...Object.values(FEATURE_WIDGET_IDS)].filter((id) => id !== D.autoTpi);
+    for (const id of ids) {
+      const element = await render(id, hass);
+      for (const node of deepFindAll<Element>(element, "*")) {
+        node.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
+      }
+      await settle(element);
+    }
+    expect(hass.serviceCalls).toEqual([]);
+  });
+});
 describe("the widget Humidity", () => {
   it("shows the humidity on a gauge, in the format of the language", async () => {
     const meter = async (language: string) =>

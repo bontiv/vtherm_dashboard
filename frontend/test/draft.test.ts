@@ -76,6 +76,35 @@ describe("a draft", () => {
   });
 });
 
+describe("reading a draft again", () => {
+  it("drops the changes that equal the values read again, so the draft is clean after a save that went through", () => {
+    const draft = new ConfigDraft("e", saved, { eco_temp: 17 });
+    draft.propose("main", { cycle_min: 8, "preset:eco_temp": 18 });
+    draft.propose("type", { underlying_entity_ids: ["switch.a", "switch.b"] });
+    draft.refresh({ ...saved, cycle_min: 8, underlying_entity_ids: ["switch.a", "switch.b"] }, { eco_temp: 18 });
+    expect(draft.dirty).toBe(false);
+    expect(draft.tabChanges()).toEqual({});
+    expect(draft.values()["cycle_min"]).toBe(8);
+  });
+
+  it("keeps the changes that differ, so the draft stays dirty after a save that did not happen", () => {
+    const draft = new ConfigDraft("e", saved, { eco_temp: 17 });
+    draft.propose("main", { cycle_min: 8, name: "Living room", "preset:eco_temp": 18 });
+    draft.refresh({ ...saved, name: "Living room" }, { eco_temp: 17 });
+    expect(draft.dirty).toBe(true);
+    expect(draft.tabChanges()).toEqual({ main: { cycle_min: 8 } });
+    expect(draft.presets()).toEqual({ eco_temp: 18 });
+  });
+
+  it("keeps the errors of the last save", async () => {
+    const draft = new ConfigDraft("e", saved);
+    draft.propose("main", { cycle_min: 0 });
+    await draft.save(api({ ok: false, config_saved: false, errors: [{ tab: "main", field: "cycle_min", code: "invalid" }] }));
+    draft.refresh(saved);
+    expect(draft.errorsOf("main")).toEqual({ cycle_min: "invalid" });
+  });
+});
+
 describe("saving a draft", () => {
   it("sends the changes by tab and the presets, and becomes the saved configuration", async () => {
     const draft = new ConfigDraft("e", saved, { eco_temp: 17 });

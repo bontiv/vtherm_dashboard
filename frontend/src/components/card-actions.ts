@@ -175,14 +175,23 @@ export class VThermCardActions extends LitElement {
     if (progress !== undefined) {
       progress.progress = true;
     }
-    const result = await draft.save();
+    let result: SaveResult;
+    try {
+      result = await draft.save();
+    } catch {
+      // `save()` should never reject; if it does, the save failed, and the button must not keep its indicator.
+      result = "error";
+    } finally {
+      if (progress !== undefined) {
+        progress.progress = false;
+      }
+    }
     if (progress !== undefined) {
       if (result === "success") {
         progress.actionSuccess();
       } else {
         progress.actionError();
       }
-      progress.progress = false;
     } else {
       // fallback: without ha-progress-button, the result is a text above the actions for two seconds.
       this.result = result;

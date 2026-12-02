@@ -68,6 +68,14 @@ describe("without the components of Home Assistant", () => {
     expect(shadow(element).querySelector(".result")).toBeNull();
   });
 
+  it("shows a save that rejects as not saved, as a text", async () => {
+    const draft = draftOf();
+    draft.save.mockRejectedValueOnce(new Error("boom"));
+    const element = await mount(draft);
+    shadow(element).querySelector<HTMLButtonElement>("button.save")?.click();
+    await vi.waitFor(() => expect(shadow(element).querySelector(".result")?.textContent).toBe("Not saved."));
+  });
+
   it("draws nothing when the configuration cannot be saved", async () => {
     const element = await mount(undefined);
     expect(shadow(element).querySelector(".card-actions")).toBeNull();
@@ -124,6 +132,19 @@ describe("with the components of Home Assistant", () => {
     save(element).click();
     await vi.waitFor(() => expect(save(element).result).toBe("error"));
     expect(status(element)).toBe("");
+  });
+
+  it("stops the progress and shows the failure when the save rejects, then accepts a new save", async () => {
+    const draft = draftOf();
+    draft.save.mockRejectedValueOnce({ type: "result", success: false, error: { code: 3, message: "Connection lost" } });
+    const element = await mount(draft);
+    save(element).click();
+    await vi.waitFor(() => expect(save(element).result).toBe("error"));
+    expect(save(element).progress).toBe(false);
+    expect([discard(element).disabled, save(element).disabled]).toEqual([false, false]);
+    save(element).click();
+    await vi.waitFor(() => expect(draft.save).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(save(element).result).toBe("success"));
   });
 
   it("shows a partial save as a failure on the button", async () => {

@@ -171,6 +171,8 @@ export class BoilerPowerWidget extends NativeWidget {
     const boilerState = entities.byKey[BOILER_STATE] === undefined ? undefined : this.hass?.states[entities.byKey[BOILER_STATE] as string];
     const threshold = thresholdNumber(this.hass, entities, "power") ?? boilerStateOf(boilerState).powerThreshold;
     const thresholdLabel = this.text("widget.boiler_power.threshold");
+    // The curve is drawn as steps: the power asked jumps when a thermostat starts or stops asking for heat, it does not ramp between two
+    // samples.
     return html`<vtherm-widget-card .heading=${this.text("widget.boiler_power.title")} .status=${state === undefined ? "unavailable" : "ready"} .text=${this.text}>
       <div class="lines">
         <vtherm-gauge
@@ -190,6 +192,7 @@ export class BoilerPowerWidget extends NativeWidget {
           .active=${this.visible}
           .label=${this.text("widget.boiler_power.power")}
           .unit=${unit}
+          .step=${true}
           .rules=${threshold === undefined ? [] : [{ value: threshold, axis: "left", label: `${thresholdLabel} ${withUnit(formatNumber(this.hass, threshold), unit)}`, tone: "warning" }]}
           .language=${localeOf(this.hass)}
           .text=${this.text}

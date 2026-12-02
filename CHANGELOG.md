@@ -8,6 +8,15 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Changed
+
+- The curves of the **Energy** and **Power asked of the boiler** widgets are drawn as steps instead of lines: each value holds until the
+  next sample, as the mean power of the cycle and the power asked of the boiler change at once, not gradually (issue #26). The outdoor
+  temperature keeps its line.
+
+### For plugin authors
+- Nothing changes for plugins.
+
 ## [0.2.1]
 
 A patch release: the supported Versatile Thermostat range and the place of the appearance choice.

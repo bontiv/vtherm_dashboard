@@ -401,8 +401,13 @@ describe("the widget Outdoor temperature", () => {
     const element = await render(IDS.outdoor, hass, central, "fr", true);
     expect(textOf(element)).toContain("6,2 °C");
     expect(messages[0]).toMatchObject({ type: "history/history_during_period", entity_ids: [CENTRAL.outdoor] });
-    const chart = deepFindAll<HTMLElement & { summary: string; series: readonly { points: readonly unknown[] }[] }>(element, "vtherm-time-chart")[0];
+    const chart = deepFindAll<HTMLElement & { summary: string; series: readonly { points: readonly unknown[]; step?: boolean }[] }>(element, "vtherm-time-chart")[0];
     expect(chart?.series[0]?.points).toHaveLength(3);
+    // A temperature varies continuously: its curve stays a line between the samples, not steps.
+    expect(chart?.series[0]?.step).not.toBe(true);
+    const path = deepFindAll<SVGPathElement>(element, "path.line")[0]?.getAttribute("d") ?? "";
+    expect(path).toMatch(/L/);
+    expect(path).not.toMatch(/V/);
     expect(chart?.summary.replace(/[\u00a0\u202f]/g, " ")).toBe("Sur les dernières 24 heures : de 4,5 °C à 8 °C, dernière valeur 6,2 °C.");
   });
 
@@ -538,9 +543,15 @@ describe("the widget Power asked of the boiler", () => {
     const gauge = textOf(deepFindAll(element, "vtherm-gauge")[0] as HTMLElement);
     expect(gauge).toContain("1.8 kW");
     expect(gauge).toContain("threshold 1.5 kW");
-    const chart = deepFindAll<HTMLElement & { series: readonly { format: (value: number) => string }[]; rules: readonly { value: number; label: string }[] }>(element, "vtherm-time-chart")[0];
+    const chart = deepFindAll<HTMLElement & { series: readonly { format: (value: number) => string; step?: boolean }[]; rules: readonly { value: number; label: string }[] }>(element, "vtherm-time-chart")[0];
     expect(chart?.series[0]?.format(1.8)).toBe("1.8 kW");
     expect(chart?.rules).toMatchObject([{ value: 1.5, label: "threshold 1.5 kW" }]);
+    // The power asked jumps when a thermostat starts or stops asking for heat: the curve is drawn as steps, the threshold as a rule.
+    expect(chart?.series[0]?.step).toBe(true);
+    const path = deepFindAll<SVGPathElement>(element, "path.line")[0]?.getAttribute("d") ?? "";
+    expect(path).toMatch(/V/);
+    expect(path).not.toMatch(/L/);
+    expect(deepFindAll(element, "line.rule")).toHaveLength(1);
   });
 
   it("is hidden when its sensor does not exist", () => {

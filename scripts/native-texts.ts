@@ -1016,8 +1016,21 @@ function helpOf(keys: readonly string[], own: Readonly<Record<string, FieldHelp>
 }
 
 /** The texts of each plugin, by key. They come before the texts of Versatile Thermostat, so they can replace one. */
+/** The notice of a feature of the core that a plugin replaces: the sections of the automatic start and stop and of the heating failure detection. */
+const DEPRECATED_FEATURE: Text = {
+  en: "This feature of Versatile Thermostat is deprecated and will be removed in 2027. Use the corresponding plugin instead.",
+  fr: "Cette fonctionnalité de Versatile Thermostat est dépréciée et sera supprimée en 2027. Utilisez plutôt le plugin correspondant.",
+  de: "Diese Funktion von Versatile Thermostat ist veraltet und wird 2027 entfernt. Verwenden Sie stattdessen das entsprechende Plugin.",
+};
+
 export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>>>> = {
   core: {
+    // The notice of the tab of the underlyings of a thermostat over a climate. The name of the switch is the one of its entity.
+    "deprecated.notice": {
+      en: 'The switch "Follow underlying temp change" of Versatile Thermostat is deprecated and will be removed in 2027. Use the plugin "VTherm climate replication" instead.',
+      fr: "L'interrupteur « Follow underlying temp change » de Versatile Thermostat est déprécié et sera supprimé en 2027. Utilisez plutôt le plugin « VTherm climate replication ».",
+      de: "Der Schalter „Follow underlying temp change“ von Versatile Thermostat ist veraltet und wird 2027 entfernt. Verwenden Sie stattdessen das Plugin „VTherm climate replication“.",
+    },
     "label.power_unit": { en: "Power unit", fr: "Unité de puissance", de: "Leistungseinheit" },
     "top.dashboard": { en: "Dashboard", fr: "Tableau de bord", de: "Dashboard" },
     "top.thermostats": { en: "Thermostats", fr: "Thermostats", de: "Thermostate" },
@@ -1068,6 +1081,7 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
   },
   core_auto_start_stop: {
     ...AUTO_START_STOP_WIDGET_TEXTS,
+    "deprecated.notice": DEPRECATED_FEATURE,
     "label.auto_start_stop_level": { en: "Auto start and stop level", fr: "Niveau d'allumage/extinction auto", de: "Stufe für Auto-Ein/Aus" },
     "feature_intro.use_auto_start_stop_feature": {
       en: "Turns the device off when the room is warm enough and on again when it needs heat, to save energy.",
@@ -1146,6 +1160,7 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
   },
   core_heating_failure: {
     ...FAILURE_WIDGET_TEXTS,
+    "deprecated.notice": DEPRECATED_FEATURE,
     "feature_intro.use_heating_failure_detection_feature": {
       en: "Warns when the temperature does not rise while the thermostat heats, or rises while it does not, as a broken heater would.",
       fr: "Prévient quand la température ne monte pas alors que le thermostat chauffe, ou monte alors qu'il ne chauffe pas, comme le ferait un radiateur en panne.",

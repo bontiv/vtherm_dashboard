@@ -32,6 +32,7 @@ import { CENTRAL_REQUIRED_OPTIONS, WINDOW_METHOD_KEYS, centralContributionId, is
 import type { ConfigKind, TabDefinition, TabLayout, WindowMethod } from "./tab-definitions.ts";
 import { commandsByUnderlying, formatBoilerService, formatCommand, needsCommands, parseBoilerService, parseCommand, storedCommands } from "./commands.ts";
 import { renderCardActions } from "../components/card-actions.ts";
+import { renderDeprecation } from "../components/deprecation-notice.ts";
 import type { CardDraft } from "../components/card-actions.ts";
 import { haState, isDefined, renderAlert, renderProgress, showMoreInfo } from "../components/ha.ts";
 import { narrowStyles } from "../components/narrow-styles.ts";
@@ -130,6 +131,15 @@ export class NativeTabElement extends LitElement {
       }
       .description {
         margin: 0 0 16px;
+      }
+      .deprecation {
+        display: block;
+        margin: 0 0 16px;
+      }
+      .deprecation-link {
+        display: inline-block;
+        margin-inline-start: 4px;
+        color: var(--primary-color);
       }
       /* The fields of a section are tiles: the grid adds columns with the width, and a list, a template or a block of commands takes
          the whole width. A tile is at least 300 px wide, so that the name of a field fits on one line next to the button (i) and the
@@ -1415,8 +1425,11 @@ export class NativeTabElement extends LitElement {
     const descriptionKey = `description.${definition.tab}`;
     const baseError = this.fieldError("base");
     const title = this.text(`title.${definition.tab}`);
+    // A tab with a feature shows its deprecation in the card of the switch of the feature, which the dashboard draws above the tab.
+    const deprecation = definition.feature === undefined ? definition.deprecation?.(this.values, this.statics.kind) : undefined;
     // The fields of the section come first, then the option of inheritance and what it gives, then the advanced settings of the section.
-    const content = html`${descriptionKey in this.statics.translations.english ? html`<p class="description">${this.text(descriptionKey)}</p>` : undefined}
+    const content = html`${deprecation === undefined ? undefined : renderDeprecation(this, { text: this.text("deprecated.notice"), addon: deprecation.addon })}
+    ${descriptionKey in this.statics.translations.english ? html`<p class="description">${this.text(descriptionKey)}</p>` : undefined}
     ${baseError === undefined ? undefined : renderAlert("error", baseError, "base-error")}
     ${windowMethodShown === undefined ? undefined : this.renderWindowMethod(windowMethodShown, ha)}
     ${layout.inherit === undefined

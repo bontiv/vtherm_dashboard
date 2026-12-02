@@ -9,6 +9,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { cleanup, find, findAll, linkTitle, mountPanel, settle } from "./support/dashboard-harness.ts";
 import type { FakeConfigs, MountOptions } from "./support/dashboard-harness.ts";
+import { catalogAnswer, complement } from "./support/fake-store.ts";
 import { NATIVE_LOAD_ORDER, nativeHost } from "./support/native-host.ts";
 
 let natives: { definition: UiPluginDefinition }[];
@@ -760,6 +761,97 @@ describe("the sections of the features that are off", () => {
     actionButton(panel, "save").click();
     await vi.waitFor(() => expect(actionsText(panel)).toContain("A value of Window detection was refused."));
     expect(statusOf(panel, "Window detection")).toBe("Error");
+  });
+});
+
+describe("the deprecated features of the core", () => {
+  const NOTICE = "This feature of Versatile Thermostat is deprecated and will be removed in 2027. Use the corresponding plugin instead.";
+  const host = (panel: HTMLElement) => find(root(panel), "vtherm-contribution") as HTMLElement & { updateComplete: Promise<boolean> };
+  const card = (panel: HTMLElement) => host(panel).shadowRoot?.querySelector(".feature") as HTMLElement;
+  const notice = (panel: HTMLElement) => card(panel).querySelector(".deprecation");
+  const link = (panel: HTMLElement) => card(panel).querySelector<HTMLAnchorElement>("a.deprecation-link") as HTMLAnchorElement;
+  const featureSwitch = (panel: HTMLElement) => card(panel).querySelector<HTMLInputElement>(".switch input[type=checkbox]") as HTMLInputElement;
+  const climate = (values: Record<string, unknown> = {}): FakeConfigs => ({
+    "climate.bureau": {
+      name: "Bureau",
+      type: "over_climate",
+      values: { thermostat_type: "thermostat_over_climate", name: "Bureau", temperature_sensor_entity_id: "sensor.indoor", underlying_entity_ids: ["climate.ac"], use_main_central_config: false, ...values },
+    },
+  });
+  const AUTO_START_STOP = `/vtherm/${THERMOSTATS}/climate.bureau/core_auto_start_stop.tab.main`;
+  const FAILURE = `/vtherm/${THERMOSTATS}/climate.salon/core_heating_failure.tab.main`;
+
+  it("shows the notice of the automatic start and stop, off, between the explanation and the switch, with the link to its plugin", async () => {
+    const { panel } = await mount({ configs: climate(), path: AUTO_START_STOP });
+    await drawn(panel);
+    expect(notice(panel)?.textContent).toContain(NOTICE);
+    expect(link(panel).getAttribute("href")).toBe("/vtherm/core_complements.top.complements/core_complements.page.catalog/jmcollin78%2Fvtherm_auto_start_stop");
+    const order = [...card(panel).querySelectorAll(".intro, .deprecation, .switch")].map((element) => element.className.split(" ").find((name) => ["intro", "deprecation", "switch"].includes(name)));
+    expect(order).toEqual(["intro", "deprecation", "switch"]);
+  });
+
+  it("shows the notice of the heating failure detection above the switch while it is on, and its settings below", async () => {
+    const configs = salonAndChambre();
+    const salon = configs["climate.salon"] as { values: Record<string, unknown> };
+    salon.values = { ...salon.values, use_heating_failure_detection_feature: true, use_heating_failure_detection_central_config: false };
+    const { panel } = await mount({ configs, path: FAILURE });
+    await drawn(panel);
+    await host(panel).updateComplete;
+    expect(featureSwitch(panel).checked).toBe(true);
+    expect(notice(panel)?.textContent).toContain(NOTICE);
+    expect(link(panel).getAttribute("href")).toContain("jmcollin78%2Fvtherm_heating_failure_detection");
+    expect(find(root(panel), "vtherm-native-heating-failure-detection-thermostat")).not.toBeNull();
+  });
+
+  it("shows the notice of the heating failure detection in the general configuration", async () => {
+    const configs: FakeConfigs = { ...salonAndChambre(), central: { name: "Central", type: "central", values: { thermostat_type: "thermostat_central_config" } } };
+    const { panel } = await mount({ configs, path: `/vtherm/${CONFIGURATION}/core_heating_failure.general.main` });
+    await vi.waitFor(() => expect(notice(panel)?.textContent).toContain(NOTICE));
+  });
+
+  it("shows no notice on a feature that is not deprecated", async () => {
+    const { panel } = await mount({ configs: salonAndChambre(), path: `/vtherm/${THERMOSTATS}/climate.salon/core_window.tab.main` });
+    await drawn(panel);
+    expect(card(panel)).not.toBeNull();
+    expect(notice(panel)).toBeNull();
+  });
+
+  it("lets a deprecated feature be turned on and saved", async () => {
+    const { panel, hass } = await mount({ configs: salonAndChambre(), path: FAILURE });
+    await drawn(panel);
+    const toggle = featureSwitch(panel);
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event("change"));
+    await drawn(panel);
+    await host(panel).updateComplete;
+    expect(notice(panel)).not.toBeNull();
+    actionButton(panel, "save").click();
+    await vi.waitFor(() => expect(calls(hass, "vtherm_dashboard/save_config")).toHaveLength(1));
+    expect(calls(hass, "vtherm_dashboard/save_config")[0]?.["changes"]).toMatchObject({ features: { use_heating_failure_detection_feature: true } });
+  });
+
+  it("asks before following the link of the notice when the section has unsaved changes", async () => {
+    const confirm = stubConfirm(false);
+    const replacing = complement({ name: "Auto start and stop your heatpump device", slug: "jmcollin78/vtherm_auto_start_stop" });
+    const catalog = async (message: Record<string, unknown>) => (message["type"] === "vtherm_dashboard/get_complements" ? catalogAnswer([replacing]) : undefined);
+    const { panel } = await mount({ configs: climate(), path: AUTO_START_STOP, handlers: [catalog] });
+    await drawn(panel);
+    const toggle = featureSwitch(panel);
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event("change"));
+    await drawn(panel);
+    await host(panel).updateComplete;
+    link(panel).click();
+    await settle(panel);
+    expect(confirm).toHaveBeenCalledWith("You have unsaved changes. Leave and lose them?");
+    expect(window.location.pathname).toBe(AUTO_START_STOP);
+    stubConfirm(true);
+    link(panel).click();
+    await settle(panel);
+    expect(window.location.pathname).toBe("/vtherm/core_complements.top.complements/core_complements.page.catalog/jmcollin78%2Fvtherm_auto_start_stop");
+    // The page of the replacing add-on, from which it can be installed.
+    const page = find(root(panel), "core-complements-catalog-page") as HTMLElement;
+    await vi.waitFor(() => expect(page.shadowRoot?.textContent).toContain("Auto start and stop your heatpump device"));
   });
 });
 

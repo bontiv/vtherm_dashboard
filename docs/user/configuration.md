@@ -105,7 +105,7 @@ applies to the thermostat. The sections of the general settings show no check ma
 | Section | Appears when | What it configures |
 | --- | --- | --- |
 | Main attributes | always | Name, temperature sensors, cycle, and whether the thermostat uses the central configuration. |
-| Underlyings | thermostat only | The devices that the thermostat controls. The form depends on the type. |
+| Underlyings | thermostat only | The devices that the thermostat controls. The form depends on the type. For a climate thermostat, a warning says that the switch "Follow underlying temp change" is deprecated: see [Deprecated features](#deprecated-features). |
 | Presets | switch, climate and valve thermostats | The temperature of each preset, in a table. They are `number` entities, saved after the configuration. See [The presets table](#the-presets-table). |
 | TPI parameters | the proportional function is TPI, or a valve regulates | The TPI coefficients, and Auto TPI with the heating time of the heater and the continuous outdoor coefficient (Kext). |
 | Valve regulation | a climate that regulates with a valve | The valves, their offsets and their opening. |
@@ -122,13 +122,27 @@ feature on or off, and the save actions are at the foot of its card while the fe
 | Motion | always | the feature is off | The motion sensor, the delays and the presets. |
 | Power | always | the feature is off | The power sensors and the shedding. |
 | Presence | always | the feature is off | The presence sensor and the presets. |
-| Auto start and stop | climate thermostat without valve regulation | the feature is off | The automatic start and stop of the device. |
+| Auto start and stop | climate thermostat without valve regulation | the feature is off | The automatic start and stop of the device. Deprecated: see [Deprecated features](#deprecated-features). |
 | Sync device internal temperature | climate thermostat | the option of the section Underlyings is off | The synchronization of the internal temperature of the device. Turning it on in place checks the option of the section Underlyings. |
 | Lock | always | it blocks neither the commands of the users nor the ones of the automations | The lock of the thermostat, with an optional code. A thermostat that uses a central lock that blocks nothing shows `Central (off)`. |
 | Humidity | thermostat only | **Use humidity sensor** is unchecked | A humidity sensor. The dashboard suggests the one of the same device. |
-| Heating failure detection | the features of the type offer it | the feature is off | The thresholds of the detection. |
+| Heating failure detection | the features of the type offer it | the feature is off | The thresholds of the detection. Deprecated: see [Deprecated features](#deprecated-features). |
 
 The identifiers of these sections, which a UI plugin can use to place its own tab, are in [Native UI plugins](../plugins/native-plugins.md).
+
+## Deprecated features
+Some features of Versatile Thermostat are replaced by plugins and will be removed from Versatile Thermostat in 2027. The dashboard
+marks them with a warning, and its link opens the page of the replacing plugin in the **VT add-ons** catalog, where it can be
+installed:
+
+| Feature | Where the warning is | Replacing plugin |
+| --- | --- | --- |
+| Auto start and stop | the card of the switch of the section, for a thermostat | `jmcollin78/vtherm_auto_start_stop` |
+| Heating failure detection | the card of the switch of the section, for a thermostat and in the central configuration | `jmcollin78/vtherm_heating_failure_detection` |
+| The switch "Follow underlying temp change" | the top of the section Underlyings of a climate thermostat | `jmcollin78/vtherm_climate_replication` |
+
+The warning is shown whether the feature is on or off. It blocks nothing: a deprecated feature can still be turned on, changed and
+saved until Versatile Thermostat removes it. With unsaved changes, the link asks before leaving the section, as any other link.
 
 ## What VT would do with these settings
 The sections TPI parameters, Window and Safety and manual override of a thermostat end with a closed panel **What VT would do with these settings**.

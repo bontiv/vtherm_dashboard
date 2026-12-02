@@ -193,6 +193,16 @@ The humidity and the lock have no feature switch, but their values can turn them
 while **Use humidity sensor** is unchecked, the lock while it blocks neither the users nor the automations. Their page stays as usual.
 A thermostat that uses a central lock that blocks nothing shows `Central (off)`.
 
+### The deprecated features
+A tab whose feature Versatile Thermostat replaces by a plugin declares it with `deprecation` in its `TabDefinition`: a function of
+the values and of the kind of configuration that gives the slug of the replacing add-on in the catalog of the VT add-ons. The page
+shows a warning with the text `deprecated.notice` of the catalog of the plugin of the tab, and a link to the page of the add-on in the
+catalog. A tab with a feature shows it in the card of the switch, whether the feature is on or off; a tab without one shows it at the
+top of its own card. The auto start and stop (`jmcollin78/vtherm_auto_start_stop`), the heating failure detection
+(`jmcollin78/vtherm_heating_failure_detection`) and the tab Underlyings of a thermostat over a climate, for the switch "Follow
+underlying temp change" (`jmcollin78/vtherm_climate_replication`), declare one. A third-party plugin cannot: `deprecation` is not part
+of the SDK.
+
 ### The layout of the tabs
 A native tab draws its fields on a grid that adds columns with the width (`repeat(auto-fill, minmax(min(300px, 100%), 1fr))`: a tile of at least 300 px, so that the name of a field fits on one line); a
 list, a template, a text of several lines and the blocks of commands take the whole width (`isWideField`). Its card uses the width of

@@ -7,12 +7,13 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 [Developing a UI plugin](docs/plugins/plugin-development.md#10-a-new-major-version-of-the-dashboard).
 
 ## [Unreleased]
+## [0.3.0-beta1]
+The first beta of 0.3.0: the list of the thermostats by floor, the Auto TPI learning commands, the deprecation notices and a reload after an update.
 ### Added
 - The **Auto TPI learning** widget starts and stops the learning with a button, as the Equinox card and the Auto TPI learning card do
   (issue #32). A stopped learning resumes by default; the switch **Reset the learning data** erases the learned data, after a
   confirmation. A refused call shows its message in the widget. It is the only native widget that changes something.
 
-### Added
 
 - The list of the thermostats can be ordered **By floor**, which is now its default order: a heading per floor of Home Assistant, from
   the top floor down, and inside a floor the thermostats ordered by room, each tile showing its room (issue #14). **By area** and

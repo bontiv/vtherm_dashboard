@@ -286,6 +286,18 @@ export const AUTO_TPI_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   },
   "widget.auto_tpi.last_status": { en: "Last learning", fr: "Dernier apprentissage", de: "Letztes Lernen" },
   "widget.auto_tpi.start": { en: "Started", fr: "Début", de: "Beginn" },
+  "widget.auto_tpi.start_button": { en: "Start learning", fr: "Démarrer l'apprentissage", de: "Lernen starten" },
+  "widget.auto_tpi.stop_button": { en: "Stop learning", fr: "Arrêter l'apprentissage", de: "Lernen stoppen" },
+  "widget.auto_tpi.reset_data": { en: "Reset the learning data", fr: "Réinitialiser les données d'apprentissage", de: "Lerndaten zurücksetzen" },
+  "widget.auto_tpi.reset_title": { en: "Reset the learning?", fr: "Réinitialiser l'apprentissage ?", de: "Lernen zurücksetzen?" },
+  "widget.auto_tpi.reset_body": {
+    en: "The coefficients and the cycles learned so far will be erased, and the learning starts again from the configured values.",
+    fr: "Les coefficients et les cycles appris jusqu'ici seront effacés, et l'apprentissage repart des valeurs configurées.",
+    de: "Die bisher gelernten Koeffizienten und Zyklen werden gelöscht, und das Lernen beginnt erneut mit den konfigurierten Werten.",
+  },
+  "widget.auto_tpi.reset_confirm": { en: "Reset and start", fr: "Réinitialiser et démarrer", de: "Zurücksetzen und starten" },
+  "widget.auto_tpi.cancel": { en: "Cancel", fr: "Annuler", de: "Abbrechen" },
+  "widget.auto_tpi.error": { en: "The learning could not be changed: {message}", fr: "L'apprentissage n'a pas pu être modifié : {message}", de: "Das Lernen konnte nicht geändert werden: {message}" },
 };
 
 /** The texts of the widget of `core_humidity`. */

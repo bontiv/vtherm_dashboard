@@ -98,8 +98,9 @@ do the same thing. See [the fields of the configuration](configuration.md#the-fi
 ## The widgets
 
 The overview of the Dashboard tab and the overview of a thermostat show widgets: cards that show how Versatile Thermostat is working
-(measures, states, alerts). The widgets of the dashboard only show: none of them changes a mode, a preset or a setting. A widget
-that a plugin adds can have buttons that change something; read what the plugin says before you use them.
+(measures, states, alerts). The widgets of the dashboard only show, except the Auto TPI learning, which starts and stops the learning:
+none of the others changes a mode, a preset or a setting. A widget that a plugin adds can have buttons that change something; read what
+the plugin says before you use them.
 
 - The cards are on a grid that uses the width of the screen. A widget can be wider (up to the whole row) or higher than the others;
   on a phone, every card takes the whole width. The cards keep the order that the plugins gave, which is also the order of the
@@ -159,8 +160,11 @@ Then the details, and the history last:
 - **Auto TPI learning**: for a thermostat that uses TPI with the option Auto TPI, the state of the learning (active, starting, stopped),
   the heating cycles, the cycles learned for each coefficient, the coefficients computed, the confidence of the model as a percentage
   (it reaches 100 % after 50 cycles of each coefficient), the thermal time constant, the heating capacity, the status of the last
-  learning as Versatile Thermostat writes it, and when the learning started. There is no button to start, stop or calibrate the
-  learning: use the services of Versatile Thermostat.
+  learning as Versatile Thermostat writes it, and when the learning started. A button starts the learning when it is stopped and stops
+  it when it runs, like the service `versatile_thermostat.set_auto_tpi_mode`. A stopped learning resumes from the data already
+  learned. To start again from nothing, turn on **Reset the learning data** and start: the dashboard asks you to confirm before it
+  erases the data, and the switch turns off again after the call. When Versatile Thermostat refuses the call, the message shows in the
+  widget. There is no button to calibrate the learning.
 - **Central boiler**: a flame and "Calls the boiler" while the thermostat, used by the central boiler, has an active equipment.
 - **Energy**: the mean power of the cycle with its curve over 24 hours, and the energy used, with the unit of its sensor. The curve is
   drawn as steps: each value holds until the next cycle, as Versatile Thermostat computes the mean power once per cycle.

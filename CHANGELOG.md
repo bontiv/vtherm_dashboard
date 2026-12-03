@@ -7,13 +7,64 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 [Developing a UI plugin](docs/plugins/plugin-development.md#10-a-new-major-version-of-the-dashboard).
 
 ## [Unreleased]
+
+## [0.3.0]
+The stable release of 0.3: the list of the thermostats by floor, the Auto TPI learning commands, the deprecation notices and a reload after an update. It contains everything of 0.3.0-beta1.
+
+### Added
+- The **Auto TPI learning** widget starts and stops the learning with a button, as the Equinox card and the Auto TPI learning card do
+  (issue #32). A stopped learning resumes by default; the switch **Reset the learning data** erases the learned data, after a
+  confirmation. A refused call shows its message in the widget. It is the only native widget that changes something.
+- The list of the thermostats can be ordered **By floor**, which is now its default order: a heading per floor of Home Assistant, from
+  the top floor down, and inside a floor the thermostats ordered by room, each tile showing its room (issue #14). **By area** and
+  **By name** stay available, and a choice already saved in the browser is kept.
+- After an update, the dashboard offers to reload the page (issue #25). When the version installed on the server differs from the
+  version that runs in the page, when the dashboard opens or once Home Assistant runs again after a restart, Home Assistant shows a
+  message with the installed version and a **Reload** button. The message stays until it is closed, is shown once per version, and
+  the dashboard never reloads the page by itself. It replaces the warning that was only written in the browser console.
+- The features of Versatile Thermostat that plugins replace are marked as deprecated (issue #27): the sections **Auto start and
+  stop** and **Heating failure detection** show a warning in the card of their switch, whether the feature is on or off, and the
+  section **Underlyings** of a climate thermostat warns about the switch "Follow underlying temp change". The warning says that the
+  feature will be removed in 2027, and its link opens the page of the replacing plugin in the **VT add-ons** catalog. The features
+  can still be turned on, changed and saved.
+
 ### Changed
+- The list by area and the thermostat selector of the menu order the floors from the top floor down, as the list by floor does.
+- The curves of the **Energy** and **Power asked of the boiler** widgets are drawn as steps instead of lines: each value holds until the
+  next sample, as the mean power of the cycle and the power asked of the boiler change at once, not gradually (issue #26). The outdoor
+  temperature keeps its line.
+- The left menu is drawn with the list of the Home Assistant sidebar (`ha-list-base` and `ha-list-item-button`) on Home Assistant
+  2026.6 and later, and with plain links before. Home Assistant 2026.11 removed `ha-md-list-item`, which the menu used before, so
+  the menu always fell back to its links there. Long titles wrap instead of being cut, and the arrow keys move between the entries
+  of a section.
+- On Home Assistant 2026.11, a page opened directly no longer waits up to 10 seconds for `ha-md-list-item` before drawing the
+  components of Home Assistant.
+
+### Fixed
+- In the menu of a configuration, the sections of the features that are off line up with the other entries instead of being indented.
+  They stay greyed out, with the status `Off` or `Central (off)` (issue #20).
+- The open window detection with the central configuration works again (issue #19). Turning a feature on and saving now stores the
+  values that its section shows: before, the central window was saved without its thresholds, so Versatile Thermostat treated it as
+  off and refused any later save of its section with "This section does not apply to this thermostat". Saving the section now
+  repairs such a configuration. A thermostat that uses the central window settings without a sensor of its own uses the temperature
+  drop: it no longer shows `1 missing` for a sensor, and it warns when the central configuration lacks what the detection needs.
+- A save whose connection to Home Assistant drops no longer shows "The configuration could not be saved: [object Object]" (issue #37).
+  The dashboard says that the result is unknown and offers **Read the configuration again**, which keeps only the changes that were
+  not saved. A save that is written but cannot be read again afterwards is reported as saved, with the same action. The Save button
+  never stays in its saving state, and the dashboard waits two minutes at most for an answer. Every error message is readable text.
+
+### For contributors
 - The text of a GitHub Release starts with the section of its version in `CHANGELOG.md`, followed by the notes that GitHub generates
   (the merged pull requests with their authors, and the new contributors). A tag whose version has no section in the changelog is
   refused before anything is built.
+- `CONTRIBUTING.md` explains how to contribute, and says that the project is in sustained development in `0.x`, where a change can be declined.
+- The completed OpenSpec change of the Release text is archived.
 
 ### For plugin authors
-- Nothing to migrate.
+- `HA_CONTROLS` and `MOCKED_HA_CONTROLS` no longer list `ha-md-list-item`, which Home Assistant 2026.11 removed, and list
+  `ha-list-base` and `ha-list-item-button`. `ensureHaControls` does not wait for these two, which Home Assistant defines since
+  2026.6. **Breaking** for a plugin that reads `defined["ha-md-list-item"]` from `haControlsStatus()` or `ensureHaControls()`: the
+  key is gone from the `HaControl` type; check `customElements.get("ha-md-list-item")` instead if it still needs it.
 
 ## [0.3.0-beta1]
 The first beta of 0.3.0: the list of the thermostats by floor, the Auto TPI learning commands, the deprecation notices and a reload after an update.

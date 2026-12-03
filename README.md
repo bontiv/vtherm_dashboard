@@ -12,6 +12,10 @@
   <strong>English</strong> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a>
 </p>
 
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=bontiv&repository=vtherm_dashboard&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open VTherm Dashboard in the Marketplace or HACS of your Home Assistant"></a>
+</p>
+
 ![The Dashboard tab: central mode, state of the thermostats, central boiler and power asked of the boiler](assets/screenshots/en/dashboard.png)
 
 VTherm Dashboard adds a **Versatile Thermostat** page to the side menu of Home Assistant. It gathers in one place what is otherwise
@@ -81,8 +85,11 @@ Every tab, menu entry, section and widget of the dashboard is a UI plugin. Other
 
 ## Installation
 
-1. Add `https://github.com/bontiv/vtherm_dashboard` as a custom repository of the category **Integration** in HACS (or in the
-   Marketplace on Home Assistant 2026.11 and later), then download **VTherm Dashboard**.
+[![Open VTherm Dashboard in the Marketplace or HACS of your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bontiv&repository=vtherm_dashboard&category=integration)
+
+1. Click the button above: it opens VTherm Dashboard in the store of your Home Assistant, the Marketplace on Home Assistant 2026.11
+   and later, or HACS before. Download **VTherm Dashboard**. Without the button, add `https://github.com/bontiv/vtherm_dashboard` as
+   a custom repository of the category **Integration** in the store, then download it.
 2. Restart Home Assistant.
 3. Go to **Settings > Devices & services > Add integration** and add **VTherm Dashboard**.
 4. Open **Versatile Thermostat** in the side menu.

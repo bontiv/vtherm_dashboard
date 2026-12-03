@@ -12,6 +12,10 @@
   <a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <strong>Deutsch</strong>
 </p>
 
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=bontiv&repository=vtherm_dashboard&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="VTherm Dashboard im Marketplace oder in HACS Ihres Home Assistant öffnen"></a>
+</p>
+
 ![Der Reiter Dashboard: zentraler Modus, Zustand der Thermostate, zentraler Heizkessel und vom Heizkessel angeforderte Leistung](assets/screenshots/de/dashboard.png)
 
 VTherm Dashboard fügt dem Seitenmenü von Home Assistant eine Seite **Versatile Thermostat** hinzu. Sie bündelt an einem Ort, was sonst
@@ -82,8 +86,12 @@ SDK [`@vtherm/dashboard-sdk`](packages/sdk) und der Python-API des Dashboards ei
 
 ## Installation
 
-1. Fügen Sie `https://github.com/bontiv/vtherm_dashboard` in HACS (oder ab Home Assistant 2026.11 im Marketplace) als benutzerdefiniertes
-   Repository der Kategorie **Integration** hinzu und laden Sie dann **VTherm Dashboard** herunter.
+[![VTherm Dashboard im Marketplace oder in HACS Ihres Home Assistant öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=bontiv&repository=vtherm_dashboard&category=integration)
+
+1. Klicken Sie auf die Schaltfläche oben: Sie öffnet VTherm Dashboard im Store Ihres Home Assistant, ab Home Assistant 2026.11 im
+   Marketplace, davor in HACS. Laden Sie **VTherm Dashboard** herunter. Ohne die Schaltfläche fügen Sie
+   `https://github.com/bontiv/vtherm_dashboard` im Store als benutzerdefiniertes Repository der Kategorie **Integration** hinzu und
+   laden es dann herunter.
 2. Starten Sie Home Assistant neu.
 3. Gehen Sie zu **Einstellungen > Geräte & Dienste > Integration hinzufügen** und fügen Sie **VTherm Dashboard** hinzu.
 4. Öffnen Sie **Versatile Thermostat** im Seitenmenü.

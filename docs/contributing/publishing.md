@@ -34,10 +34,10 @@ The tag starts `release.yml`. The jobs follow one another, and the one that cann
 
 | Job           | What it does                                                                                                                                                                                                          | Rights                           |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `validate`    | Checks the format of the tag, compares it to the `version` of each file above, and for a stable tag checks that the commit is in `master`. It fails with the file and the two values.                                 | read                             |
+| `validate`    | Checks the format of the tag, compares it to the `version` of each file above, and for a stable tag checks that the commit is in `master`. It checks that `CHANGELOG.md` has a section for the version. It fails with the file and the two values. | read                             |
 | `ci`          | Calls `ci.yml`: tests, the checks, `hassfest` and the HACS action.                                                                                                                                                    | read                             |
 | `package`     | Builds the frontend, copies `custom_components/vtherm_dashboard/` without tests and caches, and zips it with `manifest.json` at the root. The archive is `vtherm_dashboard.zip`, as `hacs.json` says (`zip_release`). | read                             |
-| `publish`     | Creates the GitHub Release with generated notes, marked pre-release when the tag has a suffix. If the Release exists, it replaces the archive.                                                                        | `contents: write`, only this job |
+| `publish`     | Creates the GitHub Release, marked pre-release when the tag has a suffix. Its text is the section of the changelog, then the notes that GitHub generates (authors and new contributors). If the Release exists, it replaces the archive. | `contents: write`, only this job |
 | `publish-npm` | Publishes `@vtherm/dashboard-sdk` with `npm publish --workspace packages/sdk`.                                                                                                                                        | `id-token: write`, no token      |
 
 The npm tag is `latest` for a stable version and `next` for a pre-release, so that `npm install @vtherm/dashboard-sdk` does not give
@@ -45,7 +45,7 @@ a pre-release. A pre-release tag on a commit that is not in `master` is a test t
 which lists the files of the package and publishes nothing, since a published version cannot be published again.
 
 A tag whose version differs from the files, a stable tag outside `master`, or a malformed tag, fails `validate` and nothing is
-published. Delete the tag (`git push --delete origin vX.Y.Z`, `git tag -d vX.Y.Z`), fix the commit and tag again.
+published. A version without a section in `CHANGELOG.md` is refused the same way. Delete the tag (`git push --delete origin vX.Y.Z`, `git tag -d vX.Y.Z`), fix the commit and tag again.
 
 ## npm: the trusted publisher
 There is no npm token in the repository. npm trusts the workflow, with OpenID Connect ("trusted publishing"). Set it up once, on

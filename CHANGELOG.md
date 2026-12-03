@@ -7,6 +7,14 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 [Developing a UI plugin](docs/plugins/plugin-development.md#10-a-new-major-version-of-the-dashboard).
 
 ## [Unreleased]
+### Changed
+- The text of a GitHub Release starts with the section of its version in `CHANGELOG.md`, followed by the notes that GitHub generates
+  (the merged pull requests with their authors, and the new contributors). A tag whose version has no section in the changelog is
+  refused before anything is built.
+
+### For plugin authors
+- Nothing to migrate.
+
 ## [0.3.0-beta1]
 The first beta of 0.3.0: the list of the thermostats by floor, the Auto TPI learning commands, the deprecation notices and a reload after an update.
 ### Added

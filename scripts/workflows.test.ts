@@ -100,6 +100,16 @@ describe("the workflows", () => {
     }
   });
 
+  it("starts the text of the Release with the section of the changelog, then the notes that GitHub generates", () => {
+    const release = read("workflows/release.yml");
+    const validate = release.slice(release.indexOf("  validate:\n"), release.indexOf("  ci:\n"));
+    const publish = release.slice(release.indexOf("  publish:\n"), release.indexOf("  publish-npm:\n"));
+    expect(validate).toContain("node scripts/extract-changelog-notes.ts");
+    expect(publish).toContain("actions/checkout@");
+    expect(publish).toContain("NOTES_FILE=");
+    expect(publish).toMatch(/--notes-file "\$RUNNER_TEMP\/release-notes\.md" --generate-notes/);
+  });
+
   it("publishes a pre-release with the tag next, and only tries when it is outside master", () => {
     const release = read("workflows/release.yml");
     expect(release).toContain("--tag next");

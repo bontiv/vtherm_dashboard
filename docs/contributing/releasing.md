@@ -30,13 +30,15 @@ A tag without a suffix is stable, and a tag with one is a pre-release.
 
 ## What the workflow does
 1. **`validate`** checks the tag, compares it with the `version` of each file, and for a stable tag checks the branch. It fails with the file
-   and the two versions. Nothing is built before it succeeds.
+   and the two versions. It also checks that `CHANGELOG.md` has a non-empty section `## [<version>]` for the tag. Nothing is built before it
+   succeeds.
 2. **`ci`** runs `ci.yml`: build, tests, checks, `hassfest` and the HACS action, on the commit of the tag.
 3. **`package`** builds the frontend and runs `scripts/package-release.sh`, which makes `vtherm_dashboard.zip` (the name that `hacs.json` declares).
    The content of the integration is at its root, with the built frontend (`www/`) and the images (`brand/`), without tests, caches or sources.
    The manifest is the one of the repository.
-4. **`publish`** creates the GitHub Release with generated notes, marked pre-release when the tag has a suffix. If the Release already exists, it
-   replaces the archive and creates no second one.
+4. **`publish`** creates the GitHub Release, marked pre-release when the tag has a suffix. The text of the Release starts with the section of the
+   version in `CHANGELOG.md`, followed by the notes that GitHub generates (the merged pull requests with their authors, and the new
+   contributors). If the Release already exists, the job replaces the archive, creates no second Release and does not change its text.
 5. **`publish-npm`** publishes `@vtherm/dashboard-sdk`: `latest` for a stable version, `next` for a pre-release, and a dry run for a pre-release outside `master`.
 
 A failure of a job stops the next ones: nothing is published when the tag, the tests or the archive fail.
@@ -46,7 +48,7 @@ Add the repository to HACS as a custom repository, category Integration. HACS re
 and extracts it into `custom_components/vtherm_dashboard/`. To try an archive by hand, unzip it into that folder.
 
 ## When it fails
-- **`validate` fails.** Read the message: it names the file and the two versions, or the rule of the tag. Delete the tag
+- **`validate` fails.** Read the message: it names the file and the two versions, the rule of the tag, or the missing section of the changelog. Delete the tag
   (`git push --delete origin v0.1.1` and `git tag -d v0.1.1`), fix the commit, and tag again. Nothing was published.
 - **A test fails on the tag.** Same: delete the tag, fix, and tag again. A change after the tag needs another tag.
 - **`publish-npm` fails and the Release exists.** Fix the cause, then run the job again from the page of the run on GitHub. If the version is

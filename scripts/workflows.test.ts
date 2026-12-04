@@ -6,8 +6,8 @@ const read = (path: string): string => readFileSync(new URL(path, ROOT), "utf8")
 const workflows = readdirSync(new URL("workflows/", ROOT)).filter((file) => file.endsWith(".yml"));
 
 describe("the workflows", () => {
-  it("exist: CI, CodeQL and release", () => {
-    expect(workflows.sort()).toEqual(["ci.yml", "codeql.yml", "release.yml"]);
+  it("exist: CI, CodeQL, Kiro review and release", () => {
+    expect(workflows.sort()).toEqual(["ci.yml", "codeql.yml", "kiro-review.yml", "release.yml"]);
   });
 
   it.each(workflows)("reference every action of %s by a version tag, or by the branch for hassfest and the HACS action", (file) => {

@@ -1,0 +1,28 @@
+name: Kiro Reviewer
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  statuses: write
+jobs:
+  review:
+    if: >-
+      github.event.issue.pull_request &&
+      contains(fromJSON('["OWNER","COLLABORATOR"]'), github.event.comment.author_association) &&
+      startsWith(github.event.comment.body, '/kiro-review')
+    concurrency:
+      group: kiro-review-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: kirodotdev/kiro-reviewer-action@v0.0.2
+        with:
+          kiro-api-key: ${{ secrets.KIRO_API_KEY }}

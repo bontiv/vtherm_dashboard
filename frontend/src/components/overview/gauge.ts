@@ -3,21 +3,33 @@ import { LitElement, css, html, svg, unsafeCSS } from "lit";
 import type { TemplateResult } from "lit";
 
 import { defineElement } from "../define.ts";
-import { isDefined } from "../ha.ts";
 import { MISSING, formatNumber, withUnit } from "./format.ts";
 import type { WidgetText } from "./format.ts";
 import { COMPACT_GAP, TIGHT_GAP } from "../surface-styles.ts";
 
-/** The point of a circle of the fallback gauge at a share of its range, from the left end (0) to the right end (1). */
+/** The share of a value on the range, clamped from the left end (0) to the right end (1). */
+function clamp(share: number): number {
+  return Math.min(1, Math.max(0, share));
+}
+
+/** The point of a circle of the gauge at a share of its range, from the left end (0) to the right end (1). */
 function arcPoint(share: number, radius = 40): { readonly x: number; readonly y: number } {
-  const angle = Math.PI * Math.min(1, Math.max(0, share));
+  const angle = Math.PI * clamp(share);
   return { x: 50 - radius * Math.cos(angle), y: 50 - radius * Math.sin(angle) };
 }
 
 /**
- * A gauge: a value on a range, with an optional marker such as the setpoint, and its unit. It draws `ha-gauge` when Home Assistant
- * defines it, otherwise an arc of its own. Its accessible name says the value, the range and the marker: "19.5 on a range of 7 to 35,
- * setpoint 21".
+ * The arrow of the marker at the left end of the arc, around the center of the arc, pointing outwards as the needle of the gauges of
+ * Home Assistant: its base, 7 wide, inside the arc (radius 28) and closed by a half circle towards the center, and its rounded tip near
+ * the outer edge of the band (radius 42), so that it reads at the size of a card.
+ */
+const MARKER_ARROW = "M -28 -3.5 L -42 -0.9 A 0.9 0.9 0 0 0 -42 0.9 L -28 3.5 A 3.5 3.5 0 0 0 -28 -3.5 Z";
+
+/**
+ * A gauge: a value on a range, with an optional marker such as the setpoint, and its unit. It always draws an arc of its own, with an
+ * arrow on the marker, never `ha-gauge`: Home Assistant defines `ha-gauge` only once it has loaded a Gauge card, so a gauge would change
+ * its look with what the user opened before. The value is written once, under the arc. Its accessible name says the value, the range and
+ * the marker: "19.5 on a range of 7 to 35, setpoint 21".
  */
 export class VThermGauge extends LitElement {
   static override properties = {
@@ -67,16 +79,11 @@ export class VThermGauge extends LitElement {
     .warning .level {
       stroke: var(--warning-color);
     }
-    .warning ha-gauge {
-      --gauge-color: var(--warning-color);
-    }
     .marker {
-      stroke: var(--primary-text-color);
-      stroke-width: 2;
-    }
-    ha-gauge {
-      width: 100%;
-      max-width: 200px;
+      fill: var(--primary-text-color);
+      stroke: var(--card-background-color);
+      stroke-width: 1;
+      stroke-linejoin: round;
     }
     .value {
       font-size: 1.5rem;
@@ -159,28 +166,24 @@ export class VThermGauge extends LitElement {
     return this.max === this.min ? 0 : (value - this.min) / (this.max - this.min);
   }
 
-  private renderFallback(): TemplateResult {
+  private renderArc(): TemplateResult {
     const start = arcPoint(0);
     const end = arcPoint(1);
     const track = `M ${start.x} ${start.y} A 40 40 0 0 1 ${end.x} ${end.y}`;
     const known = this.value !== undefined && Number.isFinite(this.value);
     const reached = known ? arcPoint(this.share(this.value as number)) : start;
     const level = `M ${start.x} ${start.y} A 40 40 0 0 1 ${reached.x} ${reached.y}`;
-    const marker = this.marker === undefined ? undefined : this.share(this.marker);
-    const inner = marker === undefined ? undefined : arcPoint(marker, 30);
-    const outer = marker === undefined ? undefined : arcPoint(marker, 48);
-    return html`<svg viewBox="0 0 100 56" aria-hidden="true" class="fallback">
+    // The arrow is drawn at the left end and turned clockwise around the center of the arc: 0° on the minimum, 180° on the maximum.
+    const rotation = this.marker === undefined ? undefined : 180 * clamp(this.share(this.marker));
+    return html`<svg viewBox="0 0 100 56" aria-hidden="true">
       ${svg`<path class="track" d=${track}></path>`} ${known ? svg`<path class="level" d=${level}></path>` : undefined}
-      ${inner === undefined || outer === undefined ? undefined : svg`<line class="marker" x1=${inner.x} y1=${inner.y} x2=${outer.x} y2=${outer.y}></line>`}
+      ${rotation === undefined ? undefined : svg`<path class="marker" d=${MARKER_ARROW} transform="translate(50 50) rotate(${rotation})"></path>`}
     </svg>`;
   }
 
   protected override render(): TemplateResult {
     const known = this.value !== undefined && Number.isFinite(this.value);
     const valueText = !known ? MISSING : this.display !== "" ? this.display : withUnit(formatNumber(this.hass, this.value as number), this.unit);
-    const drawing = isDefined("ha-gauge")
-      ? html`<ha-gauge aria-hidden="true" .min=${this.min} .max=${this.max} .value=${known ? this.value : this.min} .valueText=${valueText} .label=${""} .needle=${true} .locale=${this.hass?.locale}></ha-gauge>`
-      : this.renderFallback();
     return html`<div
       class="gauge ${this.tone === "warning" ? "warning" : ""}"
       role="meter"
@@ -190,7 +193,7 @@ export class VThermGauge extends LitElement {
       aria-valuenow=${known ? String(this.value) : String(this.min)}
       aria-valuetext=${known ? valueText : this.text("widget.unavailable")}
     >
-      ${drawing}
+      ${this.renderArc()}
       <span class="value" aria-hidden="true">${valueText}</span>
       ${known ? undefined : html`<span class="detail unavailable" aria-hidden="true">${this.text("widget.unavailable")}</span>`}
       ${this.marker === undefined ? undefined : html`<span class="detail" aria-hidden="true">${this.markerLabel} ${withUnit(formatNumber(this.hass, this.marker), this.unit)}</span>`}

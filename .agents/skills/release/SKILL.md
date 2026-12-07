@@ -76,9 +76,15 @@ only. Anything else (force push, deleting a published tag, a Release or a versio
 7. **Commit and tag.**
    - `git add -A` (only the files of steps 4 and 5 must be in `git status`), then `git commit -m "chore: release <version>"`. The
      message is exactly that, without trailers, as the earlier release commits.
-   - `git tag v<version>`: a lightweight tag, as the earlier ones, on the commit of the version.
+   - `git push origin master`: the commit only, not the tag yet.
+   - Wait for the CI of that commit to succeed before tagging. `gh run list --workflow ci.yml --commit $(git rev-parse HEAD)
+     --limit 1 --json databaseId,status,conclusion` gives its run (it can take a few seconds to appear), then
+     `gh run watch <id> --exit-status` waits for it. It runs in the background when the tool allows it: do not poll in a loop.
+   - If the CI fails, do not tag: read `gh run view <id> --log-failed`, fix the cause in a new commit on `master`, push it, and
+     wait for its CI again.
+   - `git tag v<version>`: a lightweight tag, as the earlier ones, on `HEAD` (the release commit, or the last fix), once its CI is green.
 
-8. **Push**, the commit first, then the tag: `git push origin master`, then `git push origin v<version>`. The tag starts `release.yml`.
+8. **Push the tag**: `git push origin v<version>`. The tag starts `release.yml`.
 
 9. **Follow the release.**
    - `gh run list --workflow release.yml --limit 3` gives the run of the tag (`headBranch` is the tag).
@@ -87,7 +93,7 @@ only. Anything else (force push, deleting a published tag, a Release or a versio
      `publish` and `publish-npm` must succeed.
    - `gh release view v<version>`: the Release exists, marked pre-release when the version has a suffix, with `vtherm_dashboard.zip`.
    - `npm view @vtherm/dashboard-sdk dist-tags`: `next` is the version for a pre-release, `latest` for a stable one.
-   - The CI and CodeQL runs of the push on `master` run at the same time; report them too.
+   - Report the CI run of step 7 and the CodeQL run of the push on `master` too.
 
 10. **Report**: the commit, the tag, each job, the link of the Release and the npm tag.
 

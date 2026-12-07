@@ -1,9 +1,12 @@
-# Build and test every push to master and every pull request. A push to a branch with a pull request runs once, through the pull request. The release workflow calls this one, so a release runs the same jobs.
+# Build and test every push to master, to a branch release/**, and every pull request. A push to another branch with a pull request runs once,
+# through the pull request. The release workflow calls this one, so a release runs the same jobs.
+# A push to master runs only python and frontend: a release reaches master by a fast-forward of a release/** branch whose commit already
+# passed every job, and the two jobs keep testing what a pull request merge or a direct push puts on master.
 name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, "release/**"]
   pull_request:
   workflow_call:
 
@@ -102,6 +105,8 @@ jobs:
   # steps may fail without failing the job, which stays green so that it never blocks a pull request or a release: a failure is a warning.
   sample-plugin:
     name: sample-plugin
+    # Skipped on a push to master: the branch release/** or the pull request ran it before the commit reached master.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -148,6 +153,8 @@ jobs:
 
   checks:
     name: checks
+    # Skipped on a push to master: the branch release/** or the pull request ran it before the commit reached master.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -177,6 +184,8 @@ jobs:
 
   hassfest:
     name: hassfest
+    # Skipped on a push to master: the branch release/** or the pull request ran it before the commit reached master.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -187,6 +196,8 @@ jobs:
 
   hacs:
     name: hacs
+    # Skipped on a push to master: the branch release/** or the pull request ran it before the commit reached master.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

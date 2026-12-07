@@ -47,13 +47,25 @@ describe("the workflows", () => {
     expect(release).toMatch(/publish-npm:[\s\S]*id-token: write/);
   });
 
-  it("runs the CI on every push to master and every pull request, and when another workflow calls it", () => {
+  it("runs the CI on every push to master or to a branch release/**, every pull request, and when another workflow calls it", () => {
     const ci = read("workflows/ci.yml");
-    expect(ci).toMatch(/push:\n\s+branches: \[master\]/);
+    expect(ci).toMatch(/push:\n\s+branches: \[master, "release\/\*\*"\]/);
     expect(ci).toContain("pull_request:");
     expect(ci).toContain("workflow_call:");
     expect(ci).not.toContain("pull_request_target");
     expect(ci).toMatch(/cancel-in-progress:/);
+  });
+
+  it("runs only python and frontend on a push to master", () => {
+    const ci = read("workflows/ci.yml");
+    const header = (job: string): string => ci.slice(ci.indexOf(`\n  ${job}:\n`), ci.indexOf("    steps:", ci.indexOf(`\n  ${job}:\n`)));
+    const skip = "if: github.event_name != 'push' || github.ref != 'refs/heads/master'";
+    for (const job of ["sample-plugin", "checks", "hassfest", "hacs"]) {
+      expect(header(job), job).toContain(skip);
+    }
+    for (const job of ["python", "frontend"]) {
+      expect(header(job), job).not.toContain("if:");
+    }
   });
 
   it("has the jobs that the specification names", () => {

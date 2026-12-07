@@ -6,14 +6,18 @@ Vérifier automatiquement que chaque modification du dépôt se construit et pas
 ## Requirements
 
 ### Requirement: Déclenchement sur push et pull request
-Le workflow d'intégration continue SHALL s'exécuter pour tout push sur la branche `master` et pour toute pull request, quelle que soit la branche cible. Un push sur une autre branche SHALL NOT déclencher le workflow : la pull request de cette branche l'exécute, ce qui évite de construire et tester deux fois le même commit.
+Le workflow d'intégration continue SHALL s'exécuter pour tout push sur la branche `master` ou sur une branche `release/**`, et pour toute pull request, quelle que soit la branche cible. Un push sur une autre branche SHALL NOT déclencher le workflow : la pull request de cette branche l'exécute, ce qui évite de construire et tester deux fois le même commit. Un push sur `master` SHALL exécuter seulement les jobs `python` et `frontend` : une release arrive sur `master` par l'avance rapide d'une branche `release/**` dont le commit a déjà passé tous les jobs.
 
 #### Scenario: Push sur master
 - **WHEN** un commit est poussé sur `master`
-- **THEN** le workflow construit et teste le projet
+- **THEN** le workflow exécute les jobs `python` et `frontend`, et saute `checks`, `sample-plugin`, `hassfest` et `hacs`
+
+#### Scenario: Push sur une branche de release
+- **WHEN** un commit est poussé sur une branche `release/**`
+- **THEN** le workflow exécute tous ses jobs, et le commit peut ensuite avancer `master` et recevoir le tag de la version sans pull request
 
 #### Scenario: Push sur une autre branche
-- **WHEN** un commit est poussé sur une branche autre que `master`
+- **WHEN** un commit est poussé sur une branche autre que `master` et `release/**`
 - **THEN** aucun workflow d'intégration continue ne démarre pour ce push, et la pull request de la branche, si elle existe, exécute le workflow une seule fois
 
 #### Scenario: Pull request

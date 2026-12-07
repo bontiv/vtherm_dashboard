@@ -8,6 +8,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### For contributors
+- The CI also runs on a push to a branch `release/**`, and a push to `master` runs only `python` and `frontend`. A release commits on
+  `release/<version>`, waits for its CI, then fast-forwards `master` and tags the same commit: the checks that the rules of `master` and
+  of the tags require are already on it, without a pull request.
+
 ## [0.3.1]
 A patch release: the configurations stay editable with Versatile Thermostat 12, and the dashboard and the manifest agree on the version
 of `vtherm_api` they require.

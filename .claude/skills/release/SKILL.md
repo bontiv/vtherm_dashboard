@@ -73,18 +73,28 @@ only. Anything else (force push, deleting a published tag, a Release or a versio
 
    Fix anything that fails before going on.
 
-7. **Commit and tag.**
+7. **Commit on a release branch and wait for its CI.** The rules of `master` and of the tags require the checks `python`, `frontend`
+   and `checks` on the commit, and the tags cannot be deleted or moved. The CI runs on every branch `release/**`, so the commit gets
+   its checks there, then reaches `master` unchanged by a fast-forward, without a pull request.
+   - `git checkout -b release/<version>`, from the up-to-date `master` of step 3.
    - `git add -A` (only the files of steps 4 and 5 must be in `git status`), then `git commit -m "chore: release <version>"`. The
      message is exactly that, without trailers, as the earlier release commits.
-   - `git push origin master`: the commit only, not the tag yet.
-   - Wait for the CI of that commit to succeed before tagging. `gh run list --workflow ci.yml --commit $(git rev-parse HEAD)
-     --limit 1 --json databaseId,status,conclusion` gives its run (it can take a few seconds to appear), then
-     `gh run watch <id> --exit-status` waits for it. It runs in the background when the tool allows it: do not poll in a loop.
-   - If the CI fails, do not tag: read `gh run view <id> --log-failed`, fix the cause in a new commit on `master`, push it, and
-     wait for its CI again.
-   - `git tag v<version>`: a lightweight tag, as the earlier ones, on `HEAD` (the release commit, or the last fix), once its CI is green.
+   - `git push origin release/<version>`.
+   - `gh run list --workflow ci.yml --branch release/<version> --limit 1 --json databaseId,status,conclusion,headSha` gives its run
+     (it can take a few seconds to appear; `headSha` is `git rev-parse HEAD`), then `gh run watch <id> --exit-status` waits for it.
+     It runs in the background when the tool allows it: do not poll in a loop. Every job must succeed.
+   - If the CI fails: read `gh run view <id> --log-failed`, fix the cause in a new commit on the branch, push it, and wait for its CI
+     again. Nothing is on `master` and no tag exists yet.
 
-8. **Push the tag**: `git push origin v<version>`. The tag starts `release.yml`.
+8. **Merge, tag and push.**
+   - `git checkout master`, `git merge --ff-only release/<version>`, then `git push origin master`. The fast-forward keeps the commit
+     that the CI tested, so the rules of `master` accept it. If the fast-forward is refused, `master` moved: `git fetch origin`,
+     rebase the branch on `origin/master` (`git checkout release/<version>`, `git rebase origin/master`), push it with
+     `git push --force-with-lease origin release/<version>` (allowed: only `master` and the tags are protected), wait for its CI again,
+     and redo this step.
+   - `git tag v<version>`: a lightweight tag, as the earlier ones, on that same commit, then `git push origin v<version>`. The tag
+     starts `release.yml`.
+   - `git push --delete origin release/<version>`, then `git branch -d release/<version>`.
 
 9. **Follow the release.**
    - `gh run list --workflow release.yml --limit 3` gives the run of the tag (`headBranch` is the tag).
@@ -93,7 +103,7 @@ only. Anything else (force push, deleting a published tag, a Release or a versio
      `publish` and `publish-npm` must succeed.
    - `gh release view v<version>`: the Release exists, marked pre-release when the version has a suffix, with `vtherm_dashboard.zip`.
    - `npm view @vtherm/dashboard-sdk dist-tags`: `next` is the version for a pre-release, `latest` for a stable one.
-   - Report the CI run of step 7 and the CodeQL run of the push on `master` too.
+   - Report the CI run of step 7 too. The push on `master` starts a short CI (`python` and `frontend` only) and CodeQL; report them.
 
 10. **Report**: the commit, the tag, each job, the link of the Release and the npm tag.
 

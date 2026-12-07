@@ -17,7 +17,7 @@ If the user gives no version, read the current one in `package.json`, propose th
 next patch) and ask before going on.
 
 **Authorization**: the user's request to release authorizes the OpenSpec archive commit, the release commit, the tag and the pushes of this procedure, for that version
-only. Anything else (force push, deleting a published tag, a Release or a version on npm) needs its own confirmation.
+only. Anything else (force push of `master`, deleting a Release or a version on npm) needs its own confirmation.
 
 ## Steps
 1. **Archive the OpenSpec changes.** List the active changes: `ls openspec/changes` (ignore `archive`), or `openspec list`.
@@ -110,9 +110,17 @@ only. Anything else (force push, deleting a published tag, a Release or a versio
 ## When it fails
 Read the log of the failed job: `gh run view <id> --log-failed`.
 
-- **`validate`, `ci` or `package` fails**: nothing was published. Delete the tag (`git push --delete origin v<version>`, then
-  `git tag -d v<version>`), fix the cause in a new commit on `master`, push it, and go back to step 7 to tag the fixed commit. Ask the
-  user before deleting the tag.
+The rules of the repository forbid deleting or moving a tag `v*.*`, for everyone. A failed tag stays where it is.
+
+- **A job fails for a reason outside the code** (a network error, a service of GitHub or npm down): rerun it on the same tag,
+  `gh run rerun <id> --failed`.
+- **`validate`, `ci` or `package` fails because of the code**: nothing was published, but the tag cannot be reused. Release the next
+  version instead:
+  - The next version is the next suffix for a pre-release (`0.4.0-beta5` becomes `0.4.0-beta6`, `-rc.1` becomes `-rc.2`), the next
+    patch for a stable one (`0.3.1` becomes `0.3.2`). Ask the user to confirm it.
+  - Fix the cause in its own commit on a new branch `release/<next>`, from `master`.
+  - In `CHANGELOG.md`, rename the section `## [<version>]` to `## [<next>]`: the failed version was never published.
+  - Go back to step 4 with `<next>`, on that branch.
 - **`publish-npm` fails and the Release exists**: fix the cause, then rerun the job (`gh run rerun <id> --failed`). If the version is
   already on npm, the failure is harmless.
 - **The Release must be redone**: rerun the workflow, which replaces the archive of the existing Release.
@@ -121,4 +129,4 @@ Read the log of the failed job: `gh run view <id> --log-failed`.
 ## Guardrails
 - One version for everything: the five files, the lock, the sample range and the tag always agree.
 - Do not change anything else in the release commit. A fix found on the way goes into its own commit, before the release commit.
-- Do not tag a commit whose CI is red, and do not force push `master` or a tag.
+- Do not tag a commit whose CI is red, and do not force push `master` or a tag. Never try to delete or move a tag `v*.*`.

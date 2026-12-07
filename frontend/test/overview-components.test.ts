@@ -54,25 +54,38 @@ describe("the gauge", () => {
     expect(meter.getAttribute("aria-valuetext")).toBe("19,5 °C");
     expect(root(gauge).querySelector(".value")?.textContent).toBe("19,5 °C");
     expect(root(gauge).querySelector(".detail")?.textContent?.replace(/\s+/g, " ").trim()).toBe("consigne 21 °C");
-    // The fallback drawing: the arc of the range, the level reached, and the marker.
+    // The drawing: the arc of the range, the level reached, and the arrow of the marker.
     expect(root(gauge).querySelector("svg .track")).not.toBeNull();
     expect(root(gauge).querySelector("svg .level")).not.toBeNull();
     expect(root(gauge).querySelector("svg .marker")).not.toBeNull();
   });
 
-  it("is drawn by its own arc when ha-gauge is not defined, and by ha-gauge when it is, with the same accessible name", async () => {
+  it("marks the marker with an arrow turned to its place on the arc, and draws no line across the arc", async () => {
+    const props = { hass: hassIn("en"), value: 19.5, min: 7, max: 35, markerLabel: "setpoint", unit: "°C", text: await textIn("en") };
+    const arrowOf = async (marker: number) => root(await mount<VThermGauge>("vtherm-gauge", { ...props, marker })).querySelector("svg .marker");
+    const middle = await arrowOf(21);
+    expect(middle?.tagName.toLowerCase()).toBe("path");
+    expect(middle?.getAttribute("transform")).toBe("translate(50 50) rotate(90)");
+    expect((await arrowOf(7))?.getAttribute("transform")).toBe("translate(50 50) rotate(0)");
+    // A marker beyond the range stays on the end of the arc.
+    expect((await arrowOf(40))?.getAttribute("transform")).toBe("translate(50 50) rotate(180)");
+    expect(middle?.closest("svg")?.querySelector("line")).toBeNull();
+  });
+
+  it("draws its own arc and writes its value once, whether ha-gauge is defined or not, with the same accessible name", async () => {
     const props = { hass: hassIn("en"), value: 19.5, min: 7, max: 35, marker: 21, markerLabel: "setpoint", unit: "°C", text: await textIn("en") };
-    const fallback = await mount<VThermGauge>("vtherm-gauge", props);
+    const without = await mount<VThermGauge>("vtherm-gauge", props);
     expect(customElements.get("ha-gauge")).toBeUndefined();
-    const name = root(fallback).querySelector("[role=meter]")?.getAttribute("aria-label");
+    const name = root(without).querySelector("[role=meter]")?.getAttribute("aria-label");
     expect(name).toBe("19.5 on a range of 7 to 35, setpoint 21");
     customElements.define("ha-gauge", class extends HTMLElement {});
-    const native = await mount<VThermGauge>("vtherm-gauge", props);
-    const gauge = root(native).querySelector("ha-gauge") as HTMLElement & { min: number; max: number; value: number; valueText: string };
-    expect(gauge).not.toBeNull();
-    expect([gauge.min, gauge.max, gauge.value, gauge.valueText]).toEqual([7, 35, 19.5, "19.5 °C"]);
-    expect(root(native).querySelector("svg")).toBeNull();
-    expect(root(native).querySelector("[role=meter]")?.getAttribute("aria-label")).toBe(name);
+    const withHa = await mount<VThermGauge>("vtherm-gauge", props);
+    for (const gauge of [without, withHa]) {
+      expect(root(gauge).querySelector("ha-gauge")).toBeNull();
+      expect(root(gauge).querySelector("svg .track")).not.toBeNull();
+      expect([...root(gauge).querySelectorAll(".value")].map((value) => value.textContent)).toEqual(["19.5 °C"]);
+      expect(root(gauge).querySelector("[role=meter]")?.getAttribute("aria-label")).toBe(name);
+    }
   });
 
   it("shows a dash, never a 0, for a value that cannot be read", async () => {

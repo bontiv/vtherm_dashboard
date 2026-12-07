@@ -98,15 +98,6 @@ export const climateAttributes = {
   maxTemperature: (climate: HassState | undefined) => numberOf(attributesOf(climate)["max_temp"]),
   /** The outdoor temperature of the thermostat. */
   extTemperature: (climate: HassState | undefined) => numberOf(specificOf(climate)["ext_current_temperature"]),
-  /** The setpoint that the user asked for, and the one that Versatile Thermostat applies. */
-  requestedTarget: (climate: HassState | undefined) => {
-    const requested = attributesOf(climate)["requested_state"];
-    return isRecord(requested) ? numberOf(requested["target_temperature"]) : undefined;
-  },
-  appliedTarget: (climate: HassState | undefined) => {
-    const current = attributesOf(climate)["current_state"];
-    return isRecord(current) ? numberOf(current["target_temperature"]) : undefined;
-  },
   /** The HVAC mode, which is the state of the entity, and the HVAC action. */
   hvacMode: (climate: HassState | undefined) => (climate === undefined || isUnavailable(climate) ? undefined : climate.state),
   hvacAction: (climate: HassState | undefined) => textOf(attributesOf(climate)["hvac_action"]),

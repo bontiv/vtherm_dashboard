@@ -145,10 +145,12 @@ describe("the widget Temperature", () => {
     expect(deepText(element)).toContain("Température");
   });
 
-  it("shows the setpoint asked for and the one applied when a feature changed it", async () => {
-    const hass = vthermHass("over_switch", { current_state: { hvac_mode: "heat", target_temperature: 17, preset: "comfort" } });
-    expect(deepText(await render(WIDGET_IDS.temperature, hass, "fr"))).toContain("21 → 17 °C");
-    expect(deepFindAll(await render(WIDGET_IDS.temperature, vthermHass(), "fr"), ".requested")).toHaveLength(0);
+  it("marks the setpoint that applies when a feature changed it, without a line of the setpoint asked for", async () => {
+    const hass = vthermHass("over_switch", { temperature: 17, current_state: { hvac_mode: "heat", target_temperature: 17, preset: "comfort" } });
+    const element = await render(WIDGET_IDS.temperature, hass, "fr");
+    expect(meterName(element)).toBe("19,5 sur une plage de 7 à 35, consigne 17");
+    expect(deepText(element)).not.toContain("21 → 17");
+    expect(deepFindAll(element, ".requested")).toHaveLength(0);
   });
 
   it("shows a dash for a missing outdoor temperature, and keeps the gauge", async () => {

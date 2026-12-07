@@ -13,7 +13,6 @@ export const CORE_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.temperature.room": { en: "Room temperature", fr: "Température de la pièce", de: "Raumtemperatur" },
   "widget.temperature.setpoint": { en: "setpoint", fr: "consigne", de: "Sollwert" },
   "widget.temperature.outdoor": { en: "Outdoor", fr: "Extérieure", de: "Außen" },
-  "widget.temperature.requested": { en: "Requested → applied", fr: "Demandée → appliquée", de: "Angefordert → angewendet" },
   "widget.temperature.regulated": { en: "Regulated setpoint", fr: "Consigne régulée", de: "Geregelter Sollwert" },
 
   "widget.mode.title": { en: "Mode and action", fr: "Mode et action", de: "Modus und Aktion" },

@@ -18,6 +18,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   have to be given in the order of the devices. A saved entity list with an empty position is refused on its field.
 - Each valve card shows the curve of its own valve, drawn as a step line that shows the effect of the regulation threshold. The
   regulation threshold is also shown, in %, among the settings shared by the valves of the valve regulation.
+- The **Temperature** widget no longer shows the line "Requested → applied" (issue #42): its gauge already marks the setpoint that
+  applies, and the **Alerts** widget says which feature changed it.
+- Every gauge of the dashboard has the same drawing in every tab: it no longer switches to the gauge of Home Assistant once a Gauge card
+  has been opened, where its value was written twice. The value is written once, under the arc, and the setpoint or the threshold is
+  marked by an arrow on the arc, as on the gauges of Home Assistant, instead of a line across it.
 
 ### Fixed
 - The help of the **Algorithm** field no longer shows `{plugins_link}`, and the description of the **Humidity** tab no longer shows
@@ -39,6 +44,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - The CI also runs on a push to a branch `release/**`, and a push to `master` runs only `python` and `frontend`. A release commits on
   `release/<version>`, waits for its CI, then fast-forwards `master` and tags the same commit: the checks that the rules of `master` and
   of the tags require are already on it, without a pull request.
+
+### For plugin authors
+- `vtherm-gauge` never renders `ha-gauge` any more: it always draws its own arc, and its marker is an arrow (`svg .marker`, a `path`)
+  instead of a `line`.
 
 ## [0.3.1]
 A patch release: the configurations stay editable with Versatile Thermostat 12, and the dashboard and the manifest agree on the version

@@ -20,7 +20,10 @@ function statusOf(climate: unknown): WidgetCardStatus {
   return climate === undefined || isUnavailable(climate as never) ? "unavailable" : "ready";
 }
 
-/** The temperature of the room and its setpoint on a gauge, the outdoor temperature, and the setpoints that a feature changed. */
+/**
+ * The temperature of the room on a gauge whose marker is the setpoint that applies, the outdoor temperature, and the regulated setpoint
+ * when its sensor exists. The Alerts widget says which feature changed the setpoint.
+ */
 export class TemperatureWidget extends NativeWidget {
   static override styles = widgetStyles;
 
@@ -28,8 +31,6 @@ export class TemperatureWidget extends NativeWidget {
     const { climate, ...runtime } = this.runtime;
     const unit = temperatureUnit(this.hass);
     const temperature = (value: number | undefined) => ({ text: value === undefined ? MISSING : withUnit(formatNumber(this.hass, value), unit), available: value !== undefined });
-    const requested = read.requestedTarget(climate);
-    const applied = read.appliedTarget(climate);
     const regulated = sensorOf(this.hass, { climate, ...runtime }, "regulated_temperature");
     // An unavailable thermostat keeps its gauge, which shows "—" and says that the temperature is unavailable.
     return html`<vtherm-widget-card .heading=${this.text("widget.temperature.title")} .text=${this.text}>
@@ -46,14 +47,6 @@ export class TemperatureWidget extends NativeWidget {
           .text=${this.text}
         ></vtherm-gauge>
         <vtherm-value-row .label=${this.text("widget.temperature.outdoor")} .value=${temperature(read.extTemperature(climate))} .text=${this.text}></vtherm-value-row>
-        ${requested !== undefined && applied !== undefined && requested !== applied
-          ? html`<vtherm-value-row
-              class="requested"
-              .label=${this.text("widget.temperature.requested")}
-              .value=${{ text: `${formatNumber(this.hass, requested)} → ${withUnit(formatNumber(this.hass, applied), unit)}`, available: true }}
-              .text=${this.text}
-            ></vtherm-value-row>`
-          : undefined}
         ${regulated.entityId === undefined
           ? undefined
           : html`<vtherm-value-row

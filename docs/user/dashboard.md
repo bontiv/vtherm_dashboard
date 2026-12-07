@@ -140,9 +140,9 @@ the plugin says before you use them.
 The overview of a thermostat shows up to twenty cards, in this order. A card whose feature the thermostat does not have is not shown.
 The values come from the `climate` entity of the thermostat and from the sensors that Versatile Thermostat creates for it.
 
-- **Temperature**: the temperature of the room on a gauge whose ends are the minimum and the maximum of the setpoint, with the setpoint
-  marked on it; the outdoor temperature of the thermostat; "requested → applied" when a feature (an open window, load shedding…) applies
-  another setpoint than the one asked for; and the regulated setpoint of a thermostat over a climate that regulates.
+- **Temperature**: the temperature of the room on a gauge whose ends are the minimum and the maximum of the setpoint, with an arrow on
+  the setpoint that applies, even when a feature (an open window, load shedding…) changed it; the outdoor temperature of the thermostat;
+  and the regulated setpoint of a thermostat over a climate that regulates. The Alerts card says which feature changed the setpoint.
 - **Mode and action**: the mode (heating, cooling, off…) and what the thermostat does now (heating now, idle…), with the reason of an
   off or of a mode that was not asked for (window open, sleep mode, central mode…). The sleep mode and the central mode that applies are
   shown only when they apply. A reason that the dashboard does not know yet is shown as Versatile Thermostat writes it.

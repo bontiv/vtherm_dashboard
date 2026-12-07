@@ -19,6 +19,12 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - Each valve card shows the curve of its own valve, drawn as a step line that shows the effect of the regulation threshold. The
   regulation threshold is also shown, in %, among the settings shared by the valves of the valve regulation.
 
+### Fixed
+- The help of the **Algorithm** field no longer shows `{plugins_link}`, and the description of the **Humidity** tab no longer shows
+  `{humidity_detected}` (#35). These texts of Versatile Thermostat have a parameter that only its config flow fills: the field keeps its
+  hint, which already says that other algorithms come as plugins, and the tab has its own description, while the detected sensor stays
+  suggested under the sensor field.
+
 ### For plugin authors
 - `size.rows` is now a number of rows of 120 px of the grid, no longer a minimal height in units of 140 px: `rows: 2` gives a card of
   256 px instead of at least 296 px, `rows: 3` 392 px, and a widget without `size` takes one row, at least 120 px high. A card still
@@ -28,6 +34,8 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   [Size and grid](docs/plugins/hooks-and-placement.md#size-and-grid).
 
 ### For contributors
+- The generator of the catalogs of the native plugins no longer takes a text of Versatile Thermostat that has a parameter: an optional
+  one is left out, and a required one fails the generation until `scripts/native-texts.ts` gives a text of the dashboard.
 - The CI also runs on a push to a branch `release/**`, and a push to `master` runs only `python` and `frontend`. A release commits on
   `release/<version>`, waits for its CI, then fast-forwards `master` and tags the same commit: the checks that the rules of `master` and
   of the tags require are already on it, without a pull request.

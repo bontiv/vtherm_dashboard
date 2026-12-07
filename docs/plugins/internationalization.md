@@ -137,6 +137,11 @@ the explanation in its panel, or the help of Versatile Thermostat when it is ano
 to the help of a field (see [Help of a field](plugin-development.md#help-of-a-field)). The texts of the diagrams (`diagram.<id>.*`)
 are those of the dashboard: a plugin that shows a diagram of the library does not translate them.
 
+The generator never takes a text of Versatile Thermostat that has a parameter such as `{plugins_link}`: only the config flow of
+Versatile Thermostat gives it a value, so the dashboard would show it as it is. An optional text, the help of a field or the
+description of a tab, is left out. A required text, a title, a label, an option, a preset or an error message, is reported as missing
+and the generation fails until `scripts/native-texts.ts` gives the text of the dashboard for its key.
+
 ## Texts of the server
 
 The server never sends text for the user, only stable error codes such as `unknown_entity`. Your plugin translates them with

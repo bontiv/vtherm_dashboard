@@ -51,8 +51,35 @@ function stepText(source: VthermTranslation, preferredSteps: readonly string[], 
   return undefined;
 }
 
+/** A parameter `{name}` of a text, as the SDK reads it. */
+const PARAMETER = /\{[A-Za-z_][A-Za-z0-9_]*\}/;
+
+/**
+ * Whether a text has a parameter `{name}`. In the translations of Versatile Thermostat, only its config flow gives the parameters a
+ * value (`description_placeholders`): the dashboard would show them as they are.
+ *
+ * @param text - The text.
+ */
+export function hasParameter(text: string): boolean {
+  return PARAMETER.test(text);
+}
+
+/** The texts of a key in each language; a language can have none. */
+type Texts = Partial<Record<Language, string | undefined>>;
+
+/** Whether the texts of Versatile Thermostat can be taken as they are: every language has one, without a parameter. */
+function usable(texts: Texts): boolean {
+  return LANGUAGES.every((language) => {
+    const text = texts[language];
+    return text !== undefined && !hasParameter(text);
+  });
+}
+
 /**
  * Build the catalogs of a native plugin.
+ *
+ * A text of Versatile Thermostat that has a parameter is never taken: an optional one (the help of a field, the description of a
+ * tab) is left out, and a required one is missing until `scripts/native-texts.ts` gives the text of the dashboard.
  *
  * @param plugin - The identifier of the plugin.
  * @param vtherm - The translations of Versatile Thermostat.
@@ -61,18 +88,31 @@ function stepText(source: VthermTranslation, preferredSteps: readonly string[], 
 export function buildCatalogs(plugin: string, vtherm: Record<Language, VthermTranslation>): { catalogs: Catalogs; missing: string[] } {
   const catalogs: Catalogs = { en: {}, fr: {}, de: {} };
   const missing: string[] = [];
-  const add = (key: string, texts: Partial<Record<Language, string | undefined>>): void => {
+  const own = PLUGIN_TEXTS[plugin] ?? {};
+  const fromText = (text: Text): Record<Language, string> => ({ en: text.en, fr: text.fr, de: text.de });
+  const vthermTexts = (read: (source: VthermTranslation) => string | undefined): Texts => Object.fromEntries(LANGUAGES.map((language) => [language, read(vtherm[language])]));
+  /** Add the texts of a key; `fromVtherm` says that they come from Versatile Thermostat, whose texts with a parameter are refused. */
+  const add = (key: string, texts: Texts, fromVtherm = false): void => {
     for (const language of LANGUAGES) {
       const text = texts[language];
       if (text === undefined) {
         missing.push(`${plugin}: ${language} has no text for '${key}'`);
+      } else if (fromVtherm && hasParameter(text)) {
+        missing.push(`${plugin}: ${language} has no text for '${key}': the text of Versatile Thermostat has a parameter that only its config flow fills (${text})`);
       } else {
         catalogs[language][key] = text.trim();
       }
     }
   };
-  const fromText = (text: Text): Record<Language, string> => ({ en: text.en, fr: text.fr, de: text.de });
-  const own = PLUGIN_TEXTS[plugin] ?? {};
+  /** The text of the dashboard for a key when it has one, otherwise the one of Versatile Thermostat. */
+  const addOwnOrVtherm = (key: string, read: (source: VthermTranslation) => string | undefined): void => {
+    const text = own[key];
+    if (text !== undefined) {
+      add(key, fromText(text));
+    } else {
+      add(key, vthermTexts(read), true);
+    }
+  };
 
   for (const [key, text] of Object.entries(COMMON_TEXTS)) {
     add(key, fromText(text));
@@ -80,12 +120,14 @@ export function buildCatalogs(plugin: string, vtherm: Record<Language, VthermTra
   const tabs = TAB_DEFINITIONS.filter((definition) => definition.plugin === plugin);
   for (const definition of tabs) {
     // A title or description of the dashboard takes precedence over the one of Versatile Thermostat.
-    const titleKey = `title.${definition.tab}`;
-    add(titleKey, own[titleKey] !== undefined ? fromText(own[titleKey]) : Object.fromEntries(LANGUAGES.map((language) => [language, vtherm[language].config.step["menu"]?.menu_options?.[definition.tab]])));
+    addOwnOrVtherm(`title.${definition.tab}`, (source) => source.config.step["menu"]?.menu_options?.[definition.tab]);
     const descriptionKey = `description.${definition.tab}`;
-    const description = own[descriptionKey] !== undefined ? fromText(own[descriptionKey]) : Object.fromEntries(LANGUAGES.map((language) => [language, vtherm[language].config.step[definition.tab]?.description]));
-    if (LANGUAGES.every((language) => description[language] !== undefined)) {
-      add(`description.${definition.tab}`, description);
+    const ownDescription = own[descriptionKey];
+    const description = vthermTexts((source) => source.config.step[definition.tab]?.description);
+    if (ownDescription !== undefined) {
+      add(descriptionKey, fromText(ownDescription));
+    } else if (usable(description)) {
+      add(descriptionKey, description, true);
     }
   }
   // A field that a tab borrows from another step has its texts in that step.
@@ -93,10 +135,10 @@ export function buildCatalogs(plugin: string, vtherm: Record<Language, VthermTra
   for (const field of fieldsOfPlugin(plugin).sort((first, second) => first.key.localeCompare(second.key))) {
     const labelKey = `field.${field.key}`;
     if (!(labelKey in catalogs.en)) {
-      add(labelKey, own[labelKey] !== undefined ? fromText(own[labelKey]) : Object.fromEntries(LANGUAGES.map((language) => [language, stepText(vtherm[language], steps, "data", field.key)])));
-      const help = Object.fromEntries(LANGUAGES.map((language) => [language, stepText(vtherm[language], steps, "data_description", field.key)]));
-      if (LANGUAGES.every((language) => help[language] !== undefined)) {
-        add(`help.${field.key}`, help);
+      addOwnOrVtherm(labelKey, (source) => stepText(source, steps, "data", field.key));
+      const help = vthermTexts((source) => stepText(source, steps, "data_description", field.key));
+      if (usable(help)) {
+        add(`help.${field.key}`, help, true);
       }
     }
     if (field.kind === "select") {
@@ -104,7 +146,7 @@ export function buildCatalogs(plugin: string, vtherm: Record<Language, VthermTra
       for (const option of field.options ?? []) {
         const key = `option.${translationKey}.${option}`;
         if (!(key in catalogs.en)) {
-          add(key, own[key] !== undefined ? fromText(own[key]) : Object.fromEntries(LANGUAGES.map((language) => [language, vtherm[language].selector[translationKey]?.options[option]])));
+          addOwnOrVtherm(key, (source) => source.selector[translationKey]?.options[option]);
         }
       }
     }
@@ -112,7 +154,7 @@ export function buildCatalogs(plugin: string, vtherm: Record<Language, VthermTra
   if (tabs.some((definition) => definition.thermostat?.({}).presets === true)) {
     // The names of the preset temperatures, which are number entities of Versatile Thermostat.
     for (const preset of Object.keys(vtherm.en.entity?.number ?? {}).sort()) {
-      add(`preset.${preset}`, Object.fromEntries(LANGUAGES.map((language) => [language, vtherm[language].entity?.number?.[preset]?.name])));
+      add(`preset.${preset}`, vthermTexts((source) => source.entity?.number?.[preset]?.name), true);
     }
   }
   for (const [key, text] of Object.entries(own)) {
@@ -123,16 +165,19 @@ export function buildCatalogs(plugin: string, vtherm: Record<Language, VthermTra
   return { catalogs, missing };
 }
 
-/** Build the messages of the error codes, in the three languages. */
+/** Build the messages of the error codes, in the three languages. A message of Versatile Thermostat that has a parameter is missing. */
 export function buildErrorCatalogs(vtherm: Record<Language, VthermTranslation>): { catalogs: Catalogs; missing: string[] } {
   const catalogs: Catalogs = { en: {}, fr: {}, de: {} };
   const missing: string[] = [];
   const codes = new Set([...Object.keys(vtherm.en.config.error), ...Object.keys(ERROR_TEXTS)]);
   for (const code of [...codes].sort()) {
     for (const language of LANGUAGES) {
-      const text = ERROR_TEXTS[code]?.[language] ?? vtherm[language].config.error[code];
+      const own = ERROR_TEXTS[code]?.[language];
+      const text = own ?? vtherm[language].config.error[code];
       if (text === undefined) {
         missing.push(`errors: ${language} has no text for '${code}'`);
+      } else if (own === undefined && hasParameter(text)) {
+        missing.push(`errors: ${language} has no text for '${code}': the text of Versatile Thermostat has a parameter that only its config flow fills (${text})`);
       } else {
         catalogs[language][`error.${code}`] = text.trim();
       }

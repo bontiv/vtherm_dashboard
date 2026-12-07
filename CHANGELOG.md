@@ -8,6 +8,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.3.1]
+A patch release: the configurations stay editable with Versatile Thermostat 12, and the dashboard and the manifest agree on the version
+of `vtherm_api` they require.
+
 ### Changed
 
 - The configurations are editable for Versatile Thermostat `>=10.6.6,<13.0` instead of `>=10.6.6,<12.0`: the whole 12.x line is now the
@@ -16,6 +20,15 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - `MIN_VTHERM_API_VERSION` is `0.13.1`, as the requirement of `manifest.json`, instead of `0.11.0`. The manifest has required
   `vtherm_api>=0.13.1` since 0.2.0 without the check following it, so an installation cannot see a new restart issue. A test now
   compares the two declarations so that they cannot drift again.
+
+### For contributors
+- `README.md` exists in English, in French (`README.fr.md`) and in German (`README.de.md`), with screenshots and the buttons that open
+  the installation in the Marketplace or in HACS.
+- A pull request can be reviewed on demand: a comment `/kiro-review` from an owner or a collaborator runs the Kiro reviewer, which the
+  workflow `.github/workflows/kiro-review.yml` starts.
+
+### For plugin authors
+- Nothing changes for plugins.
 
 ## [0.3.0]
 The stable release of 0.3: the list of the thermostats by floor, the Auto TPI learning commands, the deprecation notices and a reload after an update. It contains everything of 0.3.0-beta1.

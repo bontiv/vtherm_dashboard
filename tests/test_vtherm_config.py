@@ -106,8 +106,13 @@ def test_unknown_entry(hass: HomeAssistant) -> None:
         (2, 5, "11.99.0", False),
         (2, 4, "10.6.5", True),
         (2, 5, "10.0.0", True),
-        (2, 4, "12.0.0", True),
-        (2, 5, "12.0.0", True),
+        (2, 4, "12.0.0", False),
+        (2, 5, "12.0.0", False),
+        (2, 5, "12.0.0-beta2", False),
+        (2, 5, "12.9.9", False),
+        (2, 5, "13.0.0", True),
+        (2, 5, "13.0.0-beta1", True),
+        (2, 5, "14.0.0", True),
         (2, 5, None, True),
         (1, 9, "11.0.0", True),
         (3, 0, "11.0.0", True),
@@ -117,7 +122,7 @@ def test_unknown_entry(hass: HomeAssistant) -> None:
 def test_a_configuration_is_editable_for_the_supported_configuration_major_and_package_range(hass: HomeAssistant, version, minor_version, vtherm_version, read_only) -> None:
     """An entry is editable when its configuration major is the supported one and the package is in the supported range, whatever its minor version."""
     entry = add_entry(hass, "thermostat_over_switch", "Salon", version=version, minor_version=minor_version)
-    package = None if vtherm_version is None else parse_version(vtherm_version)
+    package = None if vtherm_version is None else vtherm_config.parse_vtherm_version(vtherm_version)
     view = read_config(hass, entry.entry_id, package)
     assert view.read_only_reason == (READ_ONLY_NEWER_VERSION if read_only else None)
     assert list_thermostats(hass, package)[0].read_only is read_only
@@ -163,7 +168,7 @@ def test_views_are_json_serializable(hass: HomeAssistant) -> None:
 def test_the_supported_version_is_declared() -> None:
     """The dashboard declares the version of configuration that it supports."""
     assert SUPPORTED_CONFIG_VERSION == (2, 5)
-    assert SUPPORTED_VTHERM_VERSIONS == ">=10.6.6,<12.0"
+    assert SUPPORTED_VTHERM_VERSIONS == ">=10.6.6,<13.0"
     assert READ_ONLY_NEWER_VERSION == "config_version_newer"
 
 

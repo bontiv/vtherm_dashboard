@@ -28,7 +28,7 @@ export interface ThermostatList {
   readonly central_config_id: string | null;
   /** The version and the minor version of the configuration that the embedded schema describes. It is not the editing rule. */
   readonly supported_config_version: readonly number[];
-  /** The versions of the Versatile Thermostat package that the dashboard has verified, for example `>=10.6.6,<12.0`. Absent from a backend that predates it. */
+  /** The versions of the Versatile Thermostat package that the dashboard has verified, for example `>=10.6.6,<13.0`: a floor plus the next excluded major. Absent from a backend that predates it. */
   readonly supported_vtherm_versions?: string;
 }
 

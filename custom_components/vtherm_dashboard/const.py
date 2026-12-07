@@ -8,13 +8,14 @@ DOMAIN = "vtherm_dashboard"
 TITLE = "Versatile Thermostat"
 """The title of the configuration entry."""
 
-SUPPORTED_VTHERM_VERSIONS = ">=10.6.6,<12.0"
+SUPPORTED_VTHERM_VERSIONS = ">=10.6.6,<13.0"
 """The versions of the Versatile Thermostat package that the dashboard has verified, as a constraint of `version_constraints`.
 
-Only the numeric release of the installed version is compared, so a pre-release counts as its release. Another version is read-only.
+The verified line is the 12.x one: everything from 10.6.6 up to the next major is editable, and a 13.x version is read-only until the
+ceiling is raised. Only the numeric release of the installed version is compared, so a pre-release counts as its release.
 """
 
-MIN_VTHERM_API_VERSION = "0.11.0"
+MIN_VTHERM_API_VERSION = "0.13.1"
 """The minimum version of `vtherm_api`. It must match the requirement of `manifest.json`."""
 
 ISSUE_RESTART_REQUIRED = "restart_required"

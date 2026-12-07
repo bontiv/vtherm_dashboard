@@ -64,7 +64,7 @@ that fails does not undo the configuration, and is reported on its field.
 ## Versions of Versatile Thermostat
 
 - An entry is editable when its configuration major version is `SUPPORTED_CONFIG_VERSION[0]` and the installed Versatile Thermostat
-  package is in `SUPPORTED_VTHERM_VERSIONS` (`const.py`, `>=10.6.6,<12.0`). Only its numeric release is compared: `11.0.0.beta1` counts as `11.0.0`. The minor version of the configuration does not matter. Any other
+  package is in `SUPPORTED_VTHERM_VERSIONS` (`const.py`, `>=10.6.6,<13.0`). Only its numeric release is compared: `11.0.0.beta1` counts as `11.0.0`. The minor version of the configuration does not matter. Any other
   entry, or a package version that is absent or unreadable, is shown read-only (`config_version_newer`), and saving it gives
   `config_version_unsupported`. The package version comes from `async_get_integration` (`async_vtherm_version` in `vtherm_config.py`), so the
   WebSocket commands that read are asynchronous and pass the version to the builders.
@@ -82,7 +82,7 @@ When Versatile Thermostat changes:
 2. For each difference of `test_schema_drift.py`, update the native tab that shows the form.
 3. Run `pytest tests/test_schema_drift.py --update-schemas` to write the new description, and commit it with the change of the tab.
 4. If the version of configuration changed, review the migration of Versatile Thermostat, then update `SUPPORTED_CONFIG_VERSION`.
-5. If the supported versions of the package changed, update `SUPPORTED_VTHERM_VERSIONS`. A test compares the manifest of the checkout with the range.
+5. If the supported versions of the package changed, update `SUPPORTED_VTHERM_VERSIONS`: the range is a floor plus the next excluded major, so a new verified line only raises the ceiling. A test compares the manifest of the checkout with the range.
 
 ## Add a step
 

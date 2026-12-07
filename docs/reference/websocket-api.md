@@ -116,7 +116,7 @@ Lists the thermostats, ordered by name, and tells whether a central configuratio
 | `has_central_config` | `boolean` | Whether the central configuration exists. |
 | `central_config_id` | `string` or `null` | The identifier of the central configuration. |
 | `supported_config_version` | `list` | The version and the minor version of configuration that the embedded schema describes, for example `[2, 5]`. It is not the editing rule. |
-| `supported_vtherm_versions` | `string` | The versions of the Versatile Thermostat package that the dashboard has verified, for example `>=10.6.6,<12.0`. Only the numeric release of the installed version is compared, so `11.0.0.beta1` counts as `11.0.0`. A client of an older dashboard may not receive it. |
+| `supported_vtherm_versions` | `string` | The versions of the Versatile Thermostat package that the dashboard has verified, for example `>=10.6.6,<13.0`: a floor plus the next excluded major. Only the numeric release of the installed version is compared, so `11.0.0.beta1` counts as `11.0.0`. A client of an older dashboard may not receive it. |
 
 Where each thermostat is, read from the registries of Home Assistant. Every field is `null` when the registries do not have it, for
 example for a thermostat that is not loaded.

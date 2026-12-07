@@ -8,6 +8,15 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Changed
+
+- The configurations are editable for Versatile Thermostat `>=10.6.6,<13.0` instead of `>=10.6.6,<12.0`: the whole 12.x line is now the
+  verified one, so an installation of `12.0.0-beta2` is no longer read-only. Only the numeric release of the installed version is
+  compared, so a pre-release counts as its release and `13.0.0-beta1` stays read-only until the ceiling is raised.
+- `MIN_VTHERM_API_VERSION` is `0.13.1`, as the requirement of `manifest.json`, instead of `0.11.0`. The manifest has required
+  `vtherm_api>=0.13.1` since 0.2.0 without the check following it, so an installation cannot see a new restart issue. A test now
+  compares the two declarations so that they cannot drift again.
+
 ## [0.3.0]
 The stable release of 0.3: the list of the thermostats by floor, the Auto TPI learning commands, the deprecation notices and a reload after an update. It contains everything of 0.3.0-beta1.
 

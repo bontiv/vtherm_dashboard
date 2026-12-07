@@ -1264,6 +1264,13 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
   },
   core_humidity: {
     ...HUMIDITY_WIDGET_TEXTS,
+    // The description of Versatile Thermostat names the detected sensor with a parameter that only its config flow fills: the tab
+    // shows that sensor as the suggestion of the field instead.
+    "description.humidity": {
+      en: "Use an external humidity sensor.",
+      fr: "Utilisez un capteur d'humidité externe.",
+      de: "Externen Luftfeuchtigkeitssensor verwenden.",
+    },
     ...helpOf(["use_humidity_feature", "humidity_sensor_entity_id"]),
   },
 };

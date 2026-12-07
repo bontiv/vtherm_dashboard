@@ -244,6 +244,17 @@ Le dashboard SHALL déclarer, à la lecture de la liste des thermostats, la plag
 - **WHEN** le schéma embarqué décrit la version de configuration 2.4 alors que l'entrée éditée est en version mineure 5
 - **THEN** la version déclarée reste 2.4, et l'édition n'est pas refusée pour autant
 
+### Requirement: Alignement de la version minimale de vtherm_api
+Le dashboard SHALL déclarer une version minimale de `vtherm_api` identique à celle que son `manifest.json` exige, et une divergence SHALL faire échouer la suite de tests avant publication.
+
+#### Scenario: Version minimale alignée
+- **WHEN** la version minimale déclarée par le code est égale au requirement `vtherm_api` du manifeste
+- **THEN** la vérification faite au chargement porte la même exigence que le paquet installé par Home Assistant et aucun contrôle supplémentaire n'est requis
+
+#### Scenario: Divergence entre le code et le manifeste
+- **WHEN** le manifeste exige une version de `vtherm_api` différente de la version minimale déclarée par le code
+- **THEN** la suite de tests échoue en nommant les deux valeurs
+
 ### Requirement: Lecture seule annoncée par une raison
 Le dashboard SHALL annoncer chaque configuration en lecture seule avec une raison technique stable, et SHALL appliquer la même décision au chemin d'écriture qu'au chemin de lecture, de sorte qu'une écriture sur une configuration en lecture seule soit refusée avec la même raison.
 

@@ -359,38 +359,32 @@ VALVE_REGULATION = {"auto_regulation_mode": "auto_regulation_valve"}
 
 
 @pytest.mark.parametrize(
-    ("changes", "tab", "field", "code"),
+    ("changes", "expected"),
     [
         (
             {"type": VALVE_REGULATION, "valve_regulation": {"opening_degree_entity_ids": [None, "number.opening2"]}},
-            "valve_regulation",
-            "opening_degree_entity_ids",
-            "valve_regulation_nb_entities_incorrect",
+            ("valve_regulation", "opening_degree_entity_ids", "valve_regulation_nb_entities_incorrect"),
         ),
         (
             {
                 "type": VALVE_REGULATION,
                 "valve_regulation": {"opening_degree_entity_ids": ["number.opening1", "number.opening2"], "closing_degree_entity_ids": ["number.valve", None]},
             },
-            "valve_regulation",
-            "closing_degree_entity_ids",
-            "valve_regulation_nb_entities_incorrect",
+            ("valve_regulation", "closing_degree_entity_ids", "valve_regulation_nb_entities_incorrect"),
         ),
         (
             {"type": {"sync_device_internal_temp": True}, "sync_device_internal_temp": {"sync_entity_ids": ["number.opening1", ""]}},
-            "sync_device_internal_temp",
-            "sync_entity_ids",
-            "sync_device_internal_temp_nb_entities_incorrect",
+            ("sync_device_internal_temp", "sync_entity_ids", "sync_device_internal_temp_nb_entities_incorrect"),
         ),
     ],
 )
-async def test_a_device_without_its_entity_is_refused_before_the_flow_opens(hass: HomeAssistant, writer: ConfigWriter, changes, tab, field, code) -> None:
+async def test_a_device_without_its_entity_is_refused_before_the_flow_opens(hass: HomeAssistant, writer: ConfigWriter, changes, expected) -> None:
     """A list of entities per device with an empty position is refused on its field, and nothing is written."""
     await create_central(hass, writer)
     entry = await create_thermostat(hass, writer, "thermostat_over_climate", "Chambre", ["climate.ac", "climate.ac2"])
     before = dict(entry.data)
     result = await writer.async_update(entry.entry_id, changes)
-    assert (result.ok, codes(result)) == (False, [(tab, field, code)])
+    assert (result.ok, codes(result)) == (False, [expected])
     assert dict(entry.data) == before
     assert flows_in_progress(hass) == 0
 

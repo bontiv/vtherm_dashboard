@@ -54,6 +54,14 @@ Rules that come from the flow:
   without a word. The thresholds of the automatic window detection, once a window sensor is saved, are such a case.
 - Turning a feature off in `features` makes the flow remove the values of the feature when it finalizes.
 
+A rule that the driver adds, before it opens any flow:
+
+- The lists that hold one entity per underlying device (`opening_degree_entity_ids`, `closing_degree_entity_ids`,
+  `sync_entity_ids`) keep an empty position for a device without its entity, so that each entity stays in front of its device. A
+  list with an empty position is refused on its field with the code of Versatile Thermostat for a wrong number of entities
+  (`valve_regulation_nb_entities_incorrect` or `sync_device_internal_temp_nb_entities_incorrect`): Versatile Thermostat counts the
+  positions, so it would accept the hole.
+
 ## The preset temperatures
 
 The temperatures of the presets are `number` entities of Versatile Thermostat, not values of the flow. The dashboard finds them in

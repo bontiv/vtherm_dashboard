@@ -13,7 +13,7 @@ import { locate } from "../../scripts/external-paths.ts";
 
 import { DIAGRAMS, diagramStyles, diagramValue, renderDiagram } from "../src/components/diagrams/index.ts";
 import type { DiagramContext } from "../src/components/diagrams/index.ts";
-import { REGULATION_MODES } from "../src/components/diagrams/regulation.ts";
+import { REGULATION_MODES, retainedOpening, valveOpening } from "../src/components/diagrams/regulation.ts";
 import { de, diagramTexts, en, fr } from "../src/components/diagrams/texts.ts";
 
 // The URL of the module is not a file URL under happy-dom: the paths start from the root of the repository, where Vitest runs.
@@ -248,7 +248,7 @@ describe("the values drawn", () => {
   });
 
   it("Plusieurs réglages dans un schéma: the limit closed below moves with the opening threshold", () => {
-    const values = { min_opening_degrees: 10, max_opening_degrees: 100, opening_threshold_degree: 5, max_closing_degree: 100 };
+    const values = { min_opening_degrees: 10, max_opening_degrees: 100, opening_threshold_degree: 5, max_closing_degree: 100, auto_regulation_dtemp: 0 };
     const limit = (host: HTMLElement): Element | undefined => keyed(host, "opening_threshold_degree").find((element) => element.tagName.toLowerCase() === "line");
     const before = attribute(limit(mount("valve_curve", values, "min_opening_degrees")), "x1");
     document.body.replaceChildren();
@@ -277,7 +277,7 @@ describe("the values drawn", () => {
   });
 
   it("marks no example when every value of the draft is usable", () => {
-    const host = mount("valve_curve", { min_opening_degrees: 10, max_opening_degrees: 90, opening_threshold_degree: 5, max_closing_degree: 100 });
+    const host = mount("valve_curve", { min_opening_degrees: 10, max_opening_degrees: 90, opening_threshold_degree: 5, max_closing_degree: 100, auto_regulation_dtemp: 0 });
     expect(host.querySelector(".diagram-example")).toBeNull();
     expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("example");
   });
@@ -391,5 +391,114 @@ describe("what each diagram shows", () => {
     expect(texts(host).filter((text) => text.startsWith("#"))).toEqual(["#1", "#2", "#3", "#4"]);
     expect(texts(host)).toContain("+2");
     expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("With 6 switches");
+  });
+});
+
+describe("the valve curve as a step line", () => {
+  const VALVE = { min_opening_degrees: 0, max_opening_degrees: 100, opening_threshold_degree: 0, max_closing_degree: 100 };
+  /** The y of the step line at an asked opening: the axis goes from 0% at 80 to 100% at 14, the asked opening from 0% at 28 to 100% at 228. */
+  const levelAt = (host: HTMLElement, asked: number): number => {
+    const steps = keyed(host, "auto_regulation_dtemp").find((element) => element.tagName.toLowerCase() === "path" && element.classList.contains("d-main"));
+    const points = (steps?.getAttribute("d") ?? "").split(/[ML]/).filter((part) => part.trim() !== "").map((part) => part.trim().split(/\s+/).map(Number) as [number, number]);
+    const ax = 28 + 2 * asked;
+    let level = Number.NaN;
+    for (const [px, py] of points) {
+      if (px <= ax + 1e-6) {
+        level = py;
+      }
+    }
+    return level;
+  };
+
+  it("keeps the opening at 0 below a regulation threshold of 10%, then rises in steps of 10% of asked opening", () => {
+    expect(retainedOpening(9.9, 10)).toBe(0);
+    expect(retainedOpening(10, 10)).toBe(10);
+    expect(retainedOpening(19.9, 10)).toBe(10);
+    expect(retainedOpening(25, 10)).toBe(20);
+    const host = mount("valve_curve", { ...VALVE, auto_regulation_dtemp: 10 });
+    // The opening threshold is raised to 10%: each step gets the opening of the curve from 0% at 10% asked to 100% at 100% asked.
+    const sentAt = (asked: number): number => 80 - 0.66 * valveOpening(retainedOpening(asked, 10), 0, 100, 10, 100);
+    expect(levelAt(host, 5)).toBeCloseTo(80, 1);
+    for (const asked of [15, 25, 55, 99]) {
+      expect(levelAt(host, asked), String(asked)).toBeCloseTo(sentAt(asked), 1);
+    }
+    expect(levelAt(host, 25)).toBeCloseTo(levelAt(host, 21), 5);
+    expect(levelAt(host, 25)).toBeLessThan(levelAt(host, 15));
+    // The continuous curve stays, dashed, as context.
+    expect(svgOf(host).querySelector("path.d-ctx-dash")).not.toBeNull();
+    expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("smaller than 10%");
+  });
+
+  it("ends the closed zone at the regulation threshold when it is above the opening threshold", () => {
+    const host = mount("valve_curve", { ...VALVE, opening_threshold_degree: 5, auto_regulation_dtemp: 15 });
+    const limit = keyed(host, "opening_threshold_degree").find((element) => element.tagName.toLowerCase() === "line");
+    expect(attribute(limit, "x1")).toBeCloseTo(28 + 2 * 15, 1);
+    expect(texts(host)).toContain("Threshold 15%");
+    expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Below an asked opening of 15%");
+  });
+
+  it("follows the continuous curve, without steps, with no regulation threshold", () => {
+    expect(retainedOpening(37.5, 0)).toBe(37.5);
+    const host = mount("valve_curve", { ...VALVE, auto_regulation_dtemp: 0 });
+    expect(keyed(host, "auto_regulation_dtemp")).toEqual([]);
+    expect(svgOf(host).querySelector("path.d-ctx-dash")).toBeNull();
+    expect(svgOf(host).querySelector("path.d-main")).not.toBeNull();
+    expect(host.querySelector('[role="img"]')?.getAttribute("aria-label")).not.toContain("smaller than");
+  });
+
+  it("highlights the width of the steps when the focus is in the regulation threshold", () => {
+    const host = mount("valve_curve", { ...VALVE, auto_regulation_dtemp: 10 }, "auto_regulation_dtemp");
+    const step = keyed(host, "auto_regulation_dtemp");
+    expect(step.some((element) => element.tagName.toLowerCase() === "path" && element.classList.contains("d-step"))).toBe(true);
+    expect(step.every((element) => element.classList.contains("focus"))).toBe(true);
+    expect(texts(host)).toContain("Step 10%");
+  });
+
+  it("draws the steps with a single thin line, without a second line along a step", () => {
+    const host = mount("valve_curve", { ...VALVE, min_opening_degrees: 10, auto_regulation_dtemp: 20 }, "auto_regulation_dtemp");
+    const lines = keyed(host, "auto_regulation_dtemp").filter((element) => ["path", "line"].includes(element.tagName.toLowerCase()));
+    expect(lines.length).toBe(1);
+    expect(lines[0]?.classList.contains("d-step")).toBe(true);
+    // The label of the width of the steps is at the bottom right, under the steps.
+    const label = [...svgOf(host).querySelectorAll("text")].find((node) => node.textContent?.trim() === "Step 20%");
+    expect([attribute(label, "x"), label?.getAttribute("text-anchor")]).toEqual([226, "end"]);
+    const css = diagramStyles.cssText;
+    expect(css).toMatch(/path\.d-step\s*\{[^}]*stroke-width: 1\.25/);
+    expect(css).toMatch(/path\.d-step\.focus\s*\{[^}]*stroke-width: 1\.75/);
+  });
+
+  it("places its labels apart from each other, whatever the thresholds and the openings", () => {
+    /** The box of a label, from its position, its anchor and an estimate of its width at the size of its font. */
+    const boxes = (host: HTMLElement) =>
+      [...svgOf(host).querySelectorAll("text")].map((node) => {
+        const text = node.textContent?.trim() ?? "";
+        const size = node.classList.contains("d-note") ? 7 : 8;
+        const width = text.length * size * 0.55;
+        const anchor = node.getAttribute("text-anchor");
+        const x = attribute(node, "x") - (anchor === "end" ? width : anchor === "middle" ? width / 2 : 0);
+        const y = attribute(node, "y");
+        return { text, left: x, right: x + width, top: y - size * 0.75, bottom: y };
+      });
+    const cases = [
+      { min_opening_degrees: 10, opening_threshold_degree: 10, auto_regulation_dtemp: 10 },
+      { min_opening_degrees: 0, opening_threshold_degree: 0, auto_regulation_dtemp: 10 },
+      { min_opening_degrees: 10, opening_threshold_degree: 5, auto_regulation_dtemp: 20 },
+      { min_opening_degrees: 30, max_opening_degrees: 80, opening_threshold_degree: 15, auto_regulation_dtemp: 15 },
+      { min_opening_degrees: 10, opening_threshold_degree: 60, auto_regulation_dtemp: 10 },
+      { min_opening_degrees: 20, opening_threshold_degree: 80, auto_regulation_dtemp: 10 },
+      { min_opening_degrees: 10, opening_threshold_degree: 92, auto_regulation_dtemp: 5 },
+      { min_opening_degrees: 15, max_opening_degrees: 90, opening_threshold_degree: 40, max_closing_degree: 90, auto_regulation_dtemp: 5 },
+      { min_opening_degrees: 10, opening_threshold_degree: 10, auto_regulation_dtemp: 0 },
+    ];
+    for (const values of cases) {
+      document.body.replaceChildren();
+      const labels = boxes(mount("valve_curve", { ...VALVE, ...values }));
+      for (const [index, a] of labels.entries()) {
+        for (const b of labels.slice(index + 1)) {
+          const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          expect(overlap, `${JSON.stringify(values)}: "${a.text}" and "${b.text}"`).toBe(false);
+        }
+      }
+    }
   });
 });

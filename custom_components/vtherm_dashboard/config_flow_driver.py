@@ -65,6 +65,17 @@ ERROR_FLOW = "flow_failed"
 BASE = "base"
 """The field of an error that belongs to the whole form."""
 
+PER_DEVICE_ENTITY_LISTS: dict[str, str] = {
+    "opening_degree_entity_ids": "valve_regulation_nb_entities_incorrect",
+    "closing_degree_entity_ids": "valve_regulation_nb_entities_incorrect",
+    "sync_entity_ids": "sync_device_internal_temp_nb_entities_incorrect",
+}
+"""The lists of entities that hold one entity per underlying device, with the code of Versatile Thermostat for a wrong number of them.
+
+The dashboard shows them in one card per device and keeps an empty card as an empty position, so that each entity stays in front of its
+device. Versatile Thermostat counts the items of the list, empty ones included, so a list with a hole would pass its check: the save is
+refused here instead."""
+
 
 @dataclass(frozen=True)
 class FieldError:
@@ -125,6 +136,16 @@ class FlowConfigWriter(ConfigWriter):
     def _unknown_tabs(changes: Mapping[str, Mapping[str, Any]]) -> list[FieldError]:
         return [FieldError(tab, BASE, ERROR_UNKNOWN_TAB) for tab in changes if tab not in TAB_ORDER]
 
+    @staticmethod
+    def _entity_list_holes(changes: Mapping[str, Mapping[str, Any]]) -> list[FieldError]:
+        """The changed lists of entities per device that have an empty position: a device without its entity."""
+        return [
+            FieldError(tab, name, code)
+            for tab, tab_changes in changes.items()
+            for name, code in PER_DEVICE_ENTITY_LISTS.items()
+            if isinstance(value := tab_changes.get(name), list) and any(item is None or str(item).strip() == "" for item in value)
+        ]
+
     async def async_update(self, entry_id: str, changes: Mapping[str, Mapping[str, Any]]) -> SaveResult:
         """Open the options flow of the entry, go through the changed tabs and finalize."""
         entry = next((candidate for candidate in entries(self._hass) if candidate.entry_id == entry_id), None)
@@ -132,7 +153,7 @@ class FlowConfigWriter(ConfigWriter):
             return failure(None, BASE, ERROR_NOT_FOUND)
         if read_only_reason(entry, await async_vtherm_version(self._hass)) is not None:
             return failure(None, BASE, ERROR_READ_ONLY)
-        if errors := self._unknown_tabs(changes):
+        if errors := self._unknown_tabs(changes) or self._entity_list_holes(changes):
             return SaveResult(False, None, errors)
         if not changes:
             return SaveResult(True, entry_id)
@@ -148,7 +169,7 @@ class FlowConfigWriter(ConfigWriter):
             return failure(None, "thermostat_type", ERROR_UNKNOWN_TYPE)
         if thermostat_type == CENTRAL_TYPE and central_entry(self._hass) is not None:
             return failure(None, "thermostat_type", ERROR_CENTRAL_EXISTS)
-        if errors := self._unknown_tabs(changes):
+        if errors := self._unknown_tabs(changes) or self._entity_list_holes(changes):
             return SaveResult(False, None, errors)
 
         manager = self._hass.config_entries.flow

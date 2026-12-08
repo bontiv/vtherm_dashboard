@@ -228,6 +228,23 @@ fields of a creation show instead of `field.<key>` (`fieldLabelKey`); the hint a
 test of `frontend/test/native-plugins.test.ts` checks the names of every native field in English, French and German, and names the
 field and the language that are too long.
 
+### The settings per device
+Versatile Thermostat keeps some settings as one value per underlying, aligned on `underlying_entity_ids`: the entity lists
+`opening_degree_entity_ids`, `closing_degree_entity_ids` and `sync_entity_ids`, and the openings `min_opening_degrees` and
+`max_opening_degrees`, integers separated by commas. `PER_DEVICE_GROUPS` (`underlying-values.ts`) lists them by tab, with how each is
+entered and which cards must have it (every card, every card or none, any card). A tab that has them does not draw them as fields:
+after its other fields, it draws one card per underlying (`renderPerDevice`), titled with the device, with an entity picker of one
+entity and a number box in % per value, and the curve of the valve of the card. Each change is written back in the format of Versatile
+Thermostat: an empty entity keeps its position as `null`, which the driver of the flow refuses, so that an entity never moves to
+another device; an empty opening before a set one takes its default (0, or the `max` of the valve entity). A stored opening that is
+not a list of integers is shown as it is in a text field, and a stored value beyond the underlyings gets a card of its own, with
+**Clear**. The status of the tab counts one missing value per card without its required entity (`missingPerDevice`).
+
+A tab can also show a field that another step of the flow asks for (`borrowed` of its `TabDefinition`): the valve regulation shows
+the regulation threshold `auto_regulation_dtemp` of the step `type` among the settings shared by the valves. The panel proposes its
+changes under that step (`changesByStep`) and shows the errors of that step on it (`errorsOfTab`), so the draft holds one value, shown
+in both tabs. The generator of the catalogs takes its texts from the step that asks for it (`stepsOfPlugin`).
+
 ### The help of the fields
 Each field of a native tab has up to three levels of help, from the catalog of its plugin:
 
@@ -237,17 +254,19 @@ Each field of a native tab has up to three levels of help, from the catalog of i
   text than the hint.
 - a diagram of the library of the dashboard, which `FIELD_DIAGRAMS` (`field-diagrams.ts`) gives by key: `cycle_min` → `tpi_cycle`, the
   coefficients of TPI → `tpi_formula`, the openings of a valve → `valve_curve`, and so on. `stagger` illustrates only the switches of a
-  thermostat over switch.
+  thermostat over switch, and the regulation threshold shows `valve_curve` for a thermostat that drives valves, `send_threshold`
+  otherwise (`diagramOfField`).
 
 The button (i) of a field appears when it has an explanation or a diagram. The diagrams are drawn with the values of the draft, the
 central ones for a section that inherits, and highlight the setting of the field that has the focus. `GROUP_DIAGRAMS` names the
-groups of fields that share a diagram (the openings of a valve, the coefficients of TPI, the detection of a window): their diagram is
-a tile of the grid after the last field of the group, on two columns when the grid has three, and after the chips of a section that
-inherits. The fields of a group do not repeat it in their own panel, except a field of the group that is in the advanced settings.
+groups of fields that share a diagram (the coefficients of TPI, the detection of a window): their diagram is a tile of the grid after
+the last field of the group, on two columns when the grid has three, and after the chips of a section that inherits. The fields of a
+group do not repeat it in their own panel, except a field of the group that is in the advanced settings. The openings of a valve are
+not a group: each card of a valve draws `valve_curve` with its own openings, beside them on a wide card and under them on a phone.
 
 ### The status of the tabs
 Each native tab gives its status to the menu: `Off` or `Central (off)` when its values turn it off, the number of the required fields
-that it shows without a value (and the sensor of a window detected with a sensor), `Central` when it uses the central configuration,
+that it shows without a value (and the sensor of a window detected with a sensor, and the cards without their entity), `Central` when it uses the central configuration,
 otherwise a check mark, which the menu does not show for the tabs of the general settings: they are always on. The dashboard adds
 `Off` for a feature that is off, and `Error`. See
 [Status of a configuration section](hooks-and-placement.md#status-of-a-configuration-section).

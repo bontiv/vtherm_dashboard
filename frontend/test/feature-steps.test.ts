@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { withFeatureSteps } from "../src/native/tab-definitions.ts";
+import { TAB_DEFINITIONS, borrowedFieldsOf, changesByStep, errorsOfTab, stepsOfPlugin, withFeatureSteps } from "../src/native/tab-definitions.ts";
+import type { FlowTab, TabDefinition } from "../src/native/tab-definitions.ts";
 
 const CENTRAL = { thermostat_type: "thermostat_central_config" };
 const SWITCH = { thermostat_type: "thermostat_over_switch" };
@@ -54,5 +55,26 @@ describe("the features steps that a save completes", () => {
       type: { sync_device_internal_temp: true },
       sync_device_internal_temp: { sync_entity_ids: ["number.offset"] },
     });
+  });
+});
+
+describe("the regulation threshold that the valve regulation borrows from the type step", () => {
+  const valves = TAB_DEFINITIONS.find((definition) => definition.tab === "valve_regulation") as TabDefinition;
+
+  it("shows the field among the shared settings of the valves", () => {
+    expect(borrowedFieldsOf(valves).map((field) => field.key)).toEqual(["auto_regulation_dtemp"]);
+  });
+
+  it("proposes a change of the threshold under the type step, and the other changes under the valve regulation", () => {
+    expect(changesByStep(valves, { auto_regulation_dtemp: 15, max_closing_degree: 90 })).toEqual({ type: { auto_regulation_dtemp: 15 }, valve_regulation: { max_closing_degree: 90 } });
+  });
+
+  it("shows the error of the threshold that the type step reports, with the errors of its own step", () => {
+    const errors: Partial<Record<FlowTab, Record<string, string>>> = { valve_regulation: { base: "valve_regulation_nb_entities_incorrect" }, type: { auto_regulation_dtemp: "out_of_range", name: "other" } };
+    expect(errorsOfTab(valves, (tab) => errors[tab] ?? {})).toEqual({ base: "valve_regulation_nb_entities_incorrect", auto_regulation_dtemp: "out_of_range" });
+  });
+
+  it("takes the texts of the field from the step that holds it", () => {
+    expect(stepsOfPlugin("core_valve_regulation")).toEqual(["valve_regulation", "type"]);
   });
 });

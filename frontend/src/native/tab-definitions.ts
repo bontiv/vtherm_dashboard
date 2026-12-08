@@ -82,6 +82,23 @@ export interface TabDefinition {
    * tab with a feature, at the top of its own card otherwise.
    */
   readonly deprecation?: (values: Values, kind: ConfigKind) => Deprecation | undefined;
+  /**
+   * The fields that the tab shows among its own although another step of the flow asks for them, for a thermostat. The draft holds one
+   * value for both tabs, saved with the step that asks for it, and its errors show in both tabs.
+   */
+  readonly borrowed?: readonly BorrowedField[];
+}
+
+/** A field that a tab shows while another step of the flow holds it. */
+export interface BorrowedField {
+  /** The key of the field. */
+  readonly key: string;
+  /** The form of Versatile Thermostat that has the field. */
+  readonly schema: SchemaName;
+  /** The step of the flow that asks for the field, where the draft saves it. */
+  readonly tab: FlowTab;
+  /** The field of the tab that it follows, or nothing to put it first. */
+  readonly after?: string;
 }
 
 /** A deprecated feature of the core of Versatile Thermostat, and the add-on that replaces it. */
@@ -125,6 +142,12 @@ export const thermostatTypeOf = (values: Values): string => String(values["therm
 
 /** Whether an over_climate thermostat regulates with a valve. */
 export const usesValveRegulation = (values: Values): boolean => values["auto_regulation_mode"] === "auto_regulation_valve";
+
+/**
+ * Whether a thermostat drives the opening of valves: over a valve, or over a climate that regulates with valves. Its regulation
+ * threshold is then a percent of opening, not a temperature.
+ */
+export const drivesValve = (values: Values): boolean => thermostatTypeOf(values) === VALVE || (thermostatTypeOf(values) === CLIMATE && usesValveRegulation(values));
 
 /**
  * The options that Versatile Thermostat refuses when there is no central configuration (`validate_input` of its config flow): the
@@ -377,6 +400,8 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
     tab: "valve_regulation",
     thermostat: fixed({ base: ["STEP_VALVE_REGULATION"] }),
     applies: (values, kind) => kind === "thermostat" && usesValveRegulation(values),
+    // The regulation threshold acts on the opening of the valves, but Versatile Thermostat asks for it with the underlyings.
+    borrowed: [{ key: "auto_regulation_dtemp", schema: "STEP_THERMOSTAT_CLIMATE", tab: "type", after: "proportional_function" }],
   },
   {
     plugin: "core_sync_temp",
@@ -699,6 +724,52 @@ export function fieldsOfPlugin(plugin: string): FieldSpec[] {
         }
       }
     }
+    for (const field of borrowedFieldsOf(definition)) {
+      fields.set(`${field.key}|${field.translation_key ?? ""}`, field);
+    }
   }
   return [...fields.values()];
+}
+
+/** The fields that a tab borrows from another step of the flow, as their form describes them. */
+export function borrowedFieldsOf(definition: TabDefinition): FieldSpec[] {
+  return (definition.borrowed ?? []).flatMap((borrowed) => fieldsOf(borrowed.schema).filter((field) => field.key === borrowed.key));
+}
+
+/** The steps of the flow whose texts a native plugin uses: the steps of its tabs, and the steps of the fields that they borrow. */
+export function stepsOfPlugin(plugin: string): FlowTab[] {
+  const definitions = TAB_DEFINITIONS.filter((candidate) => candidate.plugin === plugin);
+  return [...new Set([...definitions.map((definition) => definition.tab), ...definitions.flatMap((definition) => (definition.borrowed ?? []).map((borrowed) => borrowed.tab))])];
+}
+
+/**
+ * The changes that a tab proposes, by step of the flow that holds them: its own step, or the step that asks for a field that it borrows.
+ *
+ * @param definition - The tab.
+ * @param changes - The changed values, by key.
+ */
+export function changesByStep(definition: TabDefinition, changes: Values): Partial<Record<FlowTab, Record<string, unknown>>> {
+  const steps: Partial<Record<FlowTab, Record<string, unknown>>> = {};
+  for (const [key, value] of Object.entries(changes)) {
+    const step = definition.borrowed?.find((borrowed) => borrowed.key === key)?.tab ?? definition.tab;
+    steps[step] = { ...steps[step], [key]: value };
+  }
+  return steps;
+}
+
+/**
+ * The errors that a tab shows: the errors of its own step, and the errors of the fields that it borrows, from the steps that hold them.
+ *
+ * @param definition - The tab.
+ * @param errorsOf - The errors of the last save for a step of the flow, by key.
+ */
+export function errorsOfTab(definition: TabDefinition, errorsOf: (tab: FlowTab) => Readonly<Record<string, string>>): Record<string, string> {
+  const errors: Record<string, string> = { ...errorsOf(definition.tab) };
+  for (const borrowed of definition.borrowed ?? []) {
+    const code = errorsOf(borrowed.tab)[borrowed.key];
+    if (code !== undefined) {
+      errors[borrowed.key] = code;
+    }
+  }
+  return errors;
 }

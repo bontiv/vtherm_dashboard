@@ -28,7 +28,7 @@ import type { FieldSpec, SchemaName } from "./schemas.ts";
 import { fieldsOf } from "./schemas.ts";
 import { buildPresetGrid, parseTemperature, presetOrderWarnings } from "./preset-table.ts";
 import type { PresetCell, Situation } from "./preset-table.ts";
-import { CENTRAL_REQUIRED_OPTIONS, WINDOW_METHOD_KEYS, centralContributionId, centralWindowGaps, isAdvanced, windowMethodOf } from "./tab-definitions.ts";
+import { CENTRAL_REQUIRED_OPTIONS, WINDOW_METHOD_KEYS, borrowedFieldsOf, centralContributionId, centralWindowGaps, drivesValve, isAdvanced, thermostatTypeOf, windowMethodOf } from "./tab-definitions.ts";
 import type { ConfigKind, TabDefinition, TabLayout, WindowMethod } from "./tab-definitions.ts";
 import {
   cleanAttribute,
@@ -46,6 +46,8 @@ import {
   valueHasSpace,
 } from "./commands.ts";
 import type { CommandParts, PredefinedAttribute } from "./commands.ts";
+import { degreesByUnderlying, entitiesByUnderlying, isPartlySet, perDeviceGroupOf, storedDegrees, storedEntities, underlyingsOf } from "./underlying-values.ts";
+import type { PerDeviceGroup, PerDeviceKey } from "./underlying-values.ts";
 import { renderCardActions } from "../components/card-actions.ts";
 import { renderDeprecation } from "../components/deprecation-notice.ts";
 import type { CardDraft } from "../components/card-actions.ts";
@@ -67,6 +69,12 @@ const COMMAND_FIELDS = new Set(["vswitch_on_command", "vswitch_off_command"]);
 
 /** The services of the central boiler: an entity, an action, an attribute and a value. */
 const BOILER_SERVICE_FIELDS = new Set(["central_boiler_activation_service", "central_boiler_deactivation_service"]);
+
+/** The codes of Versatile Thermostat for a wrong number of entities per device, which the cards of a tab show under them. */
+const PER_DEVICE_COUNT_ERRORS = new Set(["valve_regulation_nb_entities_incorrect", "sync_device_internal_temp_nb_entities_incorrect"]);
+
+/** A value of a card that a change leaves as it is. */
+const SKIP = Symbol("skip");
 
 /** The form that holds the thresholds of the detection of a window by a drop of the temperature, with their defaults. */
 const WINDOW_DROP_SCHEMA = "STEP_CENTRAL_WINDOW_DATA_SCHEMA";
@@ -353,6 +361,67 @@ export class NativeTabElement extends LitElement {
       .commands .requirement {
         color: var(--secondary-text-color);
       }
+      /* The values per device: one card per underlying. Cards without a diagram share the width; a card with the curve of its valve
+         takes the whole width, its values beside its curve when there is room for both. */
+      .per-device {
+        display: grid;
+        gap: 12px;
+        margin: 12px 0;
+      }
+      .device-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+        gap: 12px;
+      }
+      .per-device.with-diagram .device-cards {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .device-card {
+        display: grid;
+        gap: 8px;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid var(--vtherm-border, var(--divider-color));
+        border-radius: var(--ha-card-border-radius, 12px);
+      }
+      .device-card.extra {
+        border-style: dashed;
+      }
+      .device-title {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .device-card {
+        container-type: inline-size;
+      }
+      .device-body {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .device-body .diagram-tile {
+        grid-column: auto;
+      }
+      .device-fields {
+        display: grid;
+        gap: 12px;
+        align-content: start;
+        min-width: 0;
+      }
+      .device-field {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+      .device-control {
+        min-width: 0;
+      }
+      /* Two columns of 300 px: the values, then the curve. */
+      @container (min-width: 616px) {
+        .device-body:has(> .diagram-tile) {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+      }
       .entity-link {
         padding: 0;
         font: inherit;
@@ -427,7 +496,8 @@ export class NativeTabElement extends LitElement {
         color: var(--error-color);
       }
       /* The theme color of the error, given to the lines and labels of the fields of Home Assistant that are required and empty. */
-      .field.missing ha-selector {
+      .field.missing ha-selector,
+      .device-field.missing ha-selector {
         --mdc-text-field-idle-line-color: var(--error-color);
         --mdc-text-field-hover-line-color: var(--error-color);
         --mdc-text-field-label-ink-color: var(--error-color);
@@ -808,7 +878,9 @@ export class NativeTabElement extends LitElement {
 
   /** Remember the field that has the focus, so that the diagrams highlight its setting. */
   private readonly onFocusIn = (event: FocusEvent): void => {
-    const field = event.composedPath().find((target): target is HTMLElement => target instanceof HTMLElement && target.classList.contains("field"));
+    const field = event
+      .composedPath()
+      .find((target): target is HTMLElement => target instanceof HTMLElement && (target.classList.contains("field") || target.classList.contains("device-field")));
     const key = field?.dataset["key"];
     if (key !== this.focused) {
       this.focused = key;
@@ -1598,6 +1670,251 @@ export class NativeTabElement extends LitElement {
     return html`<vtherm-insight-safety .hass=${props.hass} .values=${props.values} .centralValues=${props.centralValues} .thermostatId=${props.thermostatId} .creating=${props.creating} .text=${props.text} .narrow=${props.narrow}></vtherm-insight-safety>`;
   }
 
+  /**
+   * A field as the tab shows it. The regulation threshold of a thermostat that drives valves is a percent of opening, and a temperature
+   * otherwise: its unit says which.
+   */
+  private shownField(field: FieldSpec): FieldSpec {
+    if (field.key !== "auto_regulation_dtemp" || this.statics.kind !== "thermostat") {
+      return field;
+    }
+    return { ...field, unit: drivesValve(this.values) ? "%" : (this.unit ?? "°") };
+  }
+
+  /** The fields of a tab with the fields that it borrows from another step of the flow, each after the field that it follows. */
+  private withBorrowed(fields: readonly FieldSpec[]): FieldSpec[] {
+    const { definition, kind } = this.statics;
+    const result = [...fields];
+    if (kind !== "thermostat") {
+      return result;
+    }
+    for (const field of borrowedFieldsOf(definition).map((candidate) => this.shownField(candidate))) {
+      const after = definition.borrowed?.find((borrowed) => borrowed.key === field.key)?.after;
+      const index = after === undefined ? -1 : result.findIndex((candidate) => candidate.key === after);
+      result.splice(index + 1, 0, field);
+    }
+    return result;
+  }
+
+  /** The valve of a card: the underlying of a thermostat over a valve, or the opening entity of the card over a climate. */
+  private valveOf(index: number): string | undefined {
+    if (thermostatTypeOf(this.values) === "thermostat_over_valve") {
+      return underlyingsOf(this.values)[index];
+    }
+    return entitiesByUnderlying(this.values["opening_degree_entity_ids"], 0)[index] ?? undefined;
+  }
+
+  /** The largest opening of the valve of a card, from its entity, 100 when it is unknown: the default of the maximum opening. */
+  private valveMax(index: number): number {
+    const valve = this.valveOf(index);
+    const max = Number(valve === undefined ? undefined : this.hass?.states[valve]?.attributes["max"]);
+    return Number.isFinite(max) && max > 0 ? max : 100;
+  }
+
+  /** The default of an empty opening of each card, as Versatile Thermostat applies it. */
+  private openingDefaults(entry: PerDeviceKey, cards: number): number[] {
+    return Array.from({ length: cards }, (_, index) => (entry.openingDefault === "max" ? this.valveMax(index) : 0));
+  }
+
+  /** A text of a value of a card. The entity of the synchronization says what it is for: a calibration offset, or a temperature. */
+  private cardText(prefix: "label" | "hint", field: FieldSpec): string | undefined {
+    if (field.key === "sync_entity_ids") {
+      const key = `device.sync_entity_ids.${this.values["sync_with_calibration"] === false ? "temperature" : "calibration"}.${prefix}`;
+      if (key in this.statics.translations.english) {
+        return this.text(key);
+      }
+    }
+    return prefix === "label" ? this.label(field) : this.helpText(field);
+  }
+
+  /** Propose new values for the cards: each value is written back in the format of Versatile Thermostat. */
+  private proposeCards(group: PerDeviceGroup, index: number, update: (entry: PerDeviceKey) => string | null | number | undefined | typeof SKIP): void {
+    const count = underlyingsOf(this.values).length;
+    const changes: Record<string, unknown> = {};
+    for (const entry of group.keys) {
+      const value = update(entry);
+      if (value === SKIP) {
+        continue;
+      }
+      let before: unknown;
+      let after: unknown;
+      if (entry.kind === "entity") {
+        const entities = entitiesByUnderlying(this.values[entry.key], count);
+        before = storedEntities([...entities], count);
+        while (entities.length <= index) {
+          entities.push(null);
+        }
+        entities[index] = typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+        after = storedEntities(entities, count);
+      } else {
+        const openings = degreesByUnderlying(this.values[entry.key], count);
+        if (openings === undefined) {
+          continue;
+        }
+        before = storedDegrees([...openings], this.openingDefaults(entry, openings.length));
+        while (openings.length <= index) {
+          openings.push(undefined);
+        }
+        openings[index] = typeof value === "number" && Number.isFinite(value) ? Math.round(value) : undefined;
+        after = storedDegrees(openings, this.openingDefaults(entry, openings.length));
+      }
+      // A value that the change leaves as it is, such as a list that the cleared card did not hold, is not proposed.
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        changes[entry.key] = after;
+      }
+    }
+    if (Object.keys(changes).length > 0) {
+      this.propose(changes);
+    }
+  }
+
+  /** The control of an entity of a card: the entity picker of Home Assistant for one entity, or a plain input. */
+  private renderCardEntity(group: PerDeviceGroup, entry: PerDeviceKey, field: FieldSpec, index: number, value: string | null, missing: boolean, ha: boolean): TemplateResult {
+    const label = this.cardText("label", field) ?? field.key;
+    const id = `card-${field.key}-${index}`;
+    const set = (entity: unknown) => this.proposeCards(group, index, (candidate) => (candidate.key === entry.key ? String(entity ?? "") : SKIP));
+    const control = ha
+      ? html`<ha-selector
+          aria-invalid=${missing ? "true" : "false"}
+          .hass=${this.hass}
+          .selector=${selectorOf(definitionOf({ ...field, multiple: false }))}
+          .value=${value ?? undefined}
+          .label=${label}
+          .helper=${this.cardText("hint", field)}
+          .required=${entry.rule === "required"}
+          @value-changed=${(event: ValueChanged) => {
+            event.stopPropagation();
+            set(event.detail.value);
+          }}
+        ></ha-selector>`
+      : // fallback: a plain input with the entities offered in a datalist, when ha-selector is not defined.
+        html`<label for=${id} class=${missing ? "missing" : ""}>${label}</label>
+          <input type="text" id=${id} list="${id}-choices" aria-invalid=${missing ? "true" : "false"} .value=${value ?? ""} @change=${(event: Event) => set((event.target as HTMLInputElement).value)} />
+          <datalist id="${id}-choices">${entityChoices({ ...field, multiple: false }, Object.keys(this.hass?.states ?? {})).map((entity) => html`<option value=${entity}></option>`)}</datalist>`;
+    return html`<div class=${["device-field", missing ? "missing" : ""].filter(Boolean).join(" ")} data-key=${field.key}>
+      <div class="device-control">${control}</div>
+      ${missing && entry.rule === "required" ? html`<div class="required-note">${t("creation.required")}</div>` : undefined} ${this.renderFieldHelp(field)}
+    </div>`;
+  }
+
+  /** The control of an opening of a card: an integer in %, from 0 to the largest opening of the valve. */
+  private renderCardOpening(group: PerDeviceGroup, entry: PerDeviceKey, field: FieldSpec, index: number, value: number | undefined, ha: boolean): TemplateResult {
+    const label = this.cardText("label", field) ?? field.key;
+    const id = `card-${field.key}-${index}`;
+    const max = entry.openingDefault === "max" ? this.valveMax(index) : 100;
+    const set = (opening: unknown) => {
+      const number = opening === undefined || opening === null || opening === "" ? undefined : Number(opening);
+      this.proposeCards(group, index, (candidate) => (candidate.key === entry.key ? number : SKIP));
+    };
+    const control = ha
+      ? html`<ha-selector
+          .hass=${this.hass}
+          .selector=${{ number: { min: 0, max, step: 1, mode: "box", unit_of_measurement: "%" } }}
+          .value=${value}
+          .label=${label}
+          .helper=${this.cardText("hint", field)}
+          .required=${false}
+          @value-changed=${(event: ValueChanged) => {
+            event.stopPropagation();
+            set(event.detail.value);
+          }}
+        ></ha-selector>`
+      : // fallback: a plain number input, when ha-selector is not defined.
+        html`<label for=${id}>${label}</label>
+          <input type="number" id=${id} min="0" max=${max} step="1" .value=${value === undefined ? "" : String(value)} @change=${(event: Event) => set((event.target as HTMLInputElement).value)} />`;
+    return html`<div class="device-field" data-key=${field.key}>
+      <div class="device-control">${control}</div>
+      ${this.renderFieldHelp(field)}
+    </div>`;
+  }
+
+  /** A stored opening that the cards cannot read, shown as it is in a text field until it is changed. */
+  private renderRawOpening(field: FieldSpec, ha: boolean): TemplateResult {
+    const label = t("config.per_device.raw", { label: this.label(field) });
+    const text = String(this.values[field.key] ?? "");
+    const store = (value: string) => this.propose({ [field.key]: value.trim() });
+    const id = `raw-${field.key}`;
+    return html`<div class="device-field raw" data-key=${field.key}>
+      ${ha
+        ? this.renderTextSelector(label, text, store)
+        : // fallback: a plain text input, when ha-selector is not defined.
+          html`<label for=${id}>${label}</label><input type="text" id=${id} .value=${text} @change=${(event: Event) => store((event.target as HTMLInputElement).value)} />`}
+      <div class="note">${t("config.per_device.raw_note")}</div>
+    </div>`;
+  }
+
+  /** The valve curve of a card: its own openings, with the settings that every valve shares. */
+  private renderCardDiagram(index: number, minimum: number | undefined, maximum: number | undefined, readable: { min: boolean; max: boolean }): TemplateResult {
+    const values = {
+      ...this.effective,
+      ...(readable.min ? { min_opening_degrees: minimum ?? 0 } : {}),
+      ...(readable.max ? { max_opening_degrees: maximum ?? this.valveMax(index) } : {}),
+    };
+    const focus = this.highlightFor("valve_curve", undefined);
+    return html`<div class="diagram-tile" data-diagram="valve_curve">${renderDiagram("valve_curve", { values, ...(focus === undefined ? {} : { focus }), format: diagramFormat })}</div>`;
+  }
+
+  /**
+   * The values per device of a tab: one card per underlying, titled with the device, with its entities, its openings and the curve of its
+   * valve. A stored value that the cards cannot read is shown as it is, and a stored value beyond the devices gets a card of its own.
+   */
+  private renderPerDevice(group: PerDeviceGroup, specs: ReadonlyMap<string, FieldSpec>, ha: boolean, countError: string | undefined): TemplateResult {
+    const underlyings = underlyingsOf(this.values);
+    const count = underlyings.length;
+    const entries = group.keys.filter((entry) => specs.has(entry.key));
+    const entities = new Map(entries.filter((entry) => entry.kind === "entity").map((entry) => [entry.key, entitiesByUnderlying(this.values[entry.key], count)]));
+    const openings = new Map(entries.filter((entry) => entry.kind === "opening").map((entry) => [entry.key, degreesByUnderlying(this.values[entry.key], count)]));
+    const raw = entries.filter((entry) => entry.kind === "opening" && openings.get(entry.key) === undefined);
+    const cards = Math.max(count, ...[...entities.values(), ...[...openings.values()].map((list) => list ?? [])].map((list) => list.length));
+    const partly = entries.filter((entry) => entry.rule === "all_or_none" && isPartlySet(this.values[entry.key], count));
+    const withDiagram = entries.some((entry) => entry.kind === "opening");
+    const errors = entries.flatMap((entry) => {
+      const message = this.fieldError(entry.key);
+      return message === undefined ? [] : [`${this.label(specs.get(entry.key) as FieldSpec)}: ${message}`];
+    });
+    const card = (index: number): TemplateResult => {
+      const entity = underlyings[index];
+      const extra = index >= count;
+      const title = extra ? t("config.per_device.extra", { index: index + 1 }) : this.renderEntity(entity as string, true);
+      const fields = entries.flatMap((entry) => {
+        const field = specs.get(entry.key) as FieldSpec;
+        if (entry.kind === "entity") {
+          const list = entities.get(entry.key) ?? [];
+          const value = list[index] ?? null;
+          const someSet = list.slice(0, count).some((item) => item !== null);
+          const missing =
+            !extra &&
+            value === null &&
+            ((entry.rule === "required" && (this.missing.includes(entry.key) || someSet || this.errors[entry.key] !== undefined || countError !== undefined)) || partly.includes(entry));
+          return [this.renderCardEntity(group, entry, field, index, value, missing, ha)];
+        }
+        const list = openings.get(entry.key);
+        return list === undefined ? [] : [this.renderCardOpening(group, entry, field, index, list[index], ha)];
+      });
+      const minimum = openings.get("min_opening_degrees");
+      const maximum = openings.get("max_opening_degrees");
+      const diagram = withDiagram ? this.renderCardDiagram(index, minimum?.[index], maximum?.[index], { min: minimum !== undefined, max: maximum !== undefined }) : undefined;
+      return html`<section class=${["device-card", extra ? "extra" : ""].filter(Boolean).join(" ")} data-index=${index} aria-label=${extra ? title : this.entityName(entity as string, true)}>
+        <div class="device-title">${title}</div>
+        ${extra ? html`<div class="note">${t("config.per_device.extra_note")}</div>` : undefined}
+        <div class="device-body"><div class="device-fields">${fields}</div>${diagram}</div>
+        ${extra ? this.renderButton(t("config.per_device.clear"), () => this.proposeCards(group, index, () => undefined)) : undefined}
+      </section>`;
+    };
+    return html`<div class=${["per-device", withDiagram ? "with-diagram" : ""].filter(Boolean).join(" ")} data-group=${group.tab} @focusin=${this.onFocusIn}>
+      ${cards === 0
+        ? html`<p class="note no-underlying">${t("config.per_device.no_underlying")}</p>`
+        : html`<div class="device-cards">${repeat(
+            Array.from({ length: cards }, (_, index) => index),
+            (index) => `${index}|${underlyings[index] ?? ""}`,
+            (index) => card(index),
+          )}</div>`}
+      ${raw.map((entry) => this.renderRawOpening(specs.get(entry.key) as FieldSpec, ha))}
+      ${partly.map(() => renderAlert("error", t("config.per_device.all_or_none"), "field-error"))}
+      ${countError === undefined ? undefined : renderAlert("error", countError, "field-error")} ${errors.map((message) => renderAlert("error", message, "field-error"))}
+    </div>`;
+  }
+
   /** The diagrams of the groups of a section that inherits, after its central values. */
   private renderInheritedTiles(fields: readonly FieldSpec[]): TemplateResult | undefined {
     const groups = GROUP_DIAGRAMS.filter((group) => fields.some((field) => group.keys.includes(field.key)));
@@ -1635,18 +1952,28 @@ export class NativeTabElement extends LitElement {
     const windowMethodShown = this.shownWindowMethod();
     const hidden = windowMethodShown === undefined ? [] : WINDOW_METHOD_KEYS[windowMethodShown === "sensor" ? "drop" : "sensor"];
     const windowGaps = windowMethodShown === undefined ? [] : centralWindowGaps(this.values, this.centralValues, windowMethodShown);
+    // The values per device of the tab are drawn in one card per underlying, after the other fields.
+    const perDevice = this.statics.kind === "thermostat" ? perDeviceGroupOf(definition.tab, this.values) : undefined;
+    const deviceSpecs = new Map((perDevice === undefined ? [] : [...layout.base, ...(layout.specific ?? []), ...(layout.extra ?? [])].flatMap((name) => fieldsOf(name))).map((field) => [field.key, field]));
+    const grouped = new Set(perDevice?.keys.map((entry) => entry.key) ?? []);
     const shown = (names: readonly SchemaName[] | undefined): FieldSpec[] =>
-      (names ?? []).flatMap((name) => fieldsOf(name)).filter((field) => isFieldShown(field, this.values) && !hidden.includes(field.key) && field.key !== layout.inherit);
-    const base = shown(layout.base);
+      (names ?? [])
+        .flatMap((name) => fieldsOf(name))
+        .filter((field) => isFieldShown(field, this.values) && !hidden.includes(field.key) && field.key !== layout.inherit && !grouped.has(field.key))
+        .map((field) => this.shownField(field));
+    const base = this.withBorrowed(shown(layout.base));
     const specific = shown(layout.specific);
     const extra = inherited ? [] : shown(layout.extra);
     const own = [...base, ...(inherited ? [] : specific), ...extra];
     const isCurrent = (field: FieldSpec): boolean => !isAdvanced(field);
     // The diagrams show the values of the section: the central ones of the settings that it inherits.
     this.effective = inherited ? { ...this.values, ...Object.fromEntries(specific.map((field) => [field.key, this.centralValues[field.key]])) } : this.values;
-    this.tiled = new Set(own.filter((field) => isCurrent(field) && groupOfField(field.key) !== undefined).map((field) => field.key));
+    // The help of a value of a card does not repeat the diagram that the card shows.
+    this.tiled = new Set([...own.filter((field) => isCurrent(field) && groupOfField(field.key) !== undefined).map((field) => field.key), ...grouped]);
     const descriptionKey = `description.${definition.tab}`;
-    const baseError = this.fieldError("base");
+    // A wrong number of entities per device is shown under the cards, which show which device misses its entity.
+    const countError = perDevice !== undefined && PER_DEVICE_COUNT_ERRORS.has(this.errors["base"] ?? "");
+    const baseError = countError ? undefined : this.fieldError("base");
     const title = this.text(`title.${definition.tab}`);
     // A tab with a feature shows its deprecation in the card of the switch of the feature, which the dashboard draws above the tab.
     const deprecation = definition.feature === undefined ? definition.deprecation?.(this.values, this.statics.kind) : undefined;
@@ -1664,6 +1991,7 @@ export class NativeTabElement extends LitElement {
             ? undefined
             : html`${this.renderInherited(specific, windowGaps.length === 0)} ${this.renderInheritedTiles(specific)}`
           : this.renderFields([...specific, ...extra].filter(isCurrent), layout, ha, true)}`}
+    ${perDevice === undefined ? undefined : this.renderPerDevice(perDevice, deviceSpecs, ha, countError ? this.fieldError("base") : undefined)}
     ${this.renderAdvanced(own.filter(isAdvanced), layout, ha)} ${this.renderInsights(ha)}
     ${layout.presets === true ? this.renderPresets(layout) : undefined}`;
     const actions = renderCardActions(this.draft, this.language);

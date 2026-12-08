@@ -345,16 +345,16 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
   // Valve.
   opening_degree_entity_ids: {
     hint: {
-      en: "Entity that sets the opening of each valve: one per device, in the same order.",
-      fr: "Entité qui règle l'ouverture de chaque vanne : une par appareil, dans le même ordre.",
-      de: "Entität, die die Öffnung jedes Ventils einstellt: eine pro Gerät, in derselben Reihenfolge.",
+      en: "Entity that sets the opening of the valve of this device.",
+      fr: "Entité qui règle l'ouverture de la vanne de cet appareil.",
+      de: "Entität, die die Öffnung des Ventils dieses Geräts einstellt.",
     },
   },
   closing_degree_entity_ids: {
     hint: {
-      en: "Optional entity that sets the closing of each valve: one per device, or none.",
-      fr: "Entité facultative qui règle la fermeture de chaque vanne : une par appareil, ou aucune.",
-      de: "Optionale Entität, die das Schließen jedes Ventils einstellt: eine pro Gerät oder keine.",
+      en: "Optional entity that sets the closing of the valve: on every device, or on none.",
+      fr: "Entité facultative qui règle la fermeture de la vanne : sur chaque appareil, ou sur aucun.",
+      de: "Optionale Entität, die das Schließen des Ventils einstellt: bei jedem Gerät oder bei keinem.",
     },
   },
   opening_threshold_degree: {
@@ -371,26 +371,26 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
   },
   min_opening_degrees: {
     hint: {
-      en: "Opening as soon as the valve opens, in %: one value per valve, separated by commas.",
-      fr: "Ouverture dès que la vanne s'ouvre, en % : une valeur par vanne, séparées par des virgules.",
-      de: "Öffnung, sobald das Ventil öffnet, in %: ein Wert pro Ventil, durch Kommas getrennt.",
+      en: "Opening as soon as the valve opens, in %.",
+      fr: "Ouverture dès que la vanne s'ouvre, en %.",
+      de: "Öffnung, sobald das Ventil öffnet, in %.",
     },
     info: {
-      en: "Many valves let no water through over their first percents. When heat is needed, the valve opens at least to this value, then further as the request grows. Give one value per valve, in the order of the devices, for example 15 or 20, 25, 30; the default is 0. Each value must be lower than the maximum opening of its valve.",
-      fr: "Beaucoup de vannes ne laissent passer aucune eau sur leurs premiers pourcents. Quand il faut chauffer, la vanne s'ouvre au moins à cette valeur, puis davantage quand la demande augmente. Indiquez une valeur par vanne, dans l'ordre des appareils, par exemple 15 ou 20, 25, 30 ; la valeur par défaut est 0. Chaque valeur doit être inférieure à l'ouverture maximale de sa vanne.",
-      de: "Viele Ventile lassen in ihren ersten Prozent kein Wasser durch. Wird Wärme gebraucht, öffnet das Ventil mindestens auf diesen Wert und dann weiter, wenn die Anforderung steigt. Geben Sie einen Wert pro Ventil an, in der Reihenfolge der Geräte, z. B. 15 oder 20, 25, 30; der Standardwert ist 0. Jeder Wert muss kleiner sein als die maximale Öffnung seines Ventils.",
+      en: "Many valves let no water through over their first percents. When heat is needed, the valve opens at least to this value, then further as the request grows, for example 15. Empty, it is 0. It must be lower than the maximum opening of the valve.",
+      fr: "Beaucoup de vannes ne laissent passer aucune eau sur leurs premiers pourcents. Quand il faut chauffer, la vanne s'ouvre au moins à cette valeur, puis davantage quand la demande augmente, par exemple 15. Vide, elle vaut 0. Elle doit être inférieure à l'ouverture maximale de la vanne.",
+      de: "Viele Ventile lassen in ihren ersten Prozent kein Wasser durch. Wird Wärme gebraucht, öffnet das Ventil mindestens auf diesen Wert und dann weiter, wenn die Anforderung steigt, z. B. 15. Leer ist er 0. Er muss kleiner sein als die maximale Öffnung des Ventils.",
     },
   },
   max_opening_degrees: {
     hint: {
-      en: "Largest opening sent to the valve, in %: one value per valve, separated by commas.",
-      fr: "Plus grande ouverture envoyée à la vanne, en % : une valeur par vanne, séparées par des virgules.",
-      de: "Größte an das Ventil gesendete Öffnung, in %: ein Wert pro Ventil, durch Kommas getrennt.",
+      en: "Largest opening sent to the valve, in %.",
+      fr: "Plus grande ouverture envoyée à la vanne, en %.",
+      de: "Größte an das Ventil gesendete Öffnung, in %.",
     },
     info: {
-      en: "The valve never opens beyond this value, even at full request, which limits the flow of hot water. Give one value per valve, in the order of the devices, for example 80 or 80, 85, 90; the default is 100, the full opening. Each value must be higher than the minimum opening of its valve.",
-      fr: "La vanne ne s'ouvre jamais au-delà de cette valeur, même à pleine demande, ce qui limite le débit d'eau chaude. Indiquez une valeur par vanne, dans l'ordre des appareils, par exemple 80 ou 80, 85, 90 ; la valeur par défaut est 100, l'ouverture complète. Chaque valeur doit être supérieure à l'ouverture minimale de sa vanne.",
-      de: "Das Ventil öffnet nie über diesen Wert hinaus, auch nicht bei voller Anforderung, was den Durchfluss von Heizwasser begrenzt. Geben Sie einen Wert pro Ventil an, in der Reihenfolge der Geräte, z. B. 80 oder 80, 85, 90; der Standardwert ist 100, die volle Öffnung. Jeder Wert muss größer sein als die minimale Öffnung seines Ventils.",
+      en: "The valve never opens beyond this value, even at full request, which limits the flow of hot water, for example 80. Empty, it is the largest opening that the valve accepts, 100 for most valves. It must be higher than the minimum opening of the valve.",
+      fr: "La vanne ne s'ouvre jamais au-delà de cette valeur, même à pleine demande, ce qui limite le débit d'eau chaude, par exemple 80. Vide, elle vaut la plus grande ouverture que la vanne accepte, 100 pour la plupart des vannes. Elle doit être supérieure à l'ouverture minimale de la vanne.",
+      de: "Das Ventil öffnet nie über diesen Wert hinaus, auch nicht bei voller Anforderung, was den Durchfluss von Heizwasser begrenzt, z. B. 80. Leer ist er die größte Öffnung, die das Ventil annimmt, bei den meisten Ventilen 100. Er muss größer sein als die minimale Öffnung des Ventils.",
     },
   },
   max_closing_degree: {
@@ -796,14 +796,14 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
   },
   sync_entity_ids: {
     hint: {
-      en: "One entity per device: its calibration offset, or its input for an outside temperature.",
-      fr: "Une entité par appareil : son décalage de calibration, ou son entrée de température externe.",
-      de: "Eine Entität pro Gerät: ihr Kalibrierungsversatz oder ihr Eingang für eine externe Temperatur.",
+      en: "Entity of this device that receives the room temperature or its offset.",
+      fr: "Entité de cet appareil qui reçoit la température de la pièce ou son décalage.",
+      de: "Entität dieses Geräts, die die Raumtemperatur oder ihren Versatz empfängt.",
     },
     info: {
-      en: "Give them in the order of the devices. With calibration, choose the offset entity, often named local_temperature_calibration; without, the number entity that takes the outside temperature, such as external_temperature_input.",
-      fr: "Indiquez-les dans l'ordre des appareils. Avec la calibration, choisissez l'entité du décalage, souvent nommée local_temperature_calibration ; sans, l'entité number qui reçoit la température externe, comme external_temperature_input.",
-      de: "Geben Sie sie in der Reihenfolge der Geräte an. Mit Kalibrierung wählen Sie die Versatz-Entität, oft local_temperature_calibration genannt; ohne die Number-Entität, die die externe Temperatur entgegennimmt, etwa external_temperature_input.",
+      en: "With calibration, choose the offset entity of the device, often named local_temperature_calibration; without, the number entity that takes the outside temperature, such as external_temperature_input.",
+      fr: "Avec la calibration, choisissez l'entité du décalage de l'appareil, souvent nommée local_temperature_calibration ; sans, l'entité number qui reçoit la température externe, comme external_temperature_input.",
+      de: "Mit Kalibrierung wählen Sie die Versatz-Entität des Geräts, oft local_temperature_calibration genannt; ohne die Number-Entität, die die externe Temperatur entgegennimmt, etwa external_temperature_input.",
     },
   },
   // Advanced.
@@ -985,6 +985,26 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
   },
 };
 
+/** The regulation threshold of a valve is a percent of opening: the plugin of the valve regulation gives its own help. */
+const VALVE_DTEMP: FieldHelp = {
+  hint: {
+    en: "Smallest change of opening sent to the valve, in %.",
+    fr: "Plus petit changement d'ouverture envoyé à la vanne, en %.",
+    de: "Kleinste an das Ventil gesendete Öffnungsänderung, in %.",
+  },
+  info: {
+    en: "To spare the valve, a new opening is sent only when it differs from the last one sent by at least this value, up or down, except to close: the opening moves in steps. An asked opening below this value is sent as 0, so the opening threshold is raised to this value when it is lower. 10 %, the default, saves the battery of most valves; a smaller value regulates more finely. This setting is saved with the underlyings and is also shown there.",
+    fr: "Pour ménager la vanne, une nouvelle ouverture n'est envoyée que si elle diffère de la dernière envoyée d'au moins cette valeur, à la hausse comme à la baisse, sauf pour fermer : l'ouverture évolue par paliers. Une ouverture demandée inférieure à cette valeur est envoyée à 0, c'est pourquoi le seuil d'ouverture est relevé à cette valeur s'il est plus bas. 10 %, la valeur par défaut, ménage les piles de la plupart des vannes ; une valeur plus petite régule plus finement. Ce réglage est enregistré avec les sous-jacents et y est aussi affiché.",
+    de: "Um das Ventil zu schonen, wird eine neue Öffnung nur gesendet, wenn sie sich um mindestens diesen Wert von der zuletzt gesendeten unterscheidet, nach oben wie nach unten, außer zum Schließen: Die Öffnung ändert sich in Stufen. Eine angeforderte Öffnung unter diesem Wert wird als 0 gesendet, daher wird die Öffnungsschwelle auf diesen Wert angehoben, wenn sie niedriger ist. 10 %, der Standardwert, schont die Batterie der meisten Ventile; ein kleinerer Wert regelt feiner. Diese Einstellung wird mit den zugrunde liegenden Geräten gespeichert und auch dort angezeigt.",
+  },
+};
+
+/** The short labels of the openings of a valve, which a card shows under the name of its device. */
+const OPENING_LABELS: Readonly<Record<string, Text>> = {
+  "label.min_opening_degrees": { en: "Minimum opening", fr: "Ouverture minimale", de: "Minimale Öffnung" },
+  "label.max_opening_degrees": { en: "Maximum opening", fr: "Ouverture maximale", de: "Maximale Öffnung" },
+};
+
 /** The central power unit is not the unit of the power of a heater: the plugin of the power management gives its own help. */
 const CENTRAL_POWER_UNIT: FieldHelp = {
   hint: {
@@ -1059,6 +1079,7 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
       "ac_mode", "auto_regulation_mode", "auto_regulation_dtemp", "auto_regulation_periode_min", "auto_fan_mode", "auto_regulation_use_device_temp",
       "opening_threshold_degree", "min_opening_degrees", "max_opening_degrees", "max_closing_degree",
     ]),
+    ...OPENING_LABELS,
   },
   core_tpi: {
     "option.proportional_function.tpi": { en: "TPI", fr: "TPI", de: "TPI" },
@@ -1074,10 +1095,17 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
   core_valve_regulation: {
     "option.proportional_function.tpi": { en: "TPI", fr: "TPI", de: "TPI" },
     ...VALVE_WIDGET_TEXTS,
-    ...helpOf([
-      "opening_degree_entity_ids", "closing_degree_entity_ids", "proportional_function", "opening_threshold_degree", "min_opening_degrees",
-      "max_opening_degrees", "max_closing_degree",
-    ]),
+    ...helpOf(
+      [
+        "opening_degree_entity_ids", "closing_degree_entity_ids", "proportional_function", "auto_regulation_dtemp", "opening_threshold_degree",
+        "min_opening_degrees", "max_opening_degrees", "max_closing_degree",
+      ],
+      { auto_regulation_dtemp: VALVE_DTEMP },
+    ),
+    ...OPENING_LABELS,
+    "label.opening_degree_entity_ids": { en: "Opening entity", fr: "Entité d'ouverture", de: "Öffnungs-Entität" },
+    "label.closing_degree_entity_ids": { en: "Closing entity", fr: "Entité de fermeture", de: "Schließ-Entität" },
+    "label.auto_regulation_dtemp": { en: "Regulation threshold", fr: "Seuil de régulation", de: "Regelschwelle" },
   },
   core_auto_start_stop: {
     ...AUTO_START_STOP_WIDGET_TEXTS,
@@ -1193,6 +1221,19 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
       de: "Gibt die Raumtemperatur an das Gerät weiter, damit seine eigene Regelung mit der Temperatur des Raums arbeitet statt mit der, die es selbst misst.",
     },
     ...helpOf(["sync_with_calibration", "sync_entity_ids"]),
+    // The entity of a card is named after what it receives, which the option of the calibration chooses.
+    "device.sync_entity_ids.calibration.label": { en: "Calibration offset entity", fr: "Entité du décalage de calibration", de: "Entität des Kalibrierungsversatzes" },
+    "device.sync_entity_ids.calibration.hint": {
+      en: "Entity of this device that receives the calibration offset.",
+      fr: "Entité de cet appareil qui reçoit le décalage de calibration.",
+      de: "Entität dieses Geräts, die den Kalibrierungsversatz empfängt.",
+    },
+    "device.sync_entity_ids.temperature.label": { en: "Outside temperature entity", fr: "Entité de température externe", de: "Entität der externen Temperatur" },
+    "device.sync_entity_ids.temperature.hint": {
+      en: "Entity of this device that receives the room temperature.",
+      fr: "Entité de cet appareil qui reçoit la température de la pièce.",
+      de: "Entität dieses Geräts, die die Raumtemperatur empfängt.",
+    },
   },
   core_advanced: {
     ...SAFETY_WIDGET_TEXTS,

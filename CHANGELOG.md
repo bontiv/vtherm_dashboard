@@ -12,6 +12,12 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - The grid of the widgets is cut into rows of 120 px, and each widget spans the rows of its size (issue #18). A widget that shows a
   single state, such as **Lock**, is 120 px high instead of stretching to the height of a chart beside it, and the widgets of one row
   that follow a widget of two rows stack beside it. A card whose content is higher still grows, and nothing is cut.
+- The settings that Versatile Thermostat keeps per underlying device are in one card per device (#34): the opening and closing
+  entities and the minimum and maximum openings of a valve, over a climate with valve regulation and over a valve, and the entity of the
+  synchronization of the temperature. The openings are numbers in % instead of values separated by commas, and the entities no longer
+  have to be given in the order of the devices. A saved entity list with an empty position is refused on its field.
+- Each valve card shows the curve of its own valve, drawn as a step line that shows the effect of the regulation threshold. The
+  regulation threshold is also shown, in %, among the settings shared by the valves of the valve regulation.
 
 ### For plugin authors
 - `size.rows` is now a number of rows of 120 px of the grid, no longer a minimal height in units of 140 px: `rows: 2` gives a card of

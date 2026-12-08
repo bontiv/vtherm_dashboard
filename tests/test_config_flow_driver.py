@@ -354,6 +354,94 @@ async def test_the_valve_regulation_needs_as_many_opening_entities_as_underlying
     assert dict(entry.data) == before
 
 
+VALVE_REGULATION = {"auto_regulation_mode": "auto_regulation_valve"}
+"""The type of a thermostat over a climate that regulates with valves."""
+
+
+@pytest.mark.parametrize(
+    ("changes", "tab", "field", "code"),
+    [
+        (
+            {"type": VALVE_REGULATION, "valve_regulation": {"opening_degree_entity_ids": [None, "number.opening2"]}},
+            "valve_regulation",
+            "opening_degree_entity_ids",
+            "valve_regulation_nb_entities_incorrect",
+        ),
+        (
+            {
+                "type": VALVE_REGULATION,
+                "valve_regulation": {"opening_degree_entity_ids": ["number.opening1", "number.opening2"], "closing_degree_entity_ids": ["number.valve", None]},
+            },
+            "valve_regulation",
+            "closing_degree_entity_ids",
+            "valve_regulation_nb_entities_incorrect",
+        ),
+        (
+            {"type": {"sync_device_internal_temp": True}, "sync_device_internal_temp": {"sync_entity_ids": ["number.opening1", ""]}},
+            "sync_device_internal_temp",
+            "sync_entity_ids",
+            "sync_device_internal_temp_nb_entities_incorrect",
+        ),
+    ],
+)
+async def test_a_device_without_its_entity_is_refused_before_the_flow_opens(hass: HomeAssistant, writer: ConfigWriter, changes, tab, field, code) -> None:
+    """A list of entities per device with an empty position is refused on its field, and nothing is written."""
+    await create_central(hass, writer)
+    entry = await create_thermostat(hass, writer, "thermostat_over_climate", "Chambre", ["climate.ac", "climate.ac2"])
+    before = dict(entry.data)
+    result = await writer.async_update(entry.entry_id, changes)
+    assert (result.ok, codes(result)) == (False, [(tab, field, code)])
+    assert dict(entry.data) == before
+    assert flows_in_progress(hass) == 0
+
+
+@pytest.mark.parametrize("closing", [["number.valve", "number.valve2"], []])
+async def test_the_valves_of_every_device_are_saved_with_or_without_closing_entities(hass: HomeAssistant, writer: ConfigWriter, closing: list[str]) -> None:
+    """An opening entity per device is saved, with a closing entity for every device or for none."""
+    await create_central(hass, writer)
+    entry = await create_thermostat(hass, writer, "thermostat_over_climate", "Chambre", ["climate.ac", "climate.ac2"])
+    valves = {"opening_degree_entity_ids": ["number.opening1", "number.opening2"], "min_opening_degrees": "10,0", "max_opening_degrees": "80"}
+    result = await writer.async_update(entry.entry_id, {"type": VALVE_REGULATION, "valve_regulation": {**valves, **({"closing_degree_entity_ids": closing} if closing else {})}})
+    assert result.ok, result.errors
+    await hass.async_block_till_done()
+    assert entry.data["opening_degree_entity_ids"] == ["number.opening1", "number.opening2"]
+    assert entry.data.get("closing_degree_entity_ids", []) == closing
+    assert (entry.data["min_opening_degrees"], entry.data["max_opening_degrees"]) == ("10,0", "80")
+
+
+async def test_a_synchronization_entity_per_device_is_saved(hass: HomeAssistant, writer: ConfigWriter) -> None:
+    """The synchronization of the temperature takes one entity per device."""
+    await create_central(hass, writer)
+    entry = await create_thermostat(hass, writer, "thermostat_over_climate", "Chambre", ["climate.ac", "climate.ac2"])
+    result = await writer.async_update(
+        entry.entry_id, {"type": {"sync_device_internal_temp": True}, "sync_device_internal_temp": {"sync_entity_ids": ["number.opening1", "number.opening2"]}}
+    )
+    assert result.ok, result.errors
+    await hass.async_block_till_done()
+    assert entry.data["sync_entity_ids"] == ["number.opening1", "number.opening2"]
+
+
+async def test_the_regulation_threshold_of_the_valves_is_saved_with_the_underlyings(hass: HomeAssistant, writer: ConfigWriter) -> None:
+    """The valve regulation tab shows the regulation threshold, which the underlyings step holds: it raises the opening threshold."""
+    await create_central(hass, writer)
+    entry = await create_thermostat(hass, writer, "thermostat_over_climate", "Chambre", ["climate.ac"])
+    regulated = await writer.async_update(
+        entry.entry_id, {"type": VALVE_REGULATION, "valve_regulation": {"opening_degree_entity_ids": ["number.opening1"], "opening_threshold_degree": 5}}
+    )
+    assert regulated.ok, regulated.errors
+    await hass.async_block_till_done()
+    result = await writer.async_update(entry.entry_id, {"type": {"auto_regulation_dtemp": 15}})
+    assert result.ok, result.errors
+    await hass.async_block_till_done()
+    assert entry.data["auto_regulation_dtemp"] == 15
+    # The flow raises the stored opening threshold when its valve step goes after the underlyings in the same save; the thermostat
+    # applies the same maximum when it starts (thermostat_climate_valve.py).
+    both = await writer.async_update(entry.entry_id, {"type": {"auto_regulation_dtemp": 20}, "valve_regulation": {"max_closing_degree": 90}})
+    assert both.ok, both.errors
+    await hass.async_block_till_done()
+    assert (entry.data["auto_regulation_dtemp"], entry.data["opening_threshold_degree"]) == (20, 20)
+
+
 async def test_a_value_that_the_schema_refuses_is_reported_on_its_field(hass: HomeAssistant, writer: ConfigWriter) -> None:
     """A value of the wrong kind is refused by the form before the flow validates it."""
     await create_central(hass, writer)

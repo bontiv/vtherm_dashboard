@@ -431,3 +431,38 @@ describe("the groups, the entities and the presets", () => {
     expect(proposals).toEqual([{ humidity_sensor_entity_id: "sensor.salon_humidity" }]);
   });
 });
+
+describe("the settings per underlying device with the controls of Home Assistant", () => {
+  const VALVES = { thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_valve", underlying_entity_ids: ["climate.ac", "climate.b"] };
+  const cardSelector = (root: ShadowRoot, index: number, key: string) => find<MockHaElement>(root, `.device-card[data-index="${index}"] .device-field[data-key="${key}"] ha-selector`) as MockHaElement;
+
+  it("draws an entity picker for one entity and a number box in percent in each card", async () => {
+    host.hass.setState("number.o2", "0", { max: 200 });
+    const { root } = await render("core_valve_regulation.tab.main", { ...VALVES, opening_degree_entity_ids: ["number.o1", "number.o2"], max_opening_degrees: "90" });
+    expect(Object.keys(cardSelector(root, 0, "opening_degree_entity_ids").selector as object)).toEqual(["entity"]);
+    expect(cardSelector(root, 0, "opening_degree_entity_ids").value).toBe("number.o1");
+    expect(cardSelector(root, 1, "max_opening_degrees").selector).toEqual({ number: { min: 0, max: 200, step: 1, mode: "box", unit_of_measurement: "%" } });
+    expect(cardSelector(root, 0, "max_opening_degrees").value).toBe(90);
+    expect(cardSelector(root, 1, "max_opening_degrees").value).toBeUndefined();
+  });
+
+  it("proposes the value of a card in the stored format of Versatile Thermostat", async () => {
+    const { root, proposals } = await render("core_valve_regulation.tab.main", { ...VALVES, opening_degree_entity_ids: ["number.o1"], min_opening_degrees: "" });
+    cardSelector(root, 1, "opening_degree_entity_ids").change("number.o2");
+    cardSelector(root, 1, "min_opening_degrees").change(15);
+    expect(proposals).toEqual([{ opening_degree_entity_ids: ["number.o1", "number.o2"] }, { min_opening_degrees: "0,15" }]);
+  });
+
+  it("names the entity of the synchronization after what it receives: the calibration offset, or the temperature", async () => {
+    const calibration = await render("core_sync_temp.tab.main", { thermostat_type: "thermostat_over_climate", sync_device_internal_temp: true, underlying_entity_ids: ["climate.ac"] });
+    const temperature = await render("core_sync_temp.tab.main", { thermostat_type: "thermostat_over_climate", sync_device_internal_temp: true, sync_with_calibration: false, underlying_entity_ids: ["climate.ac"] });
+    expect(cardSelector(calibration.root, 0, "sync_entity_ids").label).not.toBe(cardSelector(temperature.root, 0, "sync_entity_ids").label);
+  });
+
+  it("gives the regulation threshold in percent when the thermostat drives valves, and in degrees otherwise", async () => {
+    const valves = await render("core_valve_regulation.tab.main", { ...VALVES });
+    expect((selector(valves.root, "auto_regulation_dtemp").selector as { number: { unit_of_measurement?: string } }).number.unit_of_measurement).toBe("%");
+    const climate = await render("core.tab.type", { thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_strong" });
+    expect((selector(climate.root, "auto_regulation_dtemp").selector as { number: { unit_of_measurement?: string } }).number.unit_of_measurement).toBe("°C");
+  });
+});

@@ -11,7 +11,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { NATIVE_TAB_PLUGINS, TAB_DEFINITIONS, fieldsOfPlugin } from "../frontend/src/native/tab-definitions.ts";
+import { NATIVE_TAB_PLUGINS, TAB_DEFINITIONS, fieldsOfPlugin, stepsOfPlugin } from "../frontend/src/native/tab-definitions.ts";
 import { locate } from "./external-paths.ts";
 import { COMMON_TEXTS, ERROR_TEXTS, PLUGIN_TEXTS } from "./native-texts.ts";
 import type { Text } from "./native-texts.ts";
@@ -88,7 +88,8 @@ export function buildCatalogs(plugin: string, vtherm: Record<Language, VthermTra
       add(`description.${definition.tab}`, description);
     }
   }
-  const steps = tabs.map((definition) => definition.tab);
+  // A field that a tab borrows from another step has its texts in that step.
+  const steps = stepsOfPlugin(plugin);
   for (const field of fieldsOfPlugin(plugin).sort((first, second) => first.key.localeCompare(second.key))) {
     const labelKey = `field.${field.key}`;
     if (!(labelKey in catalogs.en)) {

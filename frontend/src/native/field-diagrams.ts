@@ -6,6 +6,7 @@
 
 import type { DiagramId } from "@vtherm/dashboard-sdk";
 
+import { drivesValve } from "./tab-definitions.ts";
 import type { Values } from "./tab-definitions.ts";
 
 /** The diagram of each field of Versatile Thermostat that has one, by key. */
@@ -44,7 +45,8 @@ export const FIELD_DIAGRAMS: Readonly<Record<string, DiagramId>> = {
 
 /**
  * The diagram of a field, for the values of its configuration. The spread of the starts (`stagger`) only exists for the switches of a
- * thermostat over switch.
+ * thermostat over switch. The regulation threshold of a thermostat that drives valves is a percent of opening, which shapes the curve of
+ * the valve; otherwise it is the difference of temperature that the sending of the setpoint waits for.
  *
  * @param key - The key of the field.
  * @param values - The values of the configuration, draft included.
@@ -52,6 +54,9 @@ export const FIELD_DIAGRAMS: Readonly<Record<string, DiagramId>> = {
 export function diagramOfField(key: string, values: Values): DiagramId | undefined {
   if (key === "underlying_entity_ids" && values["thermostat_type"] !== "thermostat_over_switch") {
     return undefined;
+  }
+  if (key === "auto_regulation_dtemp" && drivesValve(values)) {
+    return "valve_curve";
   }
   return FIELD_DIAGRAMS[key];
 }
@@ -64,9 +69,11 @@ export interface DiagramGroup {
   readonly keys: readonly string[];
 }
 
-/** The groups of fields that share a diagram: the openings of a valve, the coefficients of TPI and the detection of a window. */
+/**
+ * The groups of fields that share a diagram: the coefficients of TPI and the detection of a window. The fields of a valve are not a
+ * group: each card of a valve draws its own curve, with its openings.
+ */
 export const GROUP_DIAGRAMS: readonly DiagramGroup[] = [
-  { diagram: "valve_curve", keys: ["min_opening_degrees", "max_opening_degrees", "opening_threshold_degree", "max_closing_degree"] },
   { diagram: "tpi_formula", keys: ["tpi_coef_int", "tpi_coef_ext"] },
   { diagram: "window_slope", keys: ["window_auto_open_threshold", "window_auto_close_threshold", "window_auto_max_duration"] },
 ];

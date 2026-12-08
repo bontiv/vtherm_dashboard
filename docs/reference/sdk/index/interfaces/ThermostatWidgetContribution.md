@@ -66,7 +66,7 @@ Where the contribution goes. Without it, the contribution goes `last`.
 
 > `readonly` `optional` **size?**: [`WidgetSize`](WidgetSize.md)
 
-The size of the widget in the grid. Without it, the widget takes one column and the height of its content.
+The size of the widget in the grid. Without it, the widget takes one column and one row.
 
 #### Inherited from
 

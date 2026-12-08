@@ -17,8 +17,8 @@ export const WIDGET_MIN_WIDTH = 280;
 /** The gap between the cards of the grid, in pixels. */
 export const WIDGET_GAP = 16;
 
-/** The unit of height of `rows`, in pixels: a gauge and two lines of text. */
-export const WIDGET_ROW = 140;
+/** The height of a row of the grid, in pixels: a card with its heading and one state icon or one value line. */
+export const WIDGET_ROW = 120;
 
 /** The padding of the grid around its cards, in pixels. */
 const GRID_PADDING = 16;
@@ -73,21 +73,23 @@ export function spanOf(size: WidgetSize | undefined, columns: number): string {
 }
 
 /**
- * The minimal height of a widget that declares `rows`: `rows` units of `--vtherm-widget-row` and the gaps between them. Undefined
- * without `rows`: the height follows the content, as for the widgets written before the sizes.
+ * The value of `grid-row` of a widget: the rows of the grid that it spans, one when it declares none. A row is at least
+ * `--vtherm-widget-row` high and grows when a card is higher, so a card is never clipped.
  *
  * @param rows - The rows that the widget declares.
  */
-export function minHeightOf(rows: WidgetSize["rows"]): string | undefined {
-  return rows === undefined ? undefined : `calc(${rows} * var(--vtherm-widget-row) + ${rows - 1} * var(--vtherm-widget-gap))`;
+export function rowSpanOf(rows: WidgetSize["rows"]): string {
+  return `span ${rows ?? 1}`;
 }
 
 /**
  * A grid of widgets: the contributions of the hook `global_widget` or `thermostat_widget`, each shown in a card with its properties.
  *
- * The grid measures its width to know its number of columns, and gives each card the width of its `size`, reduced to the grid. The
- * cards follow the order of the placements: the grid never moves a card to fill a hole (no `grid-auto-flow: dense`), so the order of
- * reading and of the keyboard is the order of the placements. On a narrow screen, every card takes one column.
+ * The grid measures its width to know its number of columns, and gives each card the width of its `size`, reduced to the grid, and the
+ * rows of its `size`: rows of `--vtherm-widget-row`, which grow when a card is higher. A card of one row that follows a card of two rows
+ * fills the cell beside its second row, so the small cards stack. The cards follow the order of the placements: the grid never moves a
+ * card to fill a hole (no `grid-auto-flow: dense`), so the order of reading and of the keyboard is the order of the placements. On a
+ * narrow screen, every card takes one column and keeps its rows.
  */
 export class VThermWidgets extends LitElement {
   static override properties = {
@@ -112,6 +114,9 @@ export class VThermWidgets extends LitElement {
         --vtherm-widget-columns: 1;
         display: grid;
         grid-template-columns: repeat(var(--vtherm-widget-columns, 1), minmax(0, 1fr));
+        /* Rows of a fixed unit, which a card spans by its rows: the small cards stack beside a taller one. A row grows when a card is
+           higher than its rows, so nothing is clipped. */
+        grid-auto-rows: minmax(var(--vtherm-widget-row), auto);
         grid-auto-flow: row;
         gap: var(--vtherm-widget-gap);
         padding: ${GRID_PADDING}px;
@@ -251,9 +256,7 @@ export class VThermWidgets extends LitElement {
     return html`${this.entries.map((entry) => {
       const declared = (entry.contribution as { size?: WidgetSize }).size;
       const size = entry.size ?? resolveWidgetSize(declared);
-      const minHeight = minHeightOf(declared?.rows);
-      // No key for an absent minimal height: the card keeps the height of its content.
-      const style = styleMap({ gridColumn: spanOf(size, this.gridColumns), ...(minHeight === undefined ? {} : { minHeight }) });
+      const style = styleMap({ gridColumn: spanOf(size, this.gridColumns), gridRow: rowSpanOf(size.rows) });
       const content = html`<vtherm-contribution .tag=${(entry.contribution as { component: string }).component} .contributionId=${entry.id} .props=${props}></vtherm-contribution>`;
       // The tint of the top border follows the identifier of the contribution, never its position in the grid.
       const tone = blockTone(entry.id);

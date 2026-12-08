@@ -5,7 +5,7 @@ import type { PlacedEntry, ShownContribution, WidgetSize } from "@vtherm/dashboa
 import { defineHaControlMocks } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BLOCK_TONES, VThermWidgets, WIDGET_GAP, blockTone, gridColumns, minHeightOf, spanOf } from "../src/components/widgets.ts";
+import { BLOCK_TONES, VThermWidgets, WIDGET_GAP, blockTone, gridColumns, rowSpanOf, spanOf } from "../src/components/widgets.ts";
 
 /** A widget that records what it receives. */
 class RecordingWidget extends HTMLElement {
@@ -100,30 +100,46 @@ describe("the width and the height of a card", () => {
     expect(spanOf({ columns: "full" }, 4)).toBe("1 / -1");
   });
 
-  it("gives a minimal height of the rows and their gaps, and lets the card grow", async () => {
-    expect(minHeightOf(2)).toBe("calc(2 * var(--vtherm-widget-row) + 1 * var(--vtherm-widget-gap))");
-    expect(css).toContain("--vtherm-widget-row: 140px");
+  it("spans the rows that the widget declares, in rows of 120 px that grow with a higher card", async () => {
+    expect(rowSpanOf(2)).toBe("span 2");
+    expect(rowSpanOf(3)).toBe("span 3");
+    expect(css).toContain("--vtherm-widget-row: 120px");
     expect(css).toContain("--vtherm-widget-gap: 16px");
-    const { cards } = await mount([entry("a.tall", { rows: 2 })], {}, 1408);
-    expect(cards[0]?.style.getPropertyValue("min-height")).toBe("calc(2 * var(--vtherm-widget-row) + 1 * var(--vtherm-widget-gap))");
+    // Rows of at least one unit, which grow to the content of a card: nothing is clipped.
+    expect(css).toMatch(/:host\s*\{[^}]*grid-auto-rows: minmax\(var\(--vtherm-widget-row\), auto\)/);
+    expect(css).not.toMatch(/\.widget\s*\{[^}]*(max-height|overflow-y: (auto|scroll))/);
+    const { cards } = await mount([entry("a.tall", { rows: 2 }), entry("a.taller", { rows: 3 })], {}, 1408);
+    expect(cards[0]?.style.gridRow).toBe("span 2");
+    expect(cards[1]?.style.gridRow).toBe("span 3");
     expect(cards[0]?.style.height).toBe("");
-  });
-
-  it("gives one column and no minimal height to a widget without size", async () => {
-    expect(spanOf(undefined, 4)).toBe("span 1");
-    expect(minHeightOf(undefined)).toBeUndefined();
-    const { cards } = await mount([entry("a.plain")], {}, 1408);
-    expect(cards[0]?.style.gridColumn).toBe("span 1");
-    expect(cards[0]?.style.getPropertyValue("min-height")).toBe("");
     expect(cards[0]?.getAttribute("style")).not.toContain("min-height");
   });
 
-  it("puts every card on one column on a narrow screen, and keeps the minimal height", async () => {
+  it("gives one column and one row to a widget without size", async () => {
+    expect(spanOf(undefined, 4)).toBe("span 1");
+    expect(rowSpanOf(undefined)).toBe("span 1");
+    const { cards } = await mount([entry("a.plain")], {}, 1408);
+    expect(cards[0]?.style.gridColumn).toBe("span 1");
+    expect(cards[0]?.style.gridRow).toBe("span 1");
+    expect(cards[0]?.getAttribute("style")).not.toContain("min-height");
+  });
+
+  it("keeps the order of the placements, so the cards of one row stack beside a card of two rows", async () => {
+    // No dense packing: the cards of one row that follow a card of two rows fill the cells beside its second row, in their order.
+    expect(css).not.toContain("dense");
+    const { cards } = await mount([entry("a.chart", { columns: 1, rows: 2 }), entry("a.small1"), entry("a.small2")], {}, 600);
+    expect(cards.map((card) => card.dataset["widget"])).toEqual(["a.chart", "a.small1", "a.small2"]);
+    expect(cards.map((card) => card.style.gridRow)).toEqual(["span 2", "span 1", "span 1"]);
+  });
+
+  it("puts every card on one column on a narrow screen, and keeps its rows", async () => {
     const { grid, cards } = await mount([entry("a.full", { columns: "full", rows: 2 }), entry("a.wide", { columns: 3, rows: 1 })], { narrow: true }, 1408);
     expect(grid.gridColumns).toBe(1);
     expect(grid.style.getPropertyValue("--vtherm-widget-columns")).toBe("1");
     expect(cards[1]?.style.gridColumn).toBe("span 1");
-    expect(cards[0]?.style.getPropertyValue("min-height")).toContain("2 * var(--vtherm-widget-row)");
+    expect(cards[0]?.style.gridRow).toBe("span 2");
+    // The narrow styles force the column only, never the rows.
+    expect(css).not.toMatch(/@media \(max-width: 700px\)[^@]*grid-row/);
     // Under the threshold of the phone, the styles alone give one column, before any measure.
     expect(css).toMatch(/@media \(max-width: 700px\)[^@]*grid-template-columns: minmax\(0, 1fr\)/);
     expect(css).toMatch(/@media \(max-width: 700px\)[^@]*\.widget\s*\{[^}]*grid-column: 1 \/ -1 !important/);
@@ -191,9 +207,9 @@ describe("the card and what a widget receives", () => {
     const { cards } = await mount([entry("old.widget")], {}, 1408);
     expect(cards[0]?.localName).toBe("ha-card");
     expect(cards[0]?.classList.contains("widget")).toBe(true);
-    // A widget of a plugin published before the sizes: one column, the height of its content.
+    // A widget of a plugin published before the sizes: one column and one row, which grows with its content.
     expect(cards[0]?.style.gridColumn).toBe("span 1");
-    expect(cards[0]?.style.getPropertyValue("min-height")).toBe("");
+    expect(cards[0]?.style.gridRow).toBe("span 1");
     expect(cards[0]?.getAttribute("style")).not.toContain("min-height");
   });
 

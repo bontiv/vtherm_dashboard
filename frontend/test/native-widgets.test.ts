@@ -70,7 +70,7 @@ describe("the widgets of the native plugins", () => {
     for (const widget of [...definitions.values()].flatMap((definition) => widgets(definition.id)).filter((widget) => notDetail(widget.id))) {
       expect(widget.placement, widget.id).toBeDefined();
       expect(typeof widget.visible, widget.id).toBe("function");
-      // The base widgets take one column, the height of their content: they declare no size.
+      // The base widgets take one column and one row of the grid: they declare no size.
       expect(widget.size, widget.id).toBeUndefined();
     }
   });

@@ -7,11 +7,11 @@ export const definition: UiPluginDefinition = {
   translations: defineTranslations({ "widget.chart.title": "Last 24 hours", "widget.gauge.title": "Heating share", "widget.alerts.title": "Alerts" }),
   contributions: {
     thermostat_widget: [
-      // Two columns of the grid, and at least two units of 140 px high: room for a chart.
+      // Two columns and two rows of the grid (256 px): a widget that draws a chart takes two rows or more.
       { id: "my_sizes.widget.chart", component: "my-chart-widget", size: { columns: 2, rows: 2 } },
-      // No size: one column, and the height of its content, as every widget written before the sizes.
+      // No size: one column and one row of 120 px, which grows when its content is higher.
       { id: "my_sizes.widget.gauge", component: "my-gauge-widget" },
-      // The whole row, whatever the number of columns. Without `rows`, no minimal height.
+      // The whole row, whatever the number of columns, and one row high.
       { id: "my_sizes.widget.alerts", component: "my-alerts-widget", size: { columns: "full" } },
     ],
   },

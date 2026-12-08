@@ -9,6 +9,7 @@ import type { FakeHass, FakeHost } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DETAIL_WIDGET_IDS, FEATURE_WIDGET_IDS } from "../src/native/widgets/ids.ts";
+import { answerAnyHistory, drawsChart } from "./support/charts.ts";
 import { nativeHost } from "./support/native-host.ts";
 import { CLIMATE, ENTRY, climateAttributes, deepFindAll, deepText, vthermHass } from "./support/vtherm-runtime.ts";
 import type { VthermKind } from "./support/vtherm-runtime.ts";
@@ -682,17 +683,18 @@ describe("the widgets of the details in German, in the dark theme and on a narro
   it("give two columns and two rows to the history at 1440 px, and two rows to Auto TPI and the energy", async () => {
     const cards = await grid(1440 - 32, false);
     expect(cards.get(D.history)?.style.gridColumn).toBe("span 2");
-    expect(cards.get(D.history)?.style.getPropertyValue("min-height")).toContain("2 * var(--vtherm-widget-row)");
+    expect(cards.get(D.history)?.style.gridRow).toBe("span 2");
     expect(cards.get(D.autoTpi)?.style.gridColumn).toBe("span 1");
-    expect(cards.get(D.autoTpi)?.style.getPropertyValue("min-height")).toContain("2 * var(--vtherm-widget-row)");
-    expect(cards.get(D.energy)?.style.getPropertyValue("min-height")).toContain("2 * var(--vtherm-widget-row)");
-    expect(cards.get(D.devices)?.style.getPropertyValue("min-height")).toBe("");
+    expect(cards.get(D.autoTpi)?.style.gridRow).toBe("span 2");
+    expect(cards.get(D.energy)?.style.gridRow).toBe("span 2");
+    expect(cards.get(D.devices)?.style.gridColumn).toBe("span 1");
+    expect(cards.get(D.devices)?.style.gridRow).toBe("span 1");
   });
 
-  it("put the history on one column at 375 px, keeping its height of two rows", async () => {
+  it("put the history on one column at 375 px, keeping its two rows", async () => {
     const cards = await grid(375 - 32, true);
     expect(cards.get(D.history)?.style.gridColumn).toBe("span 1");
-    expect(cards.get(D.history)?.style.getPropertyValue("min-height")).toContain("2 * var(--vtherm-widget-row)");
+    expect(cards.get(D.history)?.style.gridRow).toBe("span 2");
   });
 
   it("give the values of the configuration to the widgets of a thermostat", async () => {
@@ -707,5 +709,23 @@ describe("the widgets of the details in German, in the dark theme and on a narro
     const css = (VThermWidgets.styles as readonly { cssText?: string }[]).map((style) => style.cssText ?? "").join("\n");
     expect(css).toContain("grid-auto-flow: row");
     expect(css).not.toContain("dense");
+  });
+});
+
+describe("the widgets of a thermostat that draw a chart", () => {
+  it("span two rows of the grid or more", async () => {
+    const hass = detailHass();
+    answerAnyHistory(hass);
+    const charts: string[] = [];
+    for (const entry of host.resolved("thermostat_widget")) {
+      const element = await render(entry.id, hass, { visible: true });
+      if (drawsChart(element)) {
+        charts.push(entry.id);
+        expect(entry.size?.rows ?? 1, entry.id).toBeGreaterThanOrEqual(2);
+      }
+      element.remove();
+    }
+    // The charts were drawn: the rule cannot pass because none was found.
+    expect(charts.sort()).toEqual([D.energy, D.history].sort());
   });
 });

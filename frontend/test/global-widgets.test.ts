@@ -7,6 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { NAVIGATE_EVENT } from "../src/components/events.ts";
 import { GLOBAL_WIDGET_IDS } from "../src/native/widgets/ids.ts";
 import { thermostatPath } from "../src/native/widgets/home.ts";
+import { answerAnyHistory, drawsChart } from "./support/charts.ts";
 import { NATIVE_LOAD_ORDER, nativeHost } from "./support/native-host.ts";
 import { deepFindAll, deepText } from "./support/vtherm-runtime.ts";
 import { CENTRAL, addCentral, addThermostat, climateOf, entryOf, fullHome, homeHass, setBoiler } from "./support/vtherm-home.ts";
@@ -207,18 +208,23 @@ describe("the layout of the Overview page", () => {
     expect(cards.get(IDS.summary)?.style.gridColumn).toBe("span 1");
     expect(cards.get(IDS.presence)?.style.gridColumn).toBe("span 1");
     expect(cards.get(IDS.outdoor)?.style.gridColumn).toBe("span 2");
-    expect(cards.get(IDS.outdoor)?.style.getPropertyValue("min-height")).toContain("2 * var(--vtherm-widget-row)");
+    expect(cards.get(IDS.outdoor)?.style.gridRow).toBe("span 2");
     expect(cards.get(IDS.boilerPower)?.style.gridColumn).toBe("span 2");
+    expect(cards.get(IDS.boilerPower)?.style.gridRow).toBe("span 2");
     expect(cards.get(IDS.boiler)?.style.gridColumn).toBe("span 1");
-    expect(cards.get(IDS.centralMode)?.style.gridColumn).toBe("span 1");
+    expect(cards.get(IDS.boiler)?.style.gridRow).toBe("span 2");
+    for (const id of [IDS.centralMode, IDS.presence, IDS.summary, IDS.housePower]) {
+      expect(cards.get(id)?.style.gridColumn, id).toBe("span 1");
+      expect(cards.get(id)?.style.gridRow, id).toBe("span 1");
+    }
   });
 
-  it("puts every card on one column at 375 px, the boiler keeping its minimal height", async () => {
+  it("puts every card on one column at 375 px, the boiler keeping its two rows", async () => {
     const cards = await grid(375 - 32, true);
     for (const id of [IDS.outdoor, IDS.boilerPower, IDS.boiler, IDS.housePower]) {
       expect(cards.get(id)?.style.gridColumn, id).toBe("span 1");
     }
-    expect(cards.get(IDS.boiler)?.style.getPropertyValue("min-height")).toContain("2 * var(--vtherm-widget-row)");
+    expect(cards.get(IDS.boiler)?.style.gridRow).toBe("span 2");
   });
 });
 
@@ -665,5 +671,23 @@ describe("the global widgets in German and in the dark theme", () => {
       expect(css, element.name).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
       expect(css, element.name).toMatch(/var\(--(primary|divider|warning)-color\)/);
     }
+  });
+});
+
+describe("the global widgets that draw a chart", () => {
+  it("span two rows of the grid or more", async () => {
+    const { hass, central } = fullHome();
+    answerAnyHistory(hass);
+    const charts: string[] = [];
+    for (const entry of host.resolved("global_widget")) {
+      const element = await render(entry.id, hass, central, "en", true);
+      if (drawsChart(element)) {
+        charts.push(entry.id);
+        expect(entry.size?.rows ?? 1, entry.id).toBeGreaterThanOrEqual(2);
+      }
+      element.remove();
+    }
+    // The charts were drawn: the rule cannot pass because none was found.
+    expect(charts.sort()).toEqual([IDS.boilerPower, IDS.outdoor].sort());
   });
 });

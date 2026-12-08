@@ -8,6 +8,19 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Changed
+- The grid of the widgets is cut into rows of 120 px, and each widget spans the rows of its size (issue #18). A widget that shows a
+  single state, such as **Lock**, is 120 px high instead of stretching to the height of a chart beside it, and the widgets of one row
+  that follow a widget of two rows stack beside it. A card whose content is higher still grows, and nothing is cut.
+
+### For plugin authors
+- `size.rows` is now a number of rows of 120 px of the grid, no longer a minimal height in units of 140 px: `rows: 2` gives a card of
+  256 px instead of at least 296 px, `rows: 3` 392 px, and a widget without `size` takes one row, at least 120 px high. A card still
+  grows when its content is higher. The types, the allowed values and the validation of `size` do not change, so no plugin needs to
+  change; check the look of a widget that relied on the former minimal height.
+- A widget that draws a chart should declare `rows: 2` or more, and a widget of a single state or value one row. See
+  [Size and grid](docs/plugins/hooks-and-placement.md#size-and-grid).
+
 ### For contributors
 - The CI also runs on a push to a branch `release/**`, and a push to `master` runs only `python` and `frontend`. A release commits on
   `release/<version>`, waits for its CI, then fast-forwards `master` and tags the same commit: the checks that the rules of `master` and

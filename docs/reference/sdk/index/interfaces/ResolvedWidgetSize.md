@@ -20,5 +20,4 @@ How many columns the widget takes, or `full` for the whole row.
 
 > `readonly` **rows**: `NonNullable`\<`1` \| `2` \| `3` \| `undefined`\>
 
-The minimal height in units of 140 px. 1 when the widget declares none: the grid then gives it no minimal height, so that its height
-follows its content as before.
+How many rows of 120 px of the grid the widget takes. 1 when the widget declares none. A row grows when the card is higher.

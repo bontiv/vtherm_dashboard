@@ -71,13 +71,17 @@ A widget can declare its `size` in the grid: `{ columns?: 1 | 2 | 3 | "full"; ro
   `floor((width + 16) / (280 + 16))`, at least one (four columns at 1 440 px, with a gap of 16 px). A widget takes `columns` of them,
   reduced to the number of columns of the grid: a widget of 3 columns in a grid of 2 takes 2, and the grid never overflows. `"full"`
   takes the whole row.
-- **Rows.** `rows` gives the card a minimal height of `rows` units of 140 px (a gauge and two lines of text), plus the gaps between
-  them: `rows: 2` is at least 296 px. The card grows when its content is higher. Without `rows`, the height follows the content.
-- **Default.** Without `size`, a widget takes one column and the height of its content, as before the sizes. A widget that declares
-  only one value gets the default of the other: `size: { columns: "full" }` resolves to `{ columns: "full", rows: 1 }`, with no minimal
-  height.
-- **Narrow screen.** On a phone (under 700 px), the grid has one column: every card takes it, whatever its `columns`, and keeps the
-  minimal height of its `rows`.
+- **Rows.** The grid is cut into rows of 120 px, room for a heading and one state or one value. A widget takes `rows` of them, gaps
+  included: one row is 120 px, `rows: 2` is 256 px and `rows: 3` is 392 px. A row grows when a card is higher than its rows, so nothing
+  is cut: the card shows all its content, and the other cards of that row grow with it.
+- **Stacking.** The widgets of one row that follow a widget of two or three rows fill the cells beside it, one above the other. Two
+  widgets of a single state placed after a chart of two rows sit beside the chart, each 120 px high.
+- **Charts.** A widget that draws a chart declares `rows: 2` or more. A widget that shows a single state or a single value keeps one
+  row. The native widgets follow this rule, and a test checks it for them.
+- **Default.** Without `size`, a widget takes one column and one row. A widget that declares only one value gets the default of the
+  other: `size: { columns: "full" }` resolves to `{ columns: "full", rows: 1 }`.
+- **Narrow screen.** On a phone (under 700 px), the grid has one column: every card takes it, whatever its `columns`, and keeps its
+  `rows`.
 - **Order.** The cards follow the order of the placements, which is the order of reading and of the keyboard. The grid never moves a
   card to fill a hole (no `grid-auto-flow: dense`): a wide widget that does not fit at the end of a row goes to the next row and leaves a
   hole. Order your widgets so that the rows fill.
@@ -97,11 +101,11 @@ export const definition: UiPluginDefinition = {
   translations: defineTranslations({ "widget.chart.title": "Last 24 hours", "widget.gauge.title": "Heating share", "widget.alerts.title": "Alerts" }),
   contributions: {
     thermostat_widget: [
-      // Two columns of the grid, and at least two units of 140 px high: room for a chart.
+      // Two columns and two rows of the grid (256 px): a widget that draws a chart takes two rows or more.
       { id: "my_sizes.widget.chart", component: "my-chart-widget", size: { columns: 2, rows: 2 } },
-      // No size: one column, and the height of its content, as every widget written before the sizes.
+      // No size: one column and one row of 120 px, which grows when its content is higher.
       { id: "my_sizes.widget.gauge", component: "my-gauge-widget" },
-      // The whole row, whatever the number of columns. Without `rows`, no minimal height.
+      // The whole row, whatever the number of columns, and one row high.
       { id: "my_sizes.widget.alerts", component: "my-alerts-widget", size: { columns: "full" } },
     ],
   },

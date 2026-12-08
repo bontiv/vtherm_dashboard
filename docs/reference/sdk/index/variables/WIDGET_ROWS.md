@@ -6,4 +6,4 @@
 
 > `const` **WIDGET\_ROWS**: readonly \[`1`, `2`, `3`\]
 
-The values of `rows` of a widget size: a number of units of height of 140 px.
+The values of `rows` of a widget size: a number of rows of 120 px of the grid.

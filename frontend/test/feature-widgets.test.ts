@@ -7,7 +7,7 @@ import type { AnyTranslations, PlacedEntry, UiPluginDefinition } from "@vtherm/d
 import type { FakeHass, FakeHost } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { minHeightOf, spanOf } from "../src/components/widgets.ts";
+import { rowSpanOf, spanOf } from "../src/components/widgets.ts";
 import { DETAIL_WIDGET_IDS, FEATURE_WIDGET_IDS, GLOBAL_WIDGET_IDS, WIDGET_IDS } from "../src/native/widgets/ids.ts";
 import { nativeHost } from "./support/native-host.ts";
 import { CLIMATE, ENTRY, climateAttributes, deepFindAll, deepText, vthermHass } from "./support/vtherm-runtime.ts";
@@ -198,12 +198,13 @@ describe("the place of the widgets of the features", () => {
     expect(ids.filter((id) => FEATURES.includes(id as never))).toEqual([]);
   });
 
-  it("gives each card one column and no minimal height, at 1440 px and on a phone", () => {
+  it("gives each card one column and one row, at 1440 px and on a phone", () => {
     for (const id of FEATURES) {
       const size = (entryOf(id).contribution as { size?: undefined }).size;
+      expect(size, id).toBeUndefined();
       expect(spanOf(size, 4), id).toBe("span 1");
       expect(spanOf(size, 1), id).toBe("span 1");
-      expect(minHeightOf(undefined), id).toBeUndefined();
+      expect(rowSpanOf(undefined), id).toBe("span 1");
     }
   });
 });

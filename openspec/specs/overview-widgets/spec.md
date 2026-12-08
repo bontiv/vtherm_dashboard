@@ -78,19 +78,27 @@ Les valeurs SHALL être formatées par `hass.formatEntityState` ou `hass.formatE
 - **THEN** le texte est « il y a 3 minutes » en français et « 3 minutes ago » en anglais (format long de `Intl.RelativeTimeFormat`), et la date complète est dans l'infobulle
 
 ### Requirement: Composants de présentation
-Le dashboard SHALL fournir aux widgets natifs une jauge (valeur, bornes, repère facultatif, unité), une barre simple, une barre segmentée, une icône d'état (icône, libellé, infobulle), une ligne de valeur (libellé, valeur, unité) et l'âge relatif. Chacun SHALL utiliser le composant de Home Assistant correspondant quand il est défini, et un dessin de repli sinon. Chaque composant SHALL exposer un nom accessible et une valeur textuelle.
+Le dashboard SHALL fournir aux widgets natifs une jauge (valeur, bornes, repère facultatif, unité), une barre simple, une barre segmentée, une icône d'état (icône, libellé, infobulle), une ligne de valeur (libellé, valeur, unité) et l'âge relatif. Chacun SHALL utiliser le composant de Home Assistant correspondant quand il est défini, et un dessin de repli sinon, sauf la jauge, qui SHALL toujours utiliser son propre dessin pour garder le même aspect quoi que Home Assistant ait chargé. Chaque composant SHALL exposer un nom accessible et une valeur textuelle. Une jauge SHALL écrire sa valeur une seule fois et SHALL marquer son repère par une flèche posée sur l'arc.
 
 #### Scenario: Jauge avec repère
 - **WHEN** une jauge reçoit la valeur 19,5, les bornes 7 et 35 et le repère 21
-- **THEN** la jauge indique la position de 19,5 et marque 21, et son nom accessible dit « 19,5 sur une plage de 7 à 35, consigne 21 »
+- **THEN** la jauge indique la position de 19,5 et marque 21 par une flèche, et son nom accessible dit « 19,5 sur une plage de 7 à 35, consigne 21 »
+
+#### Scenario: Valeur écrite une fois
+- **WHEN** une jauge reçoit la valeur 19,5 en °C avec le repère 21
+- **THEN** « 19,5 °C » est écrit une seule fois, sous l'arc, suivi de la ligne « consigne 21 °C »
+
+#### Scenario: Repère en flèche
+- **WHEN** une jauge reçoit le repère 21 sur les bornes 7 et 35
+- **THEN** une flèche pleine, du côté intérieur de l'arc, pointe vers l'extérieur à mi-course de l'arc, et aucun trait ne traverse l'arc
 
 #### Scenario: Barre segmentée
 - **WHEN** une barre segmentée reçoit 186 s « actif » et 114 s « arrêt »
 - **THEN** deux segments proportionnels sont dessinés avec leur libellé et leur valeur en texte
 
 #### Scenario: Composant de Home Assistant absent
-- **WHEN** `ha-gauge` n'est pas défini
-- **THEN** la jauge est dessinée par le dessin de repli, avec le même nom accessible
+- **WHEN** `ha-gauge` est défini ou ne l'est pas
+- **THEN** la jauge est dessinée par son propre arc, avec le même dessin et le même nom accessible dans les deux cas
 
 ### Requirement: Accessibilité
 Un état SHALL toujours être donné par une icône et un texte, jamais par la seule couleur. Les infobulles SHALL être atteignables au clavier, et chaque icône qui porte un sens SHALL avoir un nom accessible traduit.
@@ -151,7 +159,7 @@ Les widgets contribués par un plugin natif (identifiant de plugin commençant p
 - **THEN** le widget est affiché avec son bouton
 
 ### Requirement: Grille et taille des widgets
-Le conteneur des widgets SHALL calculer le nombre de colonnes de la grille (colonnes de 280 px minimum), appliquer à chaque widget la largeur de sa `size` limitée à ce nombre (`"full"` pour toute la rangée) et une hauteur minimale de `rows` fois 140 px plus les écarts quand `rows` est déclaré. Sans `size`, un widget SHALL occuper une colonne sans hauteur minimale. Le conteneur SHALL ne pas réordonner les cartes pour combler les trous.
+Le conteneur des widgets SHALL calculer le nombre de colonnes de la grille (colonnes de 280 px minimum) et la découper en rangées de 120 px. Chaque widget SHALL occuper la largeur de sa `size` limitée à ce nombre (`"full"` pour toute la rangée) et `rows` rangées, une sans `rows`. Une rangée SHALL grandir quand le contenu d'une carte est plus haut, sans le couper. Le conteneur SHALL ne pas réordonner les cartes pour combler les trous.
 
 #### Scenario: Widget sur deux colonnes
 - **WHEN** un widget déclare `columns: 2` et que la grille a quatre colonnes
@@ -166,16 +174,28 @@ Le conteneur des widgets SHALL calculer le nombre de colonnes de la grille (colo
 - **THEN** sa carte occupe toute la largeur de la grille, quel que soit le nombre de colonnes
 
 #### Scenario: Hauteur minimale
-- **WHEN** un widget déclare `rows: 2`
-- **THEN** sa carte a une hauteur minimale de 280 px plus un écart, et elle grandit si son contenu est plus haut
+- **WHEN** un widget déclare `rows: 2` et que son contenu tient dans cette hauteur
+- **THEN** sa carte occupe deux rangées de la grille et mesure 256 px de haut (deux rangées de 120 px et un écart de 16 px)
 
 #### Scenario: Widget sans taille
-- **WHEN** un widget n'a pas de `size`
-- **THEN** sa carte occupe une colonne et sa hauteur suit son contenu
+- **WHEN** un widget n'a pas de `size` et que son contenu tient dans 120 px
+- **THEN** sa carte occupe une colonne et une rangée, et mesure 120 px de haut
+
+#### Scenario: Contenu plus haut que ses rangées
+- **WHEN** le contenu d'un widget est plus haut que les rangées qu'il occupe
+- **THEN** sa carte grandit jusqu'à montrer tout son contenu, sans barre de défilement ni contenu coupé
+
+#### Scenario: Widgets empilés à côté d'un graphique
+- **WHEN** la grille a deux colonnes et que les placements donnent un widget de `rows: 2` dont le contenu tient dans 256 px, puis deux widgets sans `size` dont le contenu tient dans 120 px
+- **THEN** les deux widgets sont l'un au-dessus de l'autre à côté du premier, et chacun mesure 120 px de haut
+
+#### Scenario: Graphique plus haut que ses rangées
+- **WHEN** un widget de `rows: 2` dessine un graphique plus haut que 256 px et que deux widgets sans `size` sont empilés à côté de lui
+- **THEN** les deux rangées grandissent pour montrer tout le graphique, et les deux widgets empilés grandissent avec elles
 
 #### Scenario: Écran étroit
 - **WHEN** le dashboard est affiché à 375 px
-- **THEN** toute largeur demandée est ramenée à une colonne et la hauteur minimale de `rows` reste appliquée
+- **THEN** toute largeur demandée est ramenée à une colonne et chaque carte garde le nombre de rangées de son `rows`
 
 #### Scenario: Calcul du nombre de colonnes
 - **WHEN** le conteneur mesure 1 440 px de large avec 16 px d'écart
@@ -193,7 +213,7 @@ Le conteneur des widgets SHALL garder l'ordre résolu des placements comme ordre
 - **THEN** il passe à la rangée suivante et les widgets suivants ne le dépassent pas
 
 ### Requirement: Widget Température
-Le widget `core.widget.temperature` SHALL montrer sur une jauge (bornes `min_temp` et `max_temp`) la température courante de l'entité `climate` et la consigne en repère, puis la température extérieure du thermostat, avec l'unité de Home Assistant. Il SHALL montrer « demandée → appliquée » seulement quand ces consignes diffèrent, et la consigne régulée seulement quand son capteur existe.
+Le widget `core.widget.temperature` SHALL montrer sur une jauge (bornes `min_temp` et `max_temp`) la température courante de l'entité `climate` et la consigne en repère, puis la température extérieure du thermostat, avec l'unité de Home Assistant. Il SHALL montrer la consigne régulée seulement quand son capteur existe. Il SHALL NOT montrer de ligne « demandée → appliquée » : la jauge marque la consigne qui s'applique, et le widget Alertes dit quelle fonction l'a changée.
 
 #### Scenario: Valeurs affichées
 - **WHEN** la température courante est 19,5, la consigne 21 et la température extérieure 6,2, en °C
@@ -201,11 +221,11 @@ Le widget `core.widget.temperature` SHALL montrer sur une jauge (bornes `min_tem
 
 #### Scenario: Consigne modifiée par une fonction
 - **WHEN** la consigne demandée est 21 et que la consigne appliquée est 17 à cause d'une fenêtre ouverte
-- **THEN** le widget affiche « 21 → 17 °C »
+- **THEN** la jauge marque 17, et le widget n'affiche ni « 21 → 17 °C » ni la ligne « demandée → appliquée »
 
 #### Scenario: Consigne identique
 - **WHEN** les consignes demandée et appliquée sont égales
-- **THEN** le widget n'affiche pas la ligne « demandée → appliquée »
+- **THEN** la jauge marque cette consigne et le widget n'affiche pas la ligne « demandée → appliquée »
 
 #### Scenario: Pas de capteur extérieur
 - **WHEN** le thermostat n'a pas de température extérieure
@@ -368,7 +388,7 @@ Chaque widget de base SHALL avoir son titre et tous ses libellés en anglais, fr
 - **THEN** les cartes sont en une colonne et aucun texte n'est coupé
 
 ### Requirement: Taille des widgets de base
-Les sept widgets de base SHALL occuper une colonne de la grille, sans hauteur minimale, et SHALL ne déclarer aucune `size`.
+Les sept widgets de base SHALL occuper une colonne et une rangée de la grille, et SHALL ne déclarer aucune `size`.
 
 #### Scenario: Une colonne
 - **WHEN** la vue d'un thermostat est affichée à 1 440 px
@@ -534,7 +554,7 @@ Chaque widget global SHALL avoir son titre et tous ses libellés en anglais, fra
 - **THEN** les cartes sont en une colonne, et la liste des thermostats en alerte passe à la ligne sans débordement
 
 ### Requirement: Taille des widgets globaux
-Les widgets Température extérieure et Puissance demandée à la chaudière SHALL occuper deux colonnes et deux lignes, le widget Chaudière centrale une colonne et deux lignes, et les widgets Mode central, Présence, Résumé des thermostats et Puissance du logement une colonne. Sur un écran étroit, chaque widget SHALL occuper une colonne.
+Les widgets Température extérieure et Puissance demandée à la chaudière SHALL occuper deux colonnes et deux rangées, le widget Chaudière centrale une colonne et deux rangées, et les widgets Mode central, Présence, Résumé des thermostats et Puissance du logement une colonne et une rangée. Sur un écran étroit, chaque widget SHALL occuper une colonne.
 
 #### Scenario: Résumé sur une colonne
 - **WHEN** la page Overview est affichée à 1 440 px
@@ -542,11 +562,11 @@ Les widgets Température extérieure et Puissance demandée à la chaudière SHA
 
 #### Scenario: Courbe sur deux colonnes
 - **WHEN** la page Overview est affichée à 1 440 px
-- **THEN** la carte de la température extérieure occupe deux colonnes et sa hauteur minimale est de deux lignes
+- **THEN** la carte de la température extérieure occupe deux colonnes et deux rangées
 
 #### Scenario: Écran étroit
 - **WHEN** la page Overview est affichée à 375 px
-- **THEN** toutes les cartes occupent une colonne et la carte de la chaudière garde sa hauteur minimale
+- **THEN** toutes les cartes occupent une colonne et la carte de la chaudière garde ses deux rangées
 
 ### Requirement: Widget Fenêtre
 Le widget `core_window.widget.window` SHALL montrer par une icône et un texte la fenêtre ouverte ou fermée (`window_state`), la détection automatique (`window_auto_state`) quand elle est configurée, le contournement actif (`window_bypass_state`) et l'effet en cours (arrêt, éco, hors-gel, ventilation ou aucun). Il SHALL ne dessiner aucun bouton ni délai restant, et SHALL être masqué quand la détection de fenêtre est éteinte.
@@ -693,7 +713,7 @@ Chaque widget de fonction SHALL avoir son titre et tous ses libellés en anglais
 - **THEN** les six cartes tiennent en une colonne sans texte coupé
 
 ### Requirement: Taille des widgets de fonctions
-Les six widgets de fonctions SHALL occuper une colonne de la grille, sans hauteur minimale, et SHALL ne déclarer aucune `size`.
+Les six widgets de fonctions SHALL occuper une colonne et une rangée de la grille, et SHALL ne déclarer aucune `size`.
 
 #### Scenario: Une colonne
 - **WHEN** la vue d'un thermostat est affichée à 1 440 px avec les six fonctions actives
@@ -702,6 +722,10 @@ Les six widgets de fonctions SHALL occuper une colonne de la grille, sans hauteu
 #### Scenario: Écran étroit
 - **WHEN** la vue est affichée à 375 px
 - **THEN** les cartes sont en une colonne, dans l'ordre des placements
+
+#### Scenario: Widget d'un seul état
+- **WHEN** le widget Verrouillage est affiché à 1 440 px dans une rangée où aucune carte n'est plus haute que 120 px
+- **THEN** sa carte mesure 120 px de haut
 
 ### Requirement: Widget Historique 24 h
 Le widget `core.widget.history` SHALL montrer sur 24 heures la température courante, la consigne et la température extérieure du capteur de la configuration effective du thermostat, puis la puissance TPI sur une seconde courbe quand elle existe, avec le composant de graphique du dashboard et un résumé textuel. Il SHALL charger l'historique seulement quand sa carte est visible, et n'offrir ni sélecteur de période ni commande.
@@ -866,19 +890,19 @@ Chaque widget de détail SHALL avoir son titre et tous ses libellés en anglais,
 - **THEN** les courbes occupent la largeur de la carte sans débordement et gardent leur résumé textuel
 
 ### Requirement: Taille des widgets de détail
-Le widget Historique 24 h SHALL occuper deux colonnes et deux lignes, les widgets Apprentissage Auto TPI et Énergie du thermostat une colonne et deux lignes, et les autres widgets de détail une colonne. Sur un écran étroit, chaque widget SHALL occuper une colonne en gardant sa hauteur minimale.
+Le widget Historique 24 h SHALL occuper deux colonnes et deux rangées, les widgets Apprentissage Auto TPI et Énergie du thermostat une colonne et deux rangées, et les autres widgets de détail une colonne et une rangée. Sur un écran étroit, chaque widget SHALL occuper une colonne en gardant ses rangées.
 
 #### Scenario: Historique sur deux colonnes
 - **WHEN** la vue d'un thermostat est affichée à 1 440 px
-- **THEN** la carte de l'historique occupe deux colonnes et sa hauteur minimale est de deux lignes
+- **THEN** la carte de l'historique occupe deux colonnes et deux rangées, qui grandissent pour montrer ses courbes en entier
 
 #### Scenario: Auto TPI sur deux lignes
 - **WHEN** le widget Apprentissage Auto TPI est affiché
-- **THEN** sa carte occupe une colonne et sa hauteur minimale est de deux lignes
+- **THEN** sa carte occupe une colonne et deux rangées
 
 #### Scenario: Écran étroit
 - **WHEN** la vue est affichée à 375 px
-- **THEN** l'historique occupe une colonne et garde sa hauteur de deux lignes
+- **THEN** l'historique occupe une colonne et garde ses rangées
 
 #### Scenario: Un widget large ne bloque pas les suivants
 - **WHEN** l'historique de deux colonnes ne tient pas dans la rangée en cours
@@ -1023,3 +1047,14 @@ Quand l'appel du service échoue, le widget SHALL afficher le message de l'erreu
 #### Scenario: Nouvelle tentative
 - **WHEN** une alerte d'erreur est affichée et que l'utilisateur clique de nouveau sur le bouton
 - **THEN** l'alerte disparaît pendant l'appel
+
+### Requirement: Graphique sur deux rangées au moins
+Un widget natif qui dessine un graphique SHALL déclarer `rows` de 2 ou plus.
+
+#### Scenario: Widget natif avec un graphique
+- **WHEN** un widget natif dessine une courbe ou un graphique temporel
+- **THEN** sa contribution déclare `rows` de 2 ou plus, et un test échoue sinon
+
+#### Scenario: Widget natif sans graphique
+- **WHEN** un widget natif ne dessine aucun graphique, comme le widget Verrouillage
+- **THEN** cette règle ne lui impose aucune taille

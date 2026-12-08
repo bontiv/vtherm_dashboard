@@ -33,12 +33,12 @@ interface Rendered {
 }
 
 /** Render a native tab with values, as the dashboard does. */
-async function render(contributionId: string, values: Record<string, unknown>, options: { central?: Record<string, unknown>; errors?: Record<string, string>; missing?: string[]; services?: Record<string, Record<string, unknown>> } = {}): Promise<Rendered> {
+async function render(contributionId: string, values: Record<string, unknown>, options: { central?: Record<string, unknown>; errors?: Record<string, string>; missing?: string[]; services?: Record<string, Record<string, unknown>>; draft?: Record<string, unknown> } = {}): Promise<Rendered> {
   const hook = contributionId.includes(".general.") ? "general_config" : "thermostat_config";
   const entry = host.resolved(hook).find((candidate: PlacedEntry) => candidate.id === contributionId) as PlacedEntry;
   const proposals: Record<string, unknown>[] = [];
   const hass = { ...host.hass, config: { unit_system: { temperature: "°C" } }, ...(options.services === undefined ? {} : { services: options.services }) };
-  const props = { hass, thermostatId: "entry-1", values, centralValues: options.central ?? CENTRAL, errors: options.errors ?? {}, ...(options.missing === undefined ? {} : { missing: options.missing }), proposeChanges: (changes: Record<string, unknown>) => proposals.push(changes) };
+  const props = { hass, thermostatId: "entry-1", values, centralValues: options.central ?? CENTRAL, errors: options.errors ?? {}, ...(options.missing === undefined ? {} : { missing: options.missing }), ...(options.draft === undefined ? {} : { draft: options.draft }), proposeChanges: (changes: Record<string, unknown>) => proposals.push(changes) };
   const element = await host.render<"thermostat_config">(entry, props as never);
   await (element as unknown as { updateComplete: Promise<unknown> }).updateComplete;
   return { element, proposals, root: element.shadowRoot as ShadowRoot };
@@ -166,54 +166,214 @@ describe("the underlyings", () => {
 });
 
 describe("the commands of a thermostat on switch", () => {
+  const services = {
+    switch: { turn_on: {}, turn_off: {}, toggle: {} },
+    select: { select_option: {}, select_next: {} },
+    climate: { set_hvac_mode: {}, set_preset_mode: {}, set_temperature: {}, set_fan_mode: {} },
+  };
   const values = { ...SWITCH, underlying_entity_ids: ["switch.heater", "select.pilot"], vswitch_on_command: ["turn_on", "select_option/option:comfort"] };
-  const rows = (root: ShadowRoot) => findAll(root, '.commands[data-key="vswitch_on_command"] .row');
+  const rows = (root: ShadowRoot) => findAll<HTMLElement>(root, '.commands[data-key="vswitch_on_command"] .row');
+  const controls = (row: HTMLElement | undefined) => findAll<MockHaElement>(row as HTMLElement, "ha-selector");
+  const optionsOf = (control: MockHaElement | undefined) => (control?.selector as { select: { options: { value: string }[] } }).select.options.map((option) => option.value);
+  /** Give the tab new properties, as the dashboard does once the draft changed, and wait for it to be drawn. */
+  const update = async (element: HTMLElement, properties: Record<string, unknown>) => {
+    Object.assign(element, properties);
+    await (element as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+  };
+  const climate = (command: string) => ({ ...SWITCH, underlying_entity_ids: ["climate.ac"], vswitch_on_command: [command] });
 
-  it("shows a service picker and the attribute in front of each underlying, required when it is not a switch", async () => {
-    const { root } = await render("core.tab.type", values);
+  beforeAll(() => {
+    host.hass.setState("climate.ac", "off", { hvac_modes: ["heat", "off"], preset_modes: ["comfort", "eco"], min_temp: 5, max_temp: 30, target_temp_step: 0.5 });
+    host.hass.setState("select.pilot", "comfort", { options: ["comfort", "eco", "frost"] });
+  });
+
+  it("offers the actions of the domain of each underlying only, and asks for the commands of an underlying that is not a switch", async () => {
+    const { root } = await render("core.tab.type", values, { services });
     const [heater, pilot] = rows(root);
-    expect(find<MockHaElement>(heater as HTMLElement, "ha-service-picker")?.value).toBe("switch.turn_on");
-    expect(find<MockHaElement>(pilot as HTMLElement, "ha-service-picker")?.value).toBe("select.select_option");
-    expect(find<MockHaElement>(pilot as HTMLElement, "ha-selector")?.value).toBe("option:comfort");
+    expect(optionsOf(controls(heater)[0])).toEqual(["turn_on", "turn_off", "toggle"]);
+    expect(controls(heater)[0]?.value).toBe("turn_on");
+    expect(optionsOf(controls(pilot)[0])).toEqual(["select_option", "select_next"]);
     expect([heater?.textContent, pilot?.textContent].map((text) => (text?.includes("Required") ? "required" : "optional"))).toEqual(["optional", "required"]);
   });
 
-  it("stores the service and the attribute at the position of the underlying, in the format of Versatile Thermostat", async () => {
-    const { root, proposals } = await render("core.tab.type", values);
-    const pilot = rows(root)[1] as HTMLElement;
-    (find(pilot, "ha-service-picker") as MockHaElement).change("select.select_next");
-    expect(proposals.at(-1)).toEqual({ vswitch_on_command: ["turn_on", "select_next/option:comfort"] });
-    (find(pilot, "ha-selector") as MockHaElement).change("option:eco");
+  it("offers the options of a select as the value of select_option, and stores the one picked at the position of the underlying", async () => {
+    const { root, proposals } = await render("core.tab.type", values, { services });
+    const [action, value] = controls(rows(root)[1]);
+    expect(value?.selector).toEqual({ state: { entity_id: "select.pilot" } });
+    expect(value?.value).toBe("comfort");
+    (value as MockHaElement).change("eco");
     expect(proposals.at(-1)).toEqual({ vswitch_on_command: ["turn_on", "select_option/option:eco"] });
+    (action as MockHaElement).change("select_next");
+    expect(proposals.at(-1)).toEqual({ vswitch_on_command: ["turn_on", "select_next"] });
   });
 
-  it("shows a command that it cannot read, or a service that Home Assistant does not list, as it is in a text field", async () => {
-    const { root, proposals } = await render(
-      "core.tab.type",
-      { ...values, vswitch_on_command: ["turn on now", "select_option/option:comfort"] },
-      { services: { switch: { turn_on: {} }, select: { select_next: {} } } },
-    );
-    const [heater, pilot] = rows(root) as HTMLElement[];
-    expect(find(heater as HTMLElement, "ha-service-picker")).toBeNull();
-    expect(find<MockHaElement>(heater as HTMLElement, "ha-selector")?.value).toBe("turn on now");
-    expect(find(pilot as HTMLElement, "ha-service-picker")).toBeNull();
-    expect(find<MockHaElement>(pilot as HTMLElement, "ha-selector")?.value).toBe("select_option/option:comfort");
-    (find(pilot as HTMLElement, "ha-selector") as MockHaElement).change("select_option/option:eco");
-    expect(proposals).toEqual([{ vswitch_on_command: ["turn on now", "select_option/option:eco"] }]);
+  it("offers the HVAC modes and the presets of a climate, and a temperature within its limits", async () => {
+    const mode = await render("core.tab.type", climate("set_hvac_mode/hvac_mode:heat"), { services });
+    expect(controls(rows(mode.root)[0])[1]?.selector).toEqual({ state: { entity_id: "climate.ac" } });
+    expect(find(rows(mode.root)[0] as HTMLElement, "ha-alert")).toBeNull();
+    const preset = await render("core.tab.type", climate("set_preset_mode/preset_mode:comfort"), { services });
+    expect(controls(rows(preset.root)[0])[1]?.selector).toEqual({ state: { entity_id: "climate.ac", attribute: "preset_mode" } });
+    const temperature = await render("core.tab.type", climate("set_temperature/temperature:19"), { services });
+    const value = controls(rows(temperature.root)[0])[1] as MockHaElement;
+    expect(value.selector).toMatchObject({ number: { min: 5, max: 30, step: 0.5 } });
+    expect(value.value).toBe(19);
+    value.change(20.5);
+    expect(temperature.proposals.at(-1)).toEqual({ vswitch_on_command: ["set_temperature/temperature:20.5"] });
+  });
+
+  it("says when Versatile Thermostat cannot tell from the state of the device whether it is on", async () => {
+    for (const command of ["set_temperature/temperature:19", "set_preset_mode/preset_mode:comfort"]) {
+      const { root } = await render("core.tab.type", climate(command), { services });
+      expect(find(rows(root)[0] as HTMLElement, 'ha-alert[alert-type="info"]')?.textContent).toContain("cannot tell from the state of the device");
+    }
+  });
+
+  it("enters the attribute and the value of another action in two fields, without the characters that Versatile Thermostat refuses", async () => {
+    const { root, proposals } = await render("core.tab.type", climate("set_fan_mode"), { services });
+    const [, attribute, value] = controls(rows(root)[0]);
+    expect(value?.disabled).toBe(true);
+    (attribute as MockHaElement).change("fan:mode ");
+    expect(proposals.at(-1)).toEqual({ vswitch_on_command: ["set_fan_mode/fanmode"] });
+  });
+
+  it("keeps the same controls while the user types an attribute and its value", async () => {
+    const { element, root, proposals } = await render("core.tab.type", climate("set_fan_mode/fan_mode"), { services });
+    const before = controls(rows(root)[0]);
+    expect(before[2]?.disabled).toBe(false);
+    (before[2] as MockHaElement).change("l");
+    expect(proposals.at(-1)).toEqual({ vswitch_on_command: ["set_fan_mode/fan_mode:l"] });
+    await update(element, { values: climate("set_fan_mode/fan_mode:l") });
+    await update(element, { values: climate("set_fan_mode/fan_mode:lo w") });
+    const after = controls(rows(root)[0]);
+    expect(after).toHaveLength(3);
+    after.forEach((control, index) => expect(control).toBe(before[index]));
+  });
+
+  it("keeps the free fields of a common action with another attribute, even when the user clears it", async () => {
+    const { element, root } = await render("core.tab.type", climate("set_hvac_mode/mode:heat"), { services });
+    const before = controls(rows(root)[0]);
+    expect(before.map((control) => control.label)).toEqual(["Action", "Attribute", "Value"]);
+    await update(element, { values: climate("set_hvac_mode") });
+    controls(rows(root)[0]).forEach((control, index) => expect(control).toBe(before[index]));
+  });
+
+  it("keeps an action that the device does not offer, with a warning, and shows its attribute and value", async () => {
+    const { root } = await render("core.tab.type", { ...values, vswitch_on_command: ["turn_on", "set_hvac_mode/hvac_mode:heat"] }, { services });
+    const pilot = rows(root)[1] as HTMLElement;
+    const [action, attribute, value] = controls(pilot);
+    expect(action?.value).toBe("set_hvac_mode");
+    expect(optionsOf(action)).toEqual(["select_option", "select_next", "set_hvac_mode"]);
+    expect([attribute?.value, value?.value]).toEqual(["hvac_mode", "heat"]);
+    expect(find(pilot, 'ha-alert[alert-type="warning"]')?.textContent).toContain("does not offer this action");
+  });
+
+  it("shows an error for a value with a space, which Versatile Thermostat refuses", async () => {
+    const { root } = await render("core.tab.type", { ...values, vswitch_on_command: ["turn_on", "select_option/option:Comfort plus"] }, { services });
+    expect(find(rows(root)[1] as HTMLElement, 'ha-alert[alert-type="error"]')?.textContent).toContain("does not accept a space");
+  });
+
+  it("shows a command that it cannot read as it is in a text field, which stays while the user types, until the draft settles", async () => {
+    const { element, root, proposals } = await render("core.tab.type", { ...values, vswitch_on_command: ["turn on now", "select_option/option:comfort"] }, { services, draft: { dirty: true, saving: false, messages: [] } });
+    const raw = controls(rows(root)[0]);
+    expect(raw).toHaveLength(1);
+    expect(raw[0]?.value).toBe("turn on now");
+    (raw[0] as MockHaElement).change("turn_on");
+    expect(proposals.at(-1)).toEqual({ vswitch_on_command: ["turn_on", "select_option/option:comfort"] });
+    await update(element, { values });
+    expect(controls(rows(root)[0])[0]).toBe(raw[0]);
+    await update(element, { draft: { dirty: false, saving: false, messages: [] } });
+    expect(optionsOf(controls(rows(root)[0])[0])).toEqual(["turn_on", "turn_off", "toggle"]);
+  });
+
+  it("shows the commands as text when Home Assistant does not give its services", async () => {
+    const { root } = await render("core.tab.type", values);
+    expect(controls(rows(root)[1]).map((control) => control.value)).toEqual(["select_option/option:comfort"]);
   });
 });
 
 describe("the services of the central boiler", () => {
-  it("are an entity, a service and an attribute, stored as entity_id/service/attribute:value", async () => {
-    const { root, proposals } = await render("core_central_boiler.general.main", { thermostat_type: "thermostat_central_config", use_central_boiler_feature: true, central_boiler_activation_service: "climate.boiler/set_temperature/temperature:21" });
-    const field = find(root, '.boiler-service[data-key="central_boiler_activation_service"]') as HTMLElement;
-    const [entity, attribute] = findAll<MockHaElement>(field, "ha-selector");
+  const services = {
+    climate: { turn_on: {}, turn_off: {}, set_hvac_mode: {}, set_temperature: {}, set_fan_mode: {} },
+    input_boolean: { turn_on: {}, turn_off: {}, toggle: {} },
+    switch: { turn_on: {}, turn_off: {}, toggle: {} },
+  };
+  const boiler = (service?: string) => ({ thermostat_type: "thermostat_central_config", use_central_boiler_feature: true, ...(service === undefined ? {} : { central_boiler_activation_service: service }) });
+  const field = (root: ShadowRoot) => find(root, '.boiler-service[data-key="central_boiler_activation_service"]') as HTMLElement;
+  const controls = (root: ShadowRoot) => findAll<MockHaElement>(field(root), "ha-selector");
+  const optionsOf = (control: MockHaElement | undefined) => (control?.selector as { select: { options: { value: string }[] } }).select.options.map((option) => option.value);
+  const update = async (element: HTMLElement, properties: Record<string, unknown> = {}) => {
+    Object.assign(element, properties);
+    await (element as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+  };
+
+  it("reads a stored service into the entity, the actions of its domain, the attribute and the value", async () => {
+    const { root } = await render("core_central_boiler.general.main", boiler("input_boolean.boiler/input_boolean.turn_on"), { services });
+    const [entity, action] = controls(root);
     expect(entity?.selector).toEqual({ entity: {} });
+    expect(entity?.value).toBe("input_boolean.boiler");
+    expect(optionsOf(action)).toEqual(["turn_on", "turn_off", "toggle"]);
+    expect(action?.value).toBe("turn_on");
+    expect(find(field(root), "ha-alert")).toBeNull();
+  });
+
+  it("keeps an entity picked before its action, then stores the action with its domain", async () => {
+    const { element, root, proposals } = await render("core_central_boiler.general.main", boiler(), { services });
+    expect(controls(root)).toHaveLength(1);
+    (controls(root)[0] as MockHaElement).change("climate.boiler");
+    await update(element);
+    const [entity, action] = controls(root);
     expect(entity?.value).toBe("climate.boiler");
-    expect(find<MockHaElement>(field, "ha-service-picker")?.value).toBe("climate.set_temperature");
-    expect(attribute?.value).toBe("temperature:21");
-    (attribute as MockHaElement).change("temperature:22");
-    expect(proposals.at(-1)).toEqual({ central_boiler_activation_service: "climate.boiler/set_temperature/temperature:22" });
+    expect(optionsOf(action)).toEqual(["turn_on", "turn_off", "set_hvac_mode", "set_temperature", "set_fan_mode"]);
+    (action as MockHaElement).change("set_temperature");
+    expect(proposals.at(-1)).toEqual({ central_boiler_activation_service: "climate.boiler/climate.set_temperature" });
+    await update(element, { values: boiler("climate.boiler/climate.set_temperature") });
+    const value = controls(root)[2] as MockHaElement;
+    expect(value.selector).toMatchObject({ number: {} });
+    value.change(21);
+    expect(proposals.at(-1)).toEqual({ central_boiler_activation_service: "climate.boiler/climate.set_temperature/temperature:21" });
+  });
+
+  it("clears the action, the attribute and the value when the entity changes domain", async () => {
+    const { element, root, proposals } = await render("core_central_boiler.general.main", boiler("climate.boiler/climate.set_temperature/temperature:21"), { services });
+    (controls(root)[0] as MockHaElement).change("climate.other");
+    expect(proposals.at(-1)).toEqual({ central_boiler_activation_service: "climate.other/climate.set_temperature/temperature:21" });
+    (controls(root)[0] as MockHaElement).change("switch.boiler");
+    expect(proposals.at(-1)).toEqual({ central_boiler_activation_service: null });
+    await update(element, { values: boiler() });
+    const [entity, action] = controls(root);
+    expect(entity?.value).toBe("switch.boiler");
+    expect(action?.value).toBeUndefined();
+    expect(optionsOf(action)).toEqual(["turn_on", "turn_off", "toggle"]);
+  });
+
+  it("keeps an action of another domain with a warning, and shows an error for an attribute without a value", async () => {
+    const { element, root, proposals } = await render("core_central_boiler.general.main", boiler("switch.boiler/homeassistant.turn_on"), { services });
+    const [, action, attribute] = controls(root);
+    expect(action?.value).toBe("homeassistant.turn_on");
+    expect(find(field(root), 'ha-alert[alert-type="warning"]')?.textContent).toContain("does not offer this action");
+    (attribute as MockHaElement).change("entity_id");
+    expect(proposals.at(-1)).toEqual({ central_boiler_activation_service: "switch.boiler/homeassistant.turn_on/entity_id" });
+    await update(element, { values: boiler("switch.boiler/homeassistant.turn_on/entity_id") });
+    expect(find(field(root), 'ha-alert[alert-type="error"]')?.textContent).toContain("requires a value");
+  });
+
+  it("keeps the same controls while the user types an attribute and its value, with no error for a space", async () => {
+    const { element, root, proposals } = await render("core_central_boiler.general.main", boiler("climate.boiler/climate.set_fan_mode/fan_mode"), { services });
+    const before = controls(root);
+    (before[3] as MockHaElement).change("lo w:/");
+    expect(proposals.at(-1)).toEqual({ central_boiler_activation_service: "climate.boiler/climate.set_fan_mode/fan_mode:low" });
+    await update(element, { values: boiler("climate.boiler/climate.set_fan_mode/fan_mode:low") });
+    await update(element, { values: boiler("climate.boiler/climate.set_fan_mode/fan_mode:lo w") });
+    const after = controls(root);
+    expect(after).toHaveLength(4);
+    after.forEach((control, index) => expect(control).toBe(before[index]));
+    expect(find(field(root), "ha-alert")).toBeNull();
+  });
+
+  it("shows a service with a template as it is in a text field", async () => {
+    const template = 'climate.boiler/climate.set_temperature/temperature:{{ states("sensor.t") | float(20) + 1 }}';
+    const { root } = await render("core_central_boiler.general.main", boiler(template), { services });
+    expect(controls(root).map((control) => control.value)).toEqual([template]);
   });
 
   it("stores the delays as numbers of seconds", async () => {

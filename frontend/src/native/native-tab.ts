@@ -30,7 +30,22 @@ import { buildPresetGrid, parseTemperature, presetOrderWarnings } from "./preset
 import type { PresetCell, Situation } from "./preset-table.ts";
 import { CENTRAL_REQUIRED_OPTIONS, WINDOW_METHOD_KEYS, centralContributionId, centralWindowGaps, isAdvanced, windowMethodOf } from "./tab-definitions.ts";
 import type { ConfigKind, TabDefinition, TabLayout, WindowMethod } from "./tab-definitions.ts";
-import { commandsByUnderlying, formatBoilerService, formatCommand, needsCommands, parseBoilerService, parseCommand, storedCommands } from "./commands.ts";
+import {
+  cleanAttribute,
+  cleanBoilerValue,
+  cleanValue,
+  commandsByUnderlying,
+  joinBoilerService,
+  joinCommand,
+  missesValue,
+  needsCommands,
+  splitBoilerService,
+  splitCommand,
+  storedCommands,
+  usedPredefinedAttribute,
+  valueHasSpace,
+} from "./commands.ts";
+import type { CommandParts, PredefinedAttribute } from "./commands.ts";
 import { renderCardActions } from "../components/card-actions.ts";
 import { renderDeprecation } from "../components/deprecation-notice.ts";
 import type { CardDraft } from "../components/card-actions.ts";
@@ -50,7 +65,7 @@ type Translate = (key: string, params?: Readonly<Record<string, string | number>
 /** The commands of the underlyings of a thermostat on switch, one for each underlying. */
 const COMMAND_FIELDS = new Set(["vswitch_on_command", "vswitch_off_command"]);
 
-/** The services of the central boiler: an entity, a service and an attribute. */
+/** The services of the central boiler: an entity, an action, an attribute and a value. */
 const BOILER_SERVICE_FIELDS = new Set(["central_boiler_activation_service", "central_boiler_deactivation_service"]);
 
 /** The form that holds the thresholds of the detection of a window by a drop of the temperature, with their defaults. */
@@ -62,8 +77,15 @@ const isSet = (value: unknown): boolean => value !== undefined && value !== null
 /** The value of the event `value-changed` of a component of Home Assistant. */
 type ValueChanged = CustomEvent<{ value: unknown }>;
 
-/** The services of Home Assistant, which the dashboard reads to know whether the service picker offers a service. */
-type HassWithServices = Hass & { readonly services?: Readonly<Record<string, Readonly<Record<string, unknown>>>> };
+/**
+ * The services of Home Assistant, which the dashboard reads to list the actions of a domain, and what names them: `localize` and the
+ * translations of the services, which Home Assistant loads on demand.
+ */
+type HassWithServices = Hass & {
+  readonly services?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly localize?: (key: string) => string;
+  readonly loadBackendTranslation?: (category: string, integration?: string) => Promise<unknown>;
+};
 
 /** The base class of the native tabs: it shows the forms of one tab of the flow of Versatile Thermostat and proposes the changes to the draft. */
 export class NativeTabElement extends LitElement {
@@ -266,8 +288,7 @@ export class NativeTabElement extends LitElement {
         padding: 0;
         font-weight: 500;
       }
-      ha-selector,
-      ha-service-picker {
+      ha-selector {
         display: block;
       }
       ha-expansion-panel,
@@ -568,6 +589,21 @@ export class NativeTabElement extends LitElement {
   private tiled: ReadonlySet<string> = new Set();
 
   private loadedFor = "";
+  /**
+   * The rows of commands drawn as a raw text field, by field and position. A row joins the set when it is drawn with a value that the
+   * structured controls cannot show, and stays a raw text field until the draft settles or the thermostat changes: its controls never
+   * change while the user types in it.
+   */
+  private rawRows = new Set<string>();
+  /** The rows of commands with a common action drawn with the free attribute and value, for the same reason. */
+  private freeRows = new Set<string>();
+  /** The domains whose translations of the services were asked for, to name the actions. */
+  private serviceNamesAsked = new Set<string>();
+  /**
+   * The entities of the services of the boiler picked before their action, by field: nothing is stored until an action is chosen, so
+   * the entity waits here until the draft settles or the thermostat changes.
+   */
+  private pendingEntities = new Map<string, string>();
 
   constructor() {
     super();
@@ -657,6 +693,9 @@ export class NativeTabElement extends LitElement {
     const settled = (changed.get("draft") as CardDraft | undefined)?.dirty === true && this.draft?.dirty !== true;
     if (settled || changed.has("thermostatId")) {
       this.picked = undefined;
+      this.rawRows.clear();
+      this.freeRows.clear();
+      this.pendingEntities.clear();
     }
     if (layout.presets === true && (this.loadedFor !== key || settled)) {
       this.loadedFor = key;
@@ -897,14 +936,7 @@ export class NativeTabElement extends LitElement {
     </div></div>`;
   }
 
-  /** Whether Home Assistant has a service, so that its picker can show it. */
-  private hasService(domain: string, service: string): boolean {
-    const services = (this.hass as HassWithServices | undefined)?.services;
-    // Without the list of the services, the picker is trusted.
-    return services === undefined || services[domain]?.[service] !== undefined;
-  }
-
-  /** A text field of Home Assistant, used for a command that the picker cannot show. */
+  /** A text field of Home Assistant, used for a command that the structured controls cannot show. */
   private renderTextSelector(label: string, value: string, onChange: (value: string) => void): TemplateResult {
     return html`<ha-selector
       .hass=${this.hass}
@@ -919,27 +951,162 @@ export class NativeTabElement extends LitElement {
     ></ha-selector>`;
   }
 
-  /**
-   * The service and the attribute of a command, with the service picker of Home Assistant. A command that the picker cannot show (a
-   * text with another format, a service that Home Assistant does not list, or no picker) is shown as it is in a text field.
-   */
-  private renderCommandControls(domain: string, text: string, onChange: (text: string) => void): TemplateResult {
-    const parsed = text === "" ? { service: "", attribute: "" } : parseCommand(text);
-    if (parsed === undefined || !isDefined("ha-service-picker") || (parsed.service !== "" && !this.hasService(domain, parsed.service))) {
-      return this.renderTextSelector(t("config.command.raw"), text, onChange);
+  /** The name of an action, as Home Assistant names it once the translations of the services of its domain are loaded, else its id. */
+  private actionLabel(domain: string, action: string): string {
+    const hass = this.hass as HassWithServices | undefined;
+    const name = hass?.localize?.(`component.${domain}.services.${action}.name`);
+    return typeof name === "string" && name !== "" ? name : action;
+  }
+
+  /** Ask Home Assistant once for the translations of the services of a domain, which name its actions. */
+  private askServiceNames(domain: string): void {
+    const hass = this.hass as HassWithServices | undefined;
+    if (this.serviceNamesAsked.has(domain) || hass?.loadBackendTranslation === undefined) {
+      return;
     }
-    return html`<ha-service-picker
+    this.serviceNamesAsked.add(domain);
+    // Home Assistant gives a new hass with the names once they are loaded; the tab is drawn again with it.
+    void hass
+      .loadBackendTranslation("services", domain)
+      .then(() => this.requestUpdate())
+      .catch(() => undefined);
+  }
+
+  /** A text field of Home Assistant that sends what the user types, cleaned, at each key. */
+  private renderPartField(label: string, value: string, onChange: (value: string) => void, disabled = false): TemplateResult {
+    return html`<ha-selector
+      .hass=${this.hass}
+      .selector=${{ text: {} }}
+      .value=${value}
+      .label=${label}
+      .required=${false}
+      .disabled=${disabled}
+      @value-changed=${(event: ValueChanged) => {
+        event.stopPropagation();
+        onChange(String(event.detail.value ?? ""));
+      }}
+    ></ha-selector>`;
+  }
+
+  /** The control of the value of a predefined attribute: a state of the device, or a temperature within its limits. */
+  private renderPredefinedValue(entity: string, parts: CommandParts, predefined: PredefinedAttribute, onParts: (parts: CommandParts) => void): TemplateResult {
+    const store = (value: unknown) => {
+      const text = value === undefined || value === null ? "" : String(value);
+      onParts({ action: parts.action, attribute: text === "" ? "" : predefined.attribute, value: text });
+    };
+    const label = t("config.command.value_of", { attribute: predefined.attribute });
+    if (predefined.kind === "temperature") {
+      const attributes = this.hass?.states[entity]?.attributes ?? {};
+      const limit = (key: string, fallback: number) => (typeof attributes[key] === "number" ? (attributes[key] as number) : fallback);
+      const selector = { number: { min: limit("min_temp", 7), max: limit("max_temp", 35), step: limit("target_temp_step", 0.5), mode: "box", ...(this.unit === undefined ? {} : { unit_of_measurement: this.unit }) } };
+      return html`<ha-selector
         .hass=${this.hass}
-        .value=${parsed.service === "" ? "" : `${domain}.${parsed.service}`}
-        .label=${t("config.command.service")}
+        .selector=${selector}
+        .value=${parts.value === "" ? undefined : Number(parts.value)}
+        .label=${label}
+        .required=${false}
         @value-changed=${(event: ValueChanged) => {
           event.stopPropagation();
-          const picked = String(event.detail.value ?? "");
-          // The configuration stores the name of the service without its domain: the domain is the one of the entity.
-          onChange(formatCommand({ service: picked.includes(".") ? picked.slice(picked.indexOf(".") + 1) : picked, attribute: parsed.attribute }));
+          store(event.detail.value);
         }}
-      ></ha-service-picker>
-      ${this.renderTextSelector(t("config.command.attribute"), parsed.attribute, (attribute) => onChange(formatCommand({ service: parsed.service, attribute })))}`;
+      ></ha-selector>`;
+    }
+    const state = { entity_id: entity, ...(predefined.stateAttribute === undefined ? {} : { attribute: predefined.stateAttribute }) };
+    return html`<ha-selector
+      .hass=${this.hass}
+      .selector=${{ state }}
+      .value=${parts.value === "" ? undefined : parts.value}
+      .label=${label}
+      .required=${false}
+      @value-changed=${(event: ValueChanged) => {
+        event.stopPropagation();
+        store(event.detail.value);
+      }}
+    ></ha-selector>`;
+  }
+
+  /**
+   * The command of one underlying: the controls of `renderActionControls` for the domain of its entity. A value that these controls
+   * cannot show is shown as it is in a raw text field, which stays for the row while the user types (see `rawRows`).
+   *
+   * @param row - The identifier of the row: the field and the position.
+   * @param entity - The entity that the command applies to, if any.
+   * @param text - The stored command.
+   * @param onChange - Called with the new command.
+   */
+  private renderCommandRow(row: string, entity: string | undefined, text: string, onChange: (text: string) => void): TemplateResult {
+    const services = (this.hass as HassWithServices | undefined)?.services;
+    const domain = entity?.split(".")[0] ?? "";
+    const parts = splitCommand(text);
+    if (parts === undefined || services === undefined || domain === "" || !isDefined("ha-selector")) {
+      this.rawRows.add(row);
+    }
+    if (this.rawRows.has(row) || parts === undefined || entity === undefined) {
+      return this.renderTextSelector(t("config.command.raw"), text, onChange);
+    }
+    return this.renderActionControls(row, entity, parts, (next) => onChange(joinCommand(next)), false);
+  }
+
+  /**
+   * The action of a command, among the actions of the domain of its entity, then the predefined value of a common action, or the free
+   * attribute and value. A common action with another attribute keeps the free fields while the user types (see `freeRows`).
+   *
+   * @param row - The identifier of the row.
+   * @param entity - The entity that the command applies to.
+   * @param parts - The parts of the command. For the boiler, an action of another domain than the entity's is `domain.action`.
+   * @param onParts - Called with the new parts.
+   * @param boiler - Whether the command is a service of the central boiler, whose value may hold a space but cannot be missing.
+   */
+  private renderActionControls(row: string, entity: string, parts: CommandParts, onParts: (parts: CommandParts) => void, boiler: boolean): TemplateResult {
+    const services = (this.hass as HassWithServices | undefined)?.services;
+    const domain = entity.split(".")[0] ?? "";
+    this.askServiceNames(domain);
+    const actions = Object.keys(services?.[domain] ?? {});
+    const known = parts.action === "" || actions.includes(parts.action);
+    const options = [...actions, ...(known ? [] : [parts.action])].map((action) => ({ value: action, label: this.actionLabel(domain, action) }));
+    let predefined = known ? usedPredefinedAttribute(domain, parts) : undefined;
+    if (predefined?.kind === "temperature" && parts.value !== "" && !Number.isFinite(Number(parts.value))) {
+      predefined = undefined;
+    }
+    if (predefined === undefined && parts.action !== "" && usedPredefinedAttribute(domain, { ...parts, attribute: "" }) !== undefined) {
+      // A common action with another attribute: the free fields stay for this row, even if the user clears the attribute.
+      this.freeRows.add(row);
+    }
+    if (this.freeRows.has(row)) {
+      predefined = undefined;
+    }
+    const action = html`<ha-selector
+      .hass=${this.hass}
+      .selector=${{ select: { options, mode: "dropdown" } }}
+      .value=${parts.action === "" ? undefined : parts.action}
+      .label=${t("config.command.action")}
+      .required=${false}
+      @value-changed=${(event: ValueChanged) => {
+        event.stopPropagation();
+        // Another action has its own attribute: the attribute and the value of the previous one are cleared.
+        this.freeRows.delete(row);
+        onParts({ action: String(event.detail.value ?? ""), attribute: "", value: "" });
+      }}
+    ></ha-selector>`;
+    const clean = boiler ? cleanBoilerValue : cleanValue;
+    let fields: TemplateResult | undefined;
+    if (parts.action === "") {
+      fields = undefined;
+    } else if (predefined !== undefined) {
+      fields = this.renderPredefinedValue(entity, parts, predefined, onParts);
+    } else {
+      fields = html`${this.renderPartField(t("config.command.attribute_name"), parts.attribute, (attribute) => {
+        const cleaned = cleanAttribute(attribute);
+        onParts({ action: parts.action, attribute: cleaned, value: cleaned === "" ? "" : parts.value });
+      })}
+      ${this.renderPartField(t("config.command.value"), parts.value, (value) => onParts({ ...parts, value: clean(value) }), parts.attribute === "")}`;
+    }
+    const unknown = boiler ? t("config.command.unknown_boiler_action") : t("config.command.unknown_action");
+    return html`${action} ${fields}
+      ${known ? undefined : renderAlert("warning", unknown, "command-note")}
+      ${predefined !== undefined && !predefined.isState ? renderAlert("info", t("config.command.not_a_state"), "command-note") : undefined}
+      ${!boiler && valueHasSpace(parts) ? renderAlert("error", t("config.command.space_in_value"), "command-note") : undefined}
+      ${boiler && missesValue(parts) ? renderAlert("error", t("config.command.value_required"), "command-note") : undefined}`;
   }
 
   /** The commands of a thermostat on switch: one for each underlying, in front of it. */
@@ -957,7 +1124,7 @@ export class NativeTabElement extends LitElement {
       const entity = underlyings[index];
       const requirement = entity === undefined ? "" : needsCommands(entity) ? t("config.command.required") : t("config.command.optional");
       const control = ha
-        ? this.renderCommandControls(entity?.split(".")[0] ?? "", text, (value) => set(index, value))
+        ? this.renderCommandRow(`${field.key}:${index}`, entity, text, (value) => set(index, value))
         : // fallback: one plain text field for each underlying, when ha-selector is not defined.
           html`<input type="text" id=${id(index)} .value=${text} @change=${(event: Event) => set(index, (event.target as HTMLInputElement).value.trim())} />`;
       return html`<div class="row" data-index=${index}>
@@ -972,34 +1139,72 @@ export class NativeTabElement extends LitElement {
     </div></div>`;
   }
 
-  /** A service of the central boiler: the entity, the service and the attribute, stored as `entity_id/service[/attribute:value]`. */
+  /**
+   * A service of the central boiler: the entity, then the controls of `renderActionControls` for the domain of that entity, stored as
+   * `entity_id/domain.action[/attribute:value]`. A service that these controls cannot show, such as a template, is shown as it is in a
+   * raw text field, which stays while the user types (see `rawRows`). An entity picked before its action waits in `pendingEntities`.
+   */
   private renderBoilerService(field: FieldSpec): TemplateResult {
     const text = typeof this.values[field.key] === "string" ? (this.values[field.key] as string) : "";
-    const parsed = text === "" ? { entity: "", service: "", attribute: "" } : parseBoilerService(text);
+    const row = `boiler:${field.key}`;
+    const stored = splitBoilerService(text);
+    if (stored === undefined || (this.hass as HassWithServices | undefined)?.services === undefined) {
+      this.rawRows.add(row);
+    }
     const error = this.fieldError(field.key);
     const store = (value: string) => this.applyChange(field, value === "" ? null : value);
-    const controls =
-      parsed === undefined
-        ? this.renderTextSelector(this.label(field), text, store)
-        : html`<ha-selector
-              .hass=${this.hass}
-              .selector=${{ entity: {} }}
-              .value=${parsed.entity === "" ? undefined : parsed.entity}
-              .label=${t("config.boiler.entity")}
-              .required=${false}
-              @value-changed=${(event: ValueChanged) => {
-                event.stopPropagation();
-                store(formatBoilerService({ ...parsed, entity: String(event.detail.value ?? "") }));
-              }}
-            ></ha-selector>
-            ${parsed.entity === ""
-              ? undefined
-              : this.renderCommandControls(parsed.entity.split(".")[0] ?? "", formatCommand(parsed), (command) => {
-                  const next = command === "" ? { service: "", attribute: "" } : (parseCommand(command) ?? { service: command, attribute: "" });
-                  store(formatBoilerService({ entity: parsed.entity, ...next }));
-                })}`;
+    const raw = this.rawRows.has(row) || stored === undefined;
+    let controls: TemplateResult;
+    if (raw) {
+      controls = this.renderTextSelector(this.label(field), text, store);
+    } else {
+      const entity = stored.entity !== "" ? stored.entity : (this.pendingEntities.get(field.key) ?? "");
+      const domain = entity.split(".")[0] ?? "";
+      // An action of another domain than the entity's is shown with its domain, as an action that the device does not offer.
+      const action = stored.action === "" || stored.domain === domain ? stored.action : `${stored.domain}.${stored.action}`;
+      const wait = (picked: string) => {
+        if (picked === "") {
+          this.pendingEntities.delete(field.key);
+        } else {
+          this.pendingEntities.set(field.key, picked);
+        }
+        // The draft may already hold no service: the tab is drawn again to show the entity that waits.
+        this.requestUpdate();
+        store("");
+      };
+      const storeParts = (next: CommandParts) => {
+        if (next.action === "") {
+          wait(entity);
+          return;
+        }
+        const dot = next.action.indexOf(".");
+        const target = dot < 0 ? { domain, action: next.action } : { domain: next.action.slice(0, dot), action: next.action.slice(dot + 1) };
+        store(joinBoilerService({ ...next, entity, ...target }));
+      };
+      const pickEntity = (picked: string) => {
+        this.freeRows.delete(row);
+        if (picked !== "" && stored.action !== "" && picked.split(".")[0] === domain) {
+          store(joinBoilerService({ ...stored, entity: picked }));
+          return;
+        }
+        // An entity of another domain has other actions: the action, the attribute and the value are cleared.
+        wait(picked);
+      };
+      controls = html`<ha-selector
+          .hass=${this.hass}
+          .selector=${{ entity: {} }}
+          .value=${entity === "" ? undefined : entity}
+          .label=${t("config.boiler.entity")}
+          .required=${false}
+          @value-changed=${(event: ValueChanged) => {
+            event.stopPropagation();
+            pickEntity(String(event.detail.value ?? ""));
+          }}
+        ></ha-selector>
+        ${entity === "" ? undefined : this.renderActionControls(row, entity, { action, attribute: stored.attribute, value: stored.value }, storeParts, true)}`;
+    }
     return html`<div class=${this.fieldClass(field, "boiler-service")} data-key=${field.key}><div class="label-band"></div><div class="field-body">
-      ${parsed === undefined ? undefined : html`<div class="label"><strong>${this.label(field)}</strong></div>`} ${this.help(field)} ${controls}
+      ${raw ? undefined : html`<div class="label"><strong>${this.label(field)}</strong></div>`} ${this.help(field)} ${controls}
       ${error === undefined ? undefined : renderAlert("error", error, "field-error")} ${this.renderFieldHelp(field)}
     </div></div>`;
   }

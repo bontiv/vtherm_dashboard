@@ -44,11 +44,27 @@ The fields are those of Home Assistant, as in its own settings:
   `input_number` and `number` entities. An entity already saved stays shown even if the picker would not offer it.
 - The underlyings of a thermostat are a list of entities, in an order that you can change by dragging. The commands and the opening
   degrees go with the underlyings by position.
-- The commands of a thermostat on switch are given for each underlying, in front of it: a service, chosen in the service picker of
-  Home Assistant, and an optional attribute with its value (`option:comfort`). They are required for an underlying that is not a
-  switch; a switch uses its default commands. A command that the picker cannot show (another format, a service that Home Assistant
-  does not list) is shown as it is, in a text field.
-- The services of the central boiler are an entity, a service and an optional attribute.
+- The commands of a thermostat on switch are given for each underlying, in front of it. They are required for an underlying that is
+  not a switch; a switch uses its default commands. Each command is:
+  - an action, chosen among the actions of the domain of the underlying only, since Versatile Thermostat always calls the action in
+    that domain;
+  - for the common actions, a value chosen among what the device accepts, the dashboard setting the attribute itself: the HVAC mode
+    (`set_hvac_mode`), the preset (`set_preset_mode`) or the temperature within the limits of the device (`set_temperature`) of a
+    climate, the option of a select (`select_option`);
+  - for another action, an attribute and its value, in two fields: you never type the `:` between them, and the characters that
+    Versatile Thermostat refuses (spaces, `/` and `:` in the attribute, spaces in the value) are not entered.
+
+  With `set_temperature` or `set_preset_mode`, a note says that Versatile Thermostat sends the command but cannot tell from the state
+  of the device whether it is on: it compares that state with the value of the command. An option with a space shows an error, as
+  Versatile Thermostat does not accept a space in a value. An action that the device does not offer is kept and shown with a
+  warning. A command that these controls cannot show (another format) is shown as it is, in a text field, which stays a text field
+  until you save or discard your changes.
+- The services of the central boiler are an entity, then an action among the actions of the domain of that entity, with the same
+  attribute and value controls as the commands above. The action is saved with its domain, as Versatile Thermostat requires
+  (`switch.boiler/switch.turn_on`). The entity stays chosen until you pick its action; picking an entity of another domain clears the
+  action, the attribute and the value. An action of another domain (such as `homeassistant.turn_on`) is kept with a warning. An
+  option with a space is accepted here, but an attribute needs a value: an attribute without one shows an error. A service with a
+  template, or in another format, is shown as it is in a text field.
 - A delay is a number with its unit, minutes or seconds, as Versatile Thermostat stores it.
 - The fields of a section are tiles on a grid: on a wide screen, several fields share a line; on a phone, they are on one column. A
   list of entities, a template and the commands take the whole width.

@@ -147,15 +147,38 @@ describe("the diagrams of the native fields", () => {
 });
 
 describe("the diagram of a group of fields", () => {
-  it("is a tile of the grid after the openings of a valve, which do not repeat it in their own help", async () => {
-    const { root } = await render("core.tab.type", { ...VALVE, underlying_entity_ids: ["number.valve"] });
-    const grid = find(root, ".fields") as HTMLElement;
-    const order = [...grid.children].map((child) => (child as HTMLElement).dataset["key"] ?? (child as HTMLElement).dataset["diagram"]);
-    const keys = GROUP_DIAGRAMS.find((group) => group.diagram === "valve_curve")!.keys;
-    const last = Math.max(...keys.map((key) => order.indexOf(key)));
-    expect(order[last + 1]).toBe("valve_curve");
-    expect(find(grid, '.diagram-tile[data-diagram="valve_curve"] [role="img"]')).not.toBeNull();
-    expect(help(root, "min_opening_degrees")?.diagram).toBeUndefined();
+  it("is not a tile of the section for the openings of a valve: each card of a valve draws its own curve, with its openings", async () => {
+    const values = { ...VALVE, underlying_entity_ids: ["number.v1", "number.v2"], min_opening_degrees: "10,30", opening_threshold_degree: 5, auto_regulation_dtemp: 0 };
+    const { element, root } = await render("core.tab.type", values);
+    expect(GROUP_DIAGRAMS.some((group) => group.diagram === "valve_curve")).toBe(false);
+    expect(find(root, '.fields > .diagram-tile[data-diagram="valve_curve"]')).toBeNull();
+    const caption = (index: number) => find(root, `.device-card[data-index="${index}"] .diagram-tile[data-diagram="valve_curve"] [role="img"]`)?.getAttribute("aria-label") ?? "";
+    expect(caption(0)).toContain("it gets 10%");
+    expect(caption(1)).toContain("it gets 30%");
+    // The openings of a card do not repeat the curve of the card in their help; a shared setting shows the curve of the first valve.
+    expect(find<VThermFieldHelp>(root, '.device-field[data-key="min_opening_degrees"] vtherm-field-help')?.diagram).toBeUndefined();
+    expect(help(root, "opening_threshold_degree")?.diagram).toBe("valve_curve");
+    // A shared setting moves the closed zone of every card.
+    element.values = { ...values, opening_threshold_degree: 40 };
+    await element.updateComplete;
+    expect(caption(0)).toContain("Below an asked opening of 40%");
+    expect(caption(1)).toContain("Below an asked opening of 40%");
+  });
+
+  it("shows the curve of a valve in the help of the regulation threshold of a thermostat that drives valves, and the sending otherwise", () => {
+    const climate = { thermostat_type: "thermostat_over_climate" };
+    expect(diagramOfField("auto_regulation_dtemp", VALVE)).toBe("valve_curve");
+    expect(diagramOfField("auto_regulation_dtemp", { ...climate, auto_regulation_mode: "auto_regulation_valve" })).toBe("valve_curve");
+    expect(diagramOfField("auto_regulation_dtemp", { ...climate, auto_regulation_mode: "auto_regulation_strong" })).toBe("send_threshold");
+    expect(diagramOfField("auto_regulation_periode_min", VALVE)).toBe("send_threshold");
+  });
+
+  it("puts the curve of a card beside its openings on a wide card, and under them on a phone", () => {
+    const flatten = (styles: CSSResultGroup | undefined): string[] => (Array.isArray(styles) ? styles.flatMap((style) => flatten(style as CSSResultGroup)) : [(styles as { cssText?: string } | undefined)?.cssText ?? ""]);
+    const css = flatten(NativeTabElement.styles).join("\n");
+    expect(css).toMatch(/\.device-card\s*\{[^}]*container-type: inline-size/);
+    expect(css).toMatch(/\.device-body\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+    expect(css).toMatch(/@container \(min-width: 616px\)\s*\{\s*\.device-body:has\(> \.diagram-tile\)\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);
   });
 
   it("takes two columns of the grid once it has three, and one column under the fields otherwise", () => {

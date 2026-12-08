@@ -36,8 +36,12 @@ export const en = {
   "feature_intro.sync_device_internal_temp": "Gives the room temperature to the device, so that its own regulation works with the temperature of the room instead of the one it measures.",
   "hint.sync_with_calibration": "Corrects the device through its calibration offset instead of copying the room temperature.",
   "info.sync_with_calibration": "Checked, the thermostat computes the gap between the room and the sensor of the device and writes it into the calibration offset of the device: 19° in the room and 21° on the device give −2°. Unchecked, it copies the room temperature into the entity of the device that takes an outside temperature. The entities given below must match this choice.",
-  "hint.sync_entity_ids": "One entity per device: its calibration offset, or its input for an outside temperature.",
-  "info.sync_entity_ids": "Give them in the order of the devices. With calibration, choose the offset entity, often named local_temperature_calibration; without, the number entity that takes the outside temperature, such as external_temperature_input.",
+  "hint.sync_entity_ids": "Entity of this device that receives the room temperature or its offset.",
+  "info.sync_entity_ids": "With calibration, choose the offset entity of the device, often named local_temperature_calibration; without, the number entity that takes the outside temperature, such as external_temperature_input.",
+  "device.sync_entity_ids.calibration.label": "Calibration offset entity",
+  "device.sync_entity_ids.calibration.hint": "Entity of this device that receives the calibration offset.",
+  "device.sync_entity_ids.temperature.label": "Outside temperature entity",
+  "device.sync_entity_ids.temperature.hint": "Entity of this device that receives the room temperature.",
 } as const;
 
 /** The French catalog. */
@@ -69,8 +73,12 @@ export const fr = {
   "feature_intro.sync_device_internal_temp": "Transmet la température de la pièce à l'appareil, pour que sa propre régulation travaille avec la température de la pièce plutôt qu'avec celle qu'il mesure.",
   "hint.sync_with_calibration": "Corrige l'appareil par son décalage de calibration au lieu de copier la température de la pièce.",
   "info.sync_with_calibration": "Coché, le thermostat calcule l'écart entre la pièce et le capteur de l'appareil et l'écrit dans le décalage de calibration de l'appareil : 19° dans la pièce et 21° sur l'appareil donnent −2°. Décoché, il copie la température de la pièce dans l'entité de l'appareil qui reçoit une température externe. Les entités indiquées ci-dessous doivent correspondre à ce choix.",
-  "hint.sync_entity_ids": "Une entité par appareil : son décalage de calibration, ou son entrée de température externe.",
-  "info.sync_entity_ids": "Indiquez-les dans l'ordre des appareils. Avec la calibration, choisissez l'entité du décalage, souvent nommée local_temperature_calibration ; sans, l'entité number qui reçoit la température externe, comme external_temperature_input.",
+  "hint.sync_entity_ids": "Entité de cet appareil qui reçoit la température de la pièce ou son décalage.",
+  "info.sync_entity_ids": "Avec la calibration, choisissez l'entité du décalage de l'appareil, souvent nommée local_temperature_calibration ; sans, l'entité number qui reçoit la température externe, comme external_temperature_input.",
+  "device.sync_entity_ids.calibration.label": "Entité du décalage de calibration",
+  "device.sync_entity_ids.calibration.hint": "Entité de cet appareil qui reçoit le décalage de calibration.",
+  "device.sync_entity_ids.temperature.label": "Entité de température externe",
+  "device.sync_entity_ids.temperature.hint": "Entité de cet appareil qui reçoit la température de la pièce.",
 } satisfies CompleteCatalog<typeof en>;
 
 /** The German catalog. */
@@ -102,6 +110,10 @@ export const de = {
   "feature_intro.sync_device_internal_temp": "Gibt die Raumtemperatur an das Gerät weiter, damit seine eigene Regelung mit der Temperatur des Raums arbeitet statt mit der, die es selbst misst.",
   "hint.sync_with_calibration": "Korrigiert das Gerät über seinen Kalibrierungsversatz, statt die Raumtemperatur zu kopieren.",
   "info.sync_with_calibration": "Aktiviert, berechnet das Thermostat die Abweichung zwischen Raum und Gerätesensor und schreibt sie in den Kalibrierungsversatz des Geräts: 19° im Raum und 21° am Gerät ergeben −2°. Deaktiviert, kopiert es die Raumtemperatur in die Entität des Geräts, die eine externe Temperatur entgegennimmt. Die unten angegebenen Entitäten müssen zu dieser Wahl passen.",
-  "hint.sync_entity_ids": "Eine Entität pro Gerät: ihr Kalibrierungsversatz oder ihr Eingang für eine externe Temperatur.",
-  "info.sync_entity_ids": "Geben Sie sie in der Reihenfolge der Geräte an. Mit Kalibrierung wählen Sie die Versatz-Entität, oft local_temperature_calibration genannt; ohne die Number-Entität, die die externe Temperatur entgegennimmt, etwa external_temperature_input.",
+  "hint.sync_entity_ids": "Entität dieses Geräts, die die Raumtemperatur oder ihren Versatz empfängt.",
+  "info.sync_entity_ids": "Mit Kalibrierung wählen Sie die Versatz-Entität des Geräts, oft local_temperature_calibration genannt; ohne die Number-Entität, die die externe Temperatur entgegennimmt, etwa external_temperature_input.",
+  "device.sync_entity_ids.calibration.label": "Entität des Kalibrierungsversatzes",
+  "device.sync_entity_ids.calibration.hint": "Entität dieses Geräts, die den Kalibrierungsversatz empfängt.",
+  "device.sync_entity_ids.temperature.label": "Entität der externen Temperatur",
+  "device.sync_entity_ids.temperature.hint": "Entität dieses Geräts, die die Raumtemperatur empfängt.",
 } satisfies CompleteCatalog<typeof en>;

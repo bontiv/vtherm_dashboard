@@ -11,7 +11,7 @@ import { PRESET_PREFIX } from "./config/draft.ts";
 import { describeError, errorText, withTimeout } from "./errors.ts";
 import { fieldLabelKey } from "./native/fields.ts";
 import { APPEARANCE_PAGE_ID, CORE_OVERVIEW_ID, THERMOSTAT_OVERVIEW_ID } from "./native/native-plugin.ts";
-import { creationContributionIds, creationMissing, creationValues, definitionOfContribution, featureStepOf } from "./native/tab-definitions.ts";
+import { changesByStep, creationContributionIds, creationMissing, creationValues, definitionOfContribution, errorsOfTab, featureStepOf } from "./native/tab-definitions.ts";
 import type { ConfigKind } from "./native/tab-definitions.ts";
 import type { BootstrapResult } from "./bootstrap.ts";
 import "./components/breadcrumb.ts";
@@ -1044,20 +1044,24 @@ export class VThermDashboardPanel extends LitElement {
     const entryId = entry.hook === "thermostat_config" ? this.thermostatKey(thermostat) : this.centralKey();
     const draft = this.session?.get(entryId)?.draft;
     // A native tab saves into a step of the flow. The configuration of a third-party plugin has no place to be saved yet.
-    const tab = definitionOfContribution(entry.id)?.definition.tab;
+    const definition = definitionOfContribution(entry.id)?.definition;
+    const tab = definition?.tab;
     const proposeChanges = (changes: Readonly<Record<string, unknown>>) => {
-      if (draft === undefined || tab === undefined) {
+      if (draft === undefined || definition === undefined) {
         console.warn(`The contribution ${entry.id} proposed changes that the dashboard cannot save`, changes);
         return;
       }
-      draft.propose(tab, changes);
+      // A field that the tab borrows is saved with the step of the flow that asks for it.
+      for (const [step, stepChanges] of Object.entries(changesByStep(definition, changes))) {
+        draft.propose(step, stepChanges);
+      }
     };
     const creationKind = (["thermostat", "central"] as const).find((candidate) => creationKey(candidate) === entryId);
     const common = {
       hass,
       narrow: this.compact,
       values: this.valuesOf(entryId),
-      errors: tab === undefined || draft === undefined ? {} : draft.errorsOf(tab),
+      errors: definition === undefined || draft === undefined ? {} : errorsOfTab(definition, (step) => draft.errorsOf(step)),
       proposeChanges,
       draft: this.draftControls(entryId),
       ...(creationKind === undefined || draft === undefined ? {} : { missing: this.missingKeys(creationKind, draft, tab) }),

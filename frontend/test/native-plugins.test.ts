@@ -339,6 +339,29 @@ describe("the status of the native tabs", () => {
   });
 });
 
+describe("the status of the sections with one card per device", () => {
+  const entry = (id: string) => host.resolved("thermostat_config").find((candidate) => candidate.id === id) as PlacedEntry;
+  const status = (id: string, values: Record<string, unknown>) => host.status(entry(id), { hass: host.hass, thermostatId: "t", thermostatType: "over_climate", values, centralValues: {} } as never);
+  const valves = { thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_valve", underlying_entity_ids: ["climate.a", "climate.b"], proportional_function: "tpi" };
+  const sync = { thermostat_type: "thermostat_over_climate", sync_device_internal_temp: true, underlying_entity_ids: ["climate.a", "climate.b", "climate.c"] };
+
+  it("counts a card without its opening entity", () => {
+    expect(status("core_valve_regulation.tab.main", { ...valves, opening_degree_entity_ids: ["number.o1"] })).toEqual({ kind: "incomplete", missing: 1 });
+  });
+
+  it("counts the cards without a closing entity when only some cards have one", () => {
+    expect(status("core_valve_regulation.tab.main", { ...valves, opening_degree_entity_ids: ["number.o1", "number.o2"], closing_degree_entity_ids: ["number.c1"] })).toEqual({ kind: "incomplete", missing: 1 });
+  });
+
+  it("is complete when every card has its opening entity and no card has a closing entity", () => {
+    expect(status("core_valve_regulation.tab.main", { ...valves, opening_degree_entity_ids: ["number.o1", "number.o2"] })).toEqual({ kind: "complete" });
+  });
+
+  it("counts the cards without their synchronization entity", () => {
+    expect(status("core_sync_temp.tab.main", { ...sync, sync_entity_ids: ["number.s1"] })).toEqual({ kind: "incomplete", missing: 2 });
+  });
+});
+
 describe("the tabs that their values turn off", () => {
   const thermostatEntry = (id: string) => host.resolved("thermostat_config").find((candidate) => candidate.id === id) as PlacedEntry;
   const centralEntry = (id: string) => host.resolved("general_config").find((candidate) => candidate.id === id) as PlacedEntry;

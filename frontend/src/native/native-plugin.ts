@@ -12,6 +12,7 @@ import type { AnyTranslations, ConfigValues, Contribution, Placement, SectionSta
 import { defineNativeTab } from "./native-tab.ts";
 import { isFieldShown, missingRequired } from "./fields.ts";
 import { fieldsOf } from "./schemas.ts";
+import { missingPerDevice, perDeviceGroupOf } from "./underlying-values.ts";
 import {
   CENTRAL_TYPE,
   MENU_ORDER,
@@ -97,11 +98,16 @@ export function nativeStatus(definition: TabDefinition, kind: ConfigKind): (cont
     // As the page of the tab: the inheritance applies once a central configuration exists, until the option is turned off.
     const hasCentral = kind === "thermostat" && Object.keys(context.centralValues ?? {}).length > 0;
     const inherited = layout.inherit !== undefined && hasCentral && values[layout.inherit] !== false;
-    const fields = [...layout.base, ...(inherited ? [] : [...(layout.specific ?? []), ...(layout.extra ?? [])])].flatMap((name) => fieldsOf(name)).filter((field) => isFieldShown(field, values));
+    // The values per device are counted per card: one for each card without its entity.
+    const perDevice = kind === "thermostat" ? perDeviceGroupOf(definition.tab, values) : undefined;
+    const grouped = new Set(perDevice?.keys.map((entry) => entry.key) ?? []);
+    const fields = [...layout.base, ...(inherited ? [] : [...(layout.specific ?? []), ...(layout.extra ?? [])])]
+      .flatMap((name) => fieldsOf(name))
+      .filter((field) => isFieldShown(field, values) && !grouped.has(field.key));
     // With the method "sensor", the window needs its sensor, which Versatile Thermostat does not require.
     const windowSensorMissing =
       definition.tab === "window" && kind === "thermostat" && windowMethodOf(values, context.centralValues ?? {}) === "sensor" && !values["window_sensor_entity_id"];
-    const missing = missingRequired(fields, values).length + (windowSensorMissing ? 1 : 0);
+    const missing = missingRequired(fields, values).length + (windowSensorMissing ? 1 : 0) + (perDevice === undefined ? 0 : missingPerDevice(perDevice, values));
     if (missing > 0) {
       return { kind: "incomplete", missing };
     }

@@ -42,8 +42,8 @@ The fields are those of Home Assistant, as in its own settings:
 - An entity is chosen in the entity picker, with its search, its name, its device and its area. Each field only offers the entities
   that Versatile Thermostat accepts there: a temperature sensor offers the `sensor` entities of class temperature and the
   `input_number` and `number` entities. An entity already saved stays shown even if the picker would not offer it.
-- The underlyings of a thermostat are a list of entities, in an order that you can change by dragging. The commands and the opening
-  degrees go with the underlyings by position.
+- The underlyings of a thermostat are a list of entities, in an order that you can change by dragging. The commands, the valves,
+  the openings and the synchronization go with the underlyings: each underlying has its own card or line.
 - The commands of a thermostat on switch are given for each underlying, in front of it. They are required for an underlying that is
   not a switch; a switch uses its default commands. Each command is:
   - an action, chosen among the actions of the domain of the underlying only, since Versatile Thermostat always calls the action in
@@ -59,6 +59,13 @@ The fields are those of Home Assistant, as in its own settings:
   Versatile Thermostat does not accept a space in a value. An action that the device does not offer is kept and shown with a
   warning. A command that these controls cannot show (another format) is shown as it is, in a text field, which stays a text field
   until you save or discard your changes.
+- The settings that Versatile Thermostat keeps for each device are in one card per underlying, titled with its name: the opening and
+  closing entities and the minimum and maximum openings of a valve, and the entity that receives the temperature of the room. An
+  opening is a number in %; an empty opening takes the default of Versatile Thermostat (0 for the minimum, the largest opening of the
+  valve for the maximum). The closing entities are given on every card or on none. The settings shared by all the valves (the
+  proportional function, the regulation threshold, the opening threshold and the maximum closing) are above the cards. A value saved
+  by another tool that the cards cannot read is shown as it is, in a text field, until you change it; a value saved for a device that
+  is no longer an underlying gets a card of its own, which **Clear** empties.
 - The services of the central boiler are an entity, then an action among the actions of the domain of that entity, with the same
   attribute and value controls as the commands above. The action is saved with its domain, as Versatile Thermostat requires
   (`switch.boiler/switch.turn_on`). The entity stays chosen until you pick its action; picking an entity of another domain clears the
@@ -75,8 +82,9 @@ The fields are those of Home Assistant, as in its own settings:
 - Under each field, a short hint says what it changes. A field with a button (i) at its right has more: the button opens, under the
   field, an explanation and often a diagram of the setting, drawn with the values that you are typing, the central ones when the
   section uses the central configuration. The panel stays open while you change the field; the button or Escape closes it. The diagram
-  highlights the setting of the field that you are in. The fields that share a diagram, such as the openings of a valve, the
-  coefficients of TPI or the detection of a window by a drop of temperature, show it next to them, without opening any help.
+  highlights the setting of the field that you are in. The fields that share a diagram, such as the coefficients of TPI or the
+  detection of a window by a drop of temperature, show it next to them, without opening any help. Each card of a valve shows the
+  curve of its own valve: the opening sent for each opening asked, in steps of the regulation threshold.
 
 When the dashboard is opened directly, its sections may show "Loading the controls of Home Assistant" for a moment. A version of
 Home Assistant without these controls (they were checked on Home Assistant 2026.10) shows plain fields instead, with the same values.
@@ -131,7 +139,7 @@ applies to the thermostat. The sections of the general settings show no check ma
 | Underlyings | thermostat only | The devices that the thermostat controls. The form depends on the type. For a climate thermostat, a warning says that the switch "Follow underlying temp change" is deprecated: see [Deprecated features](#deprecated-features). |
 | Presets | switch, climate and valve thermostats | The temperature of each preset, in a table. They are `number` entities, saved after the configuration. See [The presets table](#the-presets-table). |
 | TPI parameters | the proportional function is TPI, or a valve regulates | The TPI coefficients, and Auto TPI with the heating time of the heater and the continuous outdoor coefficient (Kext). |
-| Valve regulation | a climate that regulates with a valve | The valves, their offsets and their opening. |
+| Valve regulation | a climate that regulates with a valve | The settings shared by the valves, with the regulation threshold of the section Underlyings, then one card per device with its opening and closing entities, its openings and the curve of its valve. |
 | Safety and manual override | always | The safety mode, the manual override and the repair of an incorrect state. Versatile Thermostat calls this section "Advanced parameters". |
 
 **Optional features**, the sections that can be off. A section whose feature is off stays in the menu with the status `Off`, and
@@ -152,7 +160,7 @@ feature that is on sends its switch again, which repairs a feature saved before 
 | Power | always | the feature is off | The power sensors and the shedding. |
 | Presence | always | the feature is off | The presence sensor and the presets. |
 | Auto start and stop | climate thermostat without valve regulation | the feature is off | The automatic start and stop of the device. Deprecated: see [Deprecated features](#deprecated-features). |
-| Sync device internal temperature | climate thermostat | the option of the section Underlyings is off | The synchronization of the internal temperature of the device. Turning it on in place checks the option of the section Underlyings. |
+| Sync device internal temperature | climate thermostat | the option of the section Underlyings is off | The synchronization of the internal temperature of the device, with the entity of each device in its card. Turning it on in place checks the option of the section Underlyings. |
 | Lock | always | it blocks neither the commands of the users nor the ones of the automations | The lock of the thermostat, with an optional code. A thermostat that uses a central lock that blocks nothing shows `Central (off)`. |
 | Humidity | thermostat only | **Use humidity sensor** is unchecked | A humidity sensor. The dashboard suggests the one of the same device. |
 | Heating failure detection | the features of the type offer it | the feature is off | The thresholds of the detection. Deprecated: see [Deprecated features](#deprecated-features). |

@@ -118,6 +118,14 @@ export const diagramStyles = css`
     stroke: var(--primary-color);
     stroke-width: 3;
   }
+  /* A step line: its risers and treads are close together, so it stays thin, also in focus. */
+  .diagram path.d-step {
+    stroke-width: 1.25;
+    stroke-linejoin: miter;
+  }
+  .diagram path.d-step.focus {
+    stroke-width: 1.75;
+  }
   .diagram rect.focus,
   .diagram circle.focus {
     fill: var(--primary-color);

@@ -70,6 +70,7 @@ const change = (control: HTMLInputElement | HTMLSelectElement | null, value: str
   control.dispatchEvent(new Event("change"));
 };
 const SWITCH = { thermostat_type: "thermostat_over_switch", name: "Salon", proportional_function: "tpi" };
+const VALVES = { thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_valve" };
 
 describe("the tab main", () => {
   it("shows the fields of a thermostat with their defaults", async () => {
@@ -210,8 +211,9 @@ describe("the tab type", () => {
   });
 
   it("shows the fields of a thermostat over a valve, with the limits of the opening threshold", async () => {
-    const { root } = await render("core.tab.type", { thermostat_type: "thermostat_over_valve" });
-    expect(labels(root)).toEqual(expect.arrayContaining(["opening_threshold_degree", "min_opening_degrees", "max_opening_degrees", "max_closing_degree"]));
+    const { root } = await render("core.tab.type", { thermostat_type: "thermostat_over_valve", underlying_entity_ids: ["number.v1"] });
+    expect(labels(root)).toEqual(expect.arrayContaining(["opening_threshold_degree", "max_closing_degree", "card-min_opening_degrees-0", "card-max_opening_degrees-0"]));
+    expect(labels(root)).not.toContain("min_opening_degrees");
     expect([input(root, "opening_threshold_degree")?.min, input(root, "opening_threshold_degree")?.max]).toEqual(["0", "100"]);
   });
 
@@ -377,16 +379,22 @@ describe("the other native tabs", () => {
     expect(root.textContent).toContain("Auto start and stop level");
   });
 
-  it("shows the valve regulation and the error on the number of entities", async () => {
-    const { root } = await render("core_valve_regulation.tab.main", { thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_valve" }, { errors: { base: "valve_regulation_nb_entities_incorrect" } });
-    expect(labels(root)).toEqual(expect.arrayContaining(["opening_degree_entity_ids", "closing_degree_entity_ids", "proportional_function", "opening_threshold_degree", "min_opening_degrees", "max_opening_degrees", "max_closing_degree"]));
-    expect(find(root, ".base-error")?.textContent).toContain("The number of valve entities");
+  it("shows the valve regulation and the error on the number of entities under the cards", async () => {
+    const { root } = await render("core_valve_regulation.tab.main", { ...VALVES, underlying_entity_ids: ["climate.ac"] }, { errors: { base: "valve_regulation_nb_entities_incorrect" } });
+    expect(labels(root)).toEqual(expect.arrayContaining(["proportional_function", "auto_regulation_dtemp", "opening_threshold_degree", "max_closing_degree", "card-opening_degree_entity_ids-0", "card-closing_degree_entity_ids-0"]));
+    expect(labels(root)).not.toContain("opening_degree_entity_ids");
+    expect(find(root, ".base-error")).toBeNull();
+    expect(find(root, ".per-device .field-error")?.textContent).toContain("The number of valve entities");
+    expect(find(root, "#card-opening_degree_entity_ids-0")?.getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("shows the synchronization of the temperature, with calibration by default", async () => {
-    const { root } = await render("core_sync_temp.tab.main", { thermostat_type: "thermostat_over_climate", sync_device_internal_temp: true });
+  it("shows the synchronization of the temperature, with calibration by default and one entity per device", async () => {
+    const { root } = await render("core_sync_temp.tab.main", { thermostat_type: "thermostat_over_climate", sync_device_internal_temp: true, underlying_entity_ids: ["climate.ac", "climate.b"], sync_entity_ids: ["number.offset_ac"] });
     expect(input(root, "sync_with_calibration")?.checked).toBe(true);
-    expect(find(root, "#field-sync_entity_ids")?.tagName).toBe("TEXTAREA");
+    expect(find(root, "#field-sync_entity_ids")).toBeNull();
+    expect(findAll(root, ".device-card").length).toBe(2);
+    expect(find<HTMLInputElement>(root, "#card-sync_entity_ids-0")?.value).toBe("number.offset_ac");
+    expect(find<HTMLInputElement>(root, "#card-sync_entity_ids-1")?.value).toBe("");
   });
 
   it("shows the humidity sensor once the feature is on, and offers the sensor that Versatile Thermostat detects", async () => {
@@ -520,5 +528,125 @@ describe("the notice of the switch that follows the underlying temperature", () 
     const { root } = await render("core.tab.type", { thermostat_type: "thermostat_over_climate" });
     expect(notice(root)?.textContent).toContain("L'interrupteur « Follow underlying temp change » de Versatile Thermostat est déprécié");
     await core.setLanguage("en");
+  });
+});
+
+describe("the settings per underlying device", () => {
+  const TWO = { ...VALVES, underlying_entity_ids: ["climate.ac", "climate.b"] };
+  const card = (root: ShadowRoot, key: string, index: number) => find<HTMLInputElement>(root, `#card-${key}-${index}`);
+
+  it("draws one card per underlying, titled with the device, in the order of the underlyings", async () => {
+    const { root } = await render("core_valve_regulation.tab.main", TWO);
+    expect(findAll(root, ".device-card").map((element) => element.querySelector(".device-title")?.textContent?.trim())).toEqual(["climate.ac", "climate.b"]);
+    expect(findAll(root, ".device-card .diagram-tile").length).toBe(2);
+  });
+
+  it("says that there is no device yet when the thermostat has no underlying", async () => {
+    const { root } = await render("core_valve_regulation.tab.main", VALVES);
+    expect(findAll(root, ".device-card").length).toBe(0);
+    expect(find(root, ".no-underlying")).not.toBeNull();
+  });
+
+  it("writes the entity of a card at the position of its device, and keeps the others", async () => {
+    const { root, proposals } = await render("core_valve_regulation.tab.main", { ...TWO, opening_degree_entity_ids: ["number.o1", "number.o2"] });
+    change(card(root, "opening_degree_entity_ids", 1), "number.other");
+    change(card(root, "opening_degree_entity_ids", 0), "");
+    expect(proposals).toEqual([{ opening_degree_entity_ids: ["number.o1", "number.other"] }, { opening_degree_entity_ids: [null, "number.o2"] }]);
+  });
+
+  it("writes the openings as integers joined by commas, filling the positions before with their defaults", async () => {
+    host.hass.setState("number.v2", "0", { max: 255 });
+    const { root, proposals } = await render("core.tab.type", { thermostat_type: "thermostat_over_valve", underlying_entity_ids: ["number.v1", "number.v2"], min_opening_degrees: "5", max_opening_degrees: "" });
+    expect(card(root, "min_opening_degrees", 0)?.value).toBe("5");
+    expect(card(root, "max_opening_degrees", 1)?.max).toBe("255");
+    change(card(root, "min_opening_degrees", 1), "12.4");
+    change(card(root, "max_opening_degrees", 1), "200");
+    change(card(root, "min_opening_degrees", 0), "");
+    expect(proposals).toEqual([{ min_opening_degrees: "5,12" }, { max_opening_degrees: "100,200" }, { min_opening_degrees: "" }]);
+  });
+
+  it("shows an opening that it cannot read as it is stored, until it is changed", async () => {
+    const { root, proposals } = await render("core_valve_regulation.tab.main", { ...TWO, min_opening_degrees: "5;10" });
+    expect(card(root, "min_opening_degrees", 0)).toBeNull();
+    expect(card(root, "max_opening_degrees", 0)).not.toBeNull();
+    const raw = find<HTMLInputElement>(root, "#raw-min_opening_degrees");
+    expect(raw?.value).toBe("5;10");
+    change(raw, "5,10");
+    expect(proposals).toEqual([{ min_opening_degrees: "5,10" }]);
+  });
+
+  it("shows a stored value beyond the devices in a card of its own, which can be cleared", async () => {
+    const { root, proposals } = await render("core_valve_regulation.tab.main", { ...VALVES, underlying_entity_ids: ["climate.ac"], opening_degree_entity_ids: ["number.o1", "number.o2"], max_opening_degrees: "90,80" });
+    const cards = findAll(root, ".device-card");
+    expect(cards.length).toBe(2);
+    expect(cards[1]?.classList.contains("extra")).toBe(true);
+    find<HTMLButtonElement>(root, ".device-card.extra button.fallback")?.click();
+    expect(proposals).toEqual([{ opening_degree_entity_ids: ["number.o1"], max_opening_degrees: "90" }]);
+  });
+
+  it("asks for a closing entity on every card when only some of them have one", async () => {
+    const { root } = await render("core_valve_regulation.tab.main", { ...TWO, opening_degree_entity_ids: ["number.o1", "number.o2"], closing_degree_entity_ids: ["number.c1"] });
+    expect(card(root, "closing_degree_entity_ids", 1)?.getAttribute("aria-invalid")).toBe("true");
+    expect(card(root, "closing_degree_entity_ids", 0)?.getAttribute("aria-invalid")).toBe("false");
+    expect(find(root, ".per-device .field-error")?.textContent).not.toBe("");
+  });
+
+  it("shows the regulation threshold of the type step among the shared settings of the valves", async () => {
+    const { root, proposals } = await render("core_valve_regulation.tab.main", { ...TWO, proportional_function: "tpi", auto_regulation_dtemp: 10 });
+    const keys = labels(root);
+    expect(keys.indexOf("auto_regulation_dtemp")).toBe(keys.indexOf("proportional_function") + 1);
+    change(input(root, "auto_regulation_dtemp"), "15");
+    expect(proposals).toEqual([{ auto_regulation_dtemp: 15 }]);
+  });
+});
+
+describe("the keys that the cards hold", () => {
+  const GROUPED = ["opening_degree_entity_ids", "closing_degree_entity_ids", "min_opening_degrees", "max_opening_degrees", "sync_entity_ids"];
+  const TYPES = ["thermostat_over_switch", "thermostat_over_valve", "thermostat_over_climate"];
+  const MODES = ["auto_regulation_none", "auto_regulation_valve"];
+  const TABS = ["core.tab.type", "core_valve_regulation.tab.main", "core_sync_temp.tab.main"];
+
+  it("are never drawn as fields of their own, whatever the type, the regulation and the synchronization", async () => {
+    for (const thermostat_type of TYPES) {
+      for (const auto_regulation_mode of MODES) {
+        for (const sync_device_internal_temp of [false, true]) {
+          for (const tab of TABS) {
+            const values = { thermostat_type, auto_regulation_mode, sync_device_internal_temp, underlying_entity_ids: ["climate.ac"] };
+            const entry = host.resolved("thermostat_config").find((candidate: PlacedEntry) => candidate.id === tab);
+            if (entry === undefined) {
+              continue;
+            }
+            const { root } = await render(tab, values);
+            const keys = labels(root);
+            expect(GROUPED.filter((key) => keys.includes(key)), `${tab} ${thermostat_type} ${auto_regulation_mode} ${String(sync_device_internal_temp)}`).toEqual([]);
+            document.body.innerHTML = "";
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("the errors of the settings per underlying device", () => {
+  const TWO = { ...VALVES, underlying_entity_ids: ["climate.ac", "climate.b"], opening_degree_entity_ids: ["number.o1", "number.o2"] };
+
+  it("shows a server error on an opening under the cards, named after its field", async () => {
+    const { root } = await render("core_valve_regulation.tab.main", { ...TWO, max_opening_degrees: "90,95" }, { errors: { max_opening_degrees: "valve_regulation_nb_entities_incorrect" } });
+    const alerts = findAll(root, ".per-device .field-error").map((alert) => alert.textContent ?? "");
+    expect(alerts.some((text) => text.includes("The number of valve entities"))).toBe(true);
+  });
+
+  it("shows the wrong number of synchronization entities reported by the save under the cards, and marks the card without one", async () => {
+    const values = { thermostat_type: "thermostat_over_climate", sync_device_internal_temp: true, underlying_entity_ids: ["climate.ac", "climate.b"], sync_entity_ids: ["number.s1"] };
+    const { root } = await render("core_sync_temp.tab.main", values, { errors: { base: "sync_device_internal_temp_nb_entities_incorrect" } });
+    expect(find(root, ".base-error")).toBeNull();
+    expect(find(root, ".per-device .field-error")).not.toBeNull();
+    expect(find(root, "#card-sync_entity_ids-1")?.getAttribute("aria-invalid")).toBe("true");
+    expect(find(root, "#card-sync_entity_ids-0")?.getAttribute("aria-invalid")).toBe("false");
+  });
+
+  it("shows the error of the type step on the regulation threshold that the valve regulation borrows", async () => {
+    const { root } = await render("core_valve_regulation.tab.main", { ...TWO, auto_regulation_dtemp: 150 }, { errors: { auto_regulation_dtemp: "valve_regulation_nb_entities_incorrect" } });
+    expect(find(root, "#error-auto_regulation_dtemp")?.textContent).toContain("The number of valve entities");
   });
 });

@@ -103,6 +103,10 @@ describe("the help texts of the native plugins", () => {
         if (key === "hint.power_unit") {
           continue;
         }
+        // The regulation threshold of the valve regulation is a percent of opening, while the underlyings explain both of its units.
+        if (plugin === "core_valve_regulation" && key.endsWith(".auto_regulation_dtemp")) {
+          continue;
+        }
         const previous = seen.get(key);
         if (previous === undefined) {
           seen.set(key, { plugin, text: english[key] as string });

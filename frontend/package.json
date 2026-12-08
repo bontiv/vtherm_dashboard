@@ -1,6 +1,6 @@
 {
   "name": "vtherm-dashboard-frontend",
-  "version": "0.3.1",
+  "version": "0.4.0-beta1",
   "private": true,
   "description": "Frontend of the Versatile Thermostat dashboard",
   "type": "module",

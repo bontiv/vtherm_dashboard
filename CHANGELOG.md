@@ -8,6 +8,9 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.4.0-beta1]
+The first beta of 0.4: the widgets on a grid of rows, the settings of each underlying device in its own card, the commands of the underlyings with their own controls and the gauges drawn the same way in every tab.
+
 ### Changed
 - The grid of the widgets is cut into rows of 120 px, and each widget spans the rows of its size (issue #18). A widget that shows a
   single state, such as **Lock**, is 120 px high instead of stretching to the height of a chart beside it, and the widgets of one row
@@ -23,20 +26,14 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - Every gauge of the dashboard has the same drawing in every tab: it no longer switches to the gauge of Home Assistant once a Gauge card
   has been opened, where its value was written twice. The value is written once, under the arc, and the setpoint or the threshold is
   marked by an arrow on the arc, as on the gauges of Home Assistant, instead of a line across it.
+- The commands of the underlyings of a thermostat on switch are an action, chosen among the actions of the domain of the underlying, then a value chosen among what the device accepts (the HVAC mode, the preset, the temperature or the option of a select), or an attribute and its value in two fields. The services of the central boiler use the same controls and are saved with their domain, as Versatile Thermostat requires (`switch.boiler/switch.turn_on`). The service picker is gone.
 
 ### Fixed
 - The help of the **Algorithm** field no longer shows `{plugins_link}`, and the description of the **Humidity** tab no longer shows
   `{humidity_detected}` (#35). These texts of Versatile Thermostat have a parameter that only its config flow fills: the field keeps its
   hint, which already says that other algorithms come as plugins, and the tab has its own description, while the detected sensor stays
   suggested under the sensor field.
-
-### For plugin authors
-- `size.rows` is now a number of rows of 120 px of the grid, no longer a minimal height in units of 140 px: `rows: 2` gives a card of
-  256 px instead of at least 296 px, `rows: 3` 392 px, and a widget without `size` takes one row, at least 120 px high. A card still
-  grows when its content is higher. The types, the allowed values and the validation of `size` do not change, so no plugin needs to
-  change; check the look of a widget that relied on the former minimal height.
-- A widget that draws a chart should declare `rows: 2` or more, and a widget of a single state or value one row. See
-  [Size and grid](docs/plugins/hooks-and-placement.md#size-and-grid).
+- The commands of the underlyings of a thermostat on switch keep their controls while you type: the field no longer swaps to a raw text field at each key and no longer loses the focus (issue #45).
 
 ### For contributors
 - The generator of the catalogs of the native plugins no longer takes a text of Versatile Thermostat that has a parameter: an optional
@@ -46,6 +43,12 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   of the tags require are already on it, without a pull request.
 
 ### For plugin authors
+- `size.rows` is now a number of rows of 120 px of the grid, no longer a minimal height in units of 140 px: `rows: 2` gives a card of
+  256 px instead of at least 296 px, `rows: 3` 392 px, and a widget without `size` takes one row, at least 120 px high. A card still
+  grows when its content is higher. The types, the allowed values and the validation of `size` do not change, so no plugin needs to
+  change; check the look of a widget that relied on the former minimal height.
+- A widget that draws a chart should declare `rows: 2` or more, and a widget of a single state or value one row. See
+  [Size and grid](docs/plugins/hooks-and-placement.md#size-and-grid).
 - `vtherm-gauge` never renders `ha-gauge` any more: it always draws its own arc, and its marker is an arrow (`svg .marker`, a `path`)
   instead of a `line`.
 

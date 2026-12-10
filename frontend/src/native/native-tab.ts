@@ -5,6 +5,7 @@ import type { PropertyValues, TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 
 import type { PresetData, ThermostatList } from "../config/api.ts";
+import { loadServerForms } from "../config/config-schemas.ts";
 import { PRESET_PREFIX } from "../config/draft.ts";
 import { translateErrorCode } from "../i18n.ts";
 import { shell, t } from "../shell-translations.ts";
@@ -20,12 +21,13 @@ import {
   labelAbove,
   missingRequired,
   parseInput,
+  selectOptions,
   shownValue,
   valueForSelector,
   valueFromSelector,
 } from "./fields.ts";
 import type { FieldSpec, SchemaName } from "./schemas.ts";
-import { fieldsOf } from "./schemas.ts";
+import { fieldsOf, onFormsChange } from "./schemas.ts";
 import { buildPresetGrid, parseTemperature, presetOrderWarnings } from "./preset-table.ts";
 import type { PresetCell, Situation } from "./preset-table.ts";
 import { CENTRAL_REQUIRED_OPTIONS, WINDOW_METHOD_KEYS, borrowedFieldsOf, centralContributionId, centralWindowGaps, drivesValve, isAdvanced, thermostatTypeOf, windowMethodOf } from "./tab-definitions.ts";
@@ -674,6 +676,10 @@ export class NativeTabElement extends LitElement {
    * the entity waits here until the draft settles or the thermostat changes.
    */
   private pendingEntities = new Map<string, string>();
+  /** Whether this opening of the tab asked the backend for its forms. A failed read is tried again at the next opening. */
+  private formsRequested = false;
+  /** Stops drawing the tab again when the forms change. */
+  private stopFormsWatch: (() => void) | undefined;
 
   constructor() {
     super();
@@ -752,9 +758,26 @@ export class NativeTabElement extends LitElement {
     this.applyChange(field, valueFromSelector(field, event.detail.value));
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // The forms of the backend arrive after the first drawing: the tab is drawn again with them, without changing the draft.
+    this.stopFormsWatch = onFormsChange(() => this.requestUpdate());
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopFormsWatch?.();
+    this.stopFormsWatch = undefined;
+    this.formsRequested = false;
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     if (this.hass === undefined) {
       return;
+    }
+    if (!this.formsRequested) {
+      this.formsRequested = true;
+      void loadServerForms(this.hass);
     }
     const layout = this.layout();
     const key = `${this.thermostatId}|${this.statics.kind}`;
@@ -985,8 +1008,8 @@ export class NativeTabElement extends LitElement {
     const error = this.fieldError(field.key);
     const value = shownValue(field, this.values, this.unit);
     const disabled = this.needsMissingCentral(field, layout);
-    // An option that a thermostat plugin added is kept.
-    const extra = field.kind === "select" && typeof value === "string" && value !== "" && !(field.options ?? []).includes(value) ? [value] : [];
+    // The current value is kept when the form does not list it, such as an algorithm whose thermostat plugin was removed.
+    const extra = field.kind === "select" ? selectOptions(field, value) : [];
     const selector = selectorOf(definitionOf(field, (option) => this.optionLabel(field, option), extra));
     const missing = this.isMissing(field);
     return html`<div class=${this.fieldClass(field, [missing ? "missing" : "", labelAbove(field) ? "label-above" : ""].filter(Boolean).join(" "))} data-key=${field.key}><div class="label-band"></div><div class="field-body">
@@ -1310,11 +1333,8 @@ export class NativeTabElement extends LitElement {
     let control: TemplateResult;
     const onInput = (event: Event) => this.onFieldChange(field, (event.target as HTMLInputElement).value);
     if (field.kind === "select") {
-      const options = [...(field.options ?? [])];
-      if (typeof value === "string" && value !== "" && !options.includes(value)) {
-        // An algorithm that a thermostat plugin added is kept.
-        options.push(value);
-      }
+      // The current value is kept when the form does not list it, such as an algorithm whose thermostat plugin was removed.
+      const options = selectOptions(field, value);
       control = html`<select id=${id} data-value=${value === null || value === undefined ? "" : String(value)} aria-describedby=${describedBy} aria-invalid=${invalid ? "true" : "false"} @change=${onInput}>
         ${field.required ? undefined : html`<option value="" ?selected=${value === null || value === undefined || value === ""}>${t("config.none")}</option>`}
         ${options.map((option) => html`<option value=${option} ?selected=${option === value}>${this.optionLabel(field, option)}</option>`)}

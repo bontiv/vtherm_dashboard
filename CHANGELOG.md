@@ -25,6 +25,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   marked by an arrow on the arc, as on the gauges of Home Assistant, instead of a line across it.
 
 ### Fixed
+- The **Algorithm** field of the native tabs offers the algorithms that thermostat plugins register, such as `smartpi`, after TPI
+  (issue #61). It only offered TPI, so a thermostat could not be switched to such an algorithm from the dashboard. The field reads the
+  forms of Versatile Thermostat from the new command `vtherm_dashboard/get_config_schemas`, which adjusts them to the installation; with
+  an older backend, it offers TPI and the current algorithm, as before.
 - The help of the **Algorithm** field no longer shows `{plugins_link}`, and the description of the **Humidity** tab no longer shows
   `{humidity_detected}` (#35). These texts of Versatile Thermostat have a parameter that only its config flow fills: the field keeps its
   hint, which already says that other algorithms come as plugins, and the tab has its own description, while the detected sensor stays
@@ -39,6 +43,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   [Size and grid](docs/plugins/hooks-and-placement.md#size-and-grid).
 
 ### For contributors
+- The description of the forms of Versatile Thermostat moved from `shared/vtherm-config-schemas.json` to
+  `custom_components/vtherm_dashboard/vtherm-config-schemas.json`, so that the release archive ships it with the backend. A value of
+  the forms that depends on the installation is set by a filter of `schema_filters.py`: see
+  [Driving the config flow](docs/contributing/config-flow-driver.md#values-of-the-forms-that-depend-on-the-installation).
 - The generator of the catalogs of the native plugins no longer takes a text of Versatile Thermostat that has a parameter: an optional
   one is left out, and a required one fails the generation until `scripts/native-texts.ts` gives a text of the dashboard.
 - The CI also runs on a push to a branch `release/**`, and a push to `master` runs only `python` and `frontend`. A release commits on

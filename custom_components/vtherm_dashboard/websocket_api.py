@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import voluptuous as vol
@@ -10,7 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 from vtherm_api import VThermAPI
 
-from .const import DATA_DEV_SERVER, DOMAIN, SUPPORTED_VTHERM_VERSIONS
+from .const import CONFIG_SCHEMAS_FILE, DATA_CONFIG_SCHEMAS, DATA_DEV_SERVER, DOMAIN, SUPPORTED_VTHERM_VERSIONS
 from .config_flow_driver import FlowConfigWriter, SaveResult
 from .complements import (
     ERROR_NOT_FOUND,
@@ -24,6 +25,7 @@ from .complements import (
 )
 from .plugin_list import build_plugin_list
 from .presets import async_set_presets, read_presets
+from .schema_filters import Schemas, apply_filters
 from .vtherm_config import SUPPORTED_CONFIG_VERSION, ConfigNotFoundError, async_vtherm_version, central_entry, list_thermostats, read_central_config, read_config
 
 WS_GET_UI_PLUGINS = f"{DOMAIN}/get_ui_plugins"
@@ -56,6 +58,10 @@ WS_GET_COMPLEMENTS = f"{DOMAIN}/get_complements"
 
 WS_GET_COMPLEMENT_README = f"{DOMAIN}/get_complement_readme"
 """The type of the command that returns the README of an add-on of the catalog."""
+
+WS_GET_CONFIG_SCHEMAS = f"{DOMAIN}/get_config_schemas"
+"""The type of the command that returns the description of the forms of Versatile Thermostat, adjusted to the installation."""
+
 CHANGES_SCHEMA = vol.Schema({str: dict})
 PRESETS_SCHEMA = vol.Schema({str: vol.Coerce(float)})
 
@@ -73,6 +79,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get_humidity_suggestion)
     websocket_api.async_register_command(hass, ws_get_complements)
     websocket_api.async_register_command(hass, ws_get_complement_readme)
+    websocket_api.async_register_command(hass, ws_get_config_schemas)
 
 
 @websocket_api.websocket_command(
@@ -232,3 +239,22 @@ async def ws_get_complement_readme(hass: HomeAssistant, connection: websocket_ap
         connection.send_error(msg["id"], ERROR_NOT_FOUND, str(err))
     except ReadmeUnavailableError as err:
         connection.send_error(msg["id"], ERROR_README_UNAVAILABLE, str(err))
+
+
+def _read_config_schemas() -> Schemas:
+    """Read the shipped description of the forms. It blocks: run it in the executor."""
+    return json.loads(CONFIG_SCHEMAS_FILE.read_text(encoding="utf-8"))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): WS_GET_CONFIG_SCHEMAS})
+@websocket_api.async_response
+async def ws_get_config_schemas(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Return the description of the forms of Versatile Thermostat that the dashboard ships, adjusted by the filters to the installation.
+
+    The file is read once and kept. The filters run at each call, so an algorithm that a plugin registers after the start is offered.
+    """
+    data = hass.data.setdefault(DOMAIN, {})
+    if DATA_CONFIG_SCHEMAS not in data:
+        data[DATA_CONFIG_SCHEMAS] = await hass.async_add_executor_job(_read_config_schemas)
+    connection.send_result(msg["id"], {"schemas": apply_filters(hass, data[DATA_CONFIG_SCHEMAS])})

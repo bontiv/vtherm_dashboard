@@ -19,7 +19,7 @@ from .conftest import requires_vtherm
 
 pytestmark = requires_vtherm
 
-DESCRIPTION = Path(__file__).resolve().parent.parent / "shared" / "vtherm-config-schemas.json"
+DESCRIPTION = Path(__file__).resolve().parent.parent / "custom_components" / "vtherm_dashboard" / "vtherm-config-schemas.json"
 
 MANUAL_KEYS = ("device_classes", "unit")
 """Keys written by hand in the description, that the forms of Versatile Thermostat do not give: the classes of devices that filter an

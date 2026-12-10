@@ -122,6 +122,7 @@ the rest of Home Assistant. They were checked on Home Assistant 2026.10. `ensure
 that is not defined after the wait is replaced by a plain HTML control (the fallback), so an older version still works.
 
 ## What is shared
-- `shared/vtherm-config-schemas.json` describes the forms of the config flow. Python writes it, TypeScript reads it.
+- `custom_components/vtherm_dashboard/vtherm-config-schemas.json` describes the forms of the config flow. Python writes it, TypeScript
+  reads it. It lives in the integration so that the release archive ships it with the backend.
 - `shared/version-constraints.json` is the table of tests of the grammar of `dashboard_version`. The grammar is only in Python.
 - The version is in the manifest, and the build and the server give it to the frontend.

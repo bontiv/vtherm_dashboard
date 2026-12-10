@@ -15,7 +15,7 @@ from homeassistant.exceptions import ConfigEntryError
 from homeassistant.loader import async_get_integration
 
 from .compat import async_running_vtherm_api_version, create_restart_issue, delete_restart_issue, is_vtherm_api_compatible
-from .const import DATA_DEV_SERVER, DOMAIN, MIN_VTHERM_API_VERSION
+from .const import DATA_CONFIG_SCHEMAS, DATA_DEV_SERVER, DOMAIN, MIN_VTHERM_API_VERSION
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -59,6 +59,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  
     """Unload the dashboard."""
     hass.data.get(DOMAIN, {}).pop("catalog", None)
     hass.data.get(DOMAIN, {}).pop(DATA_DEV_SERVER, None)
+    hass.data.get(DOMAIN, {}).pop(DATA_CONFIG_SCHEMAS, None)
     if not is_vtherm_api_compatible(await async_running_vtherm_api_version(hass)):
         return True  # The setup stopped before registering anything.
     # pylint: disable=import-outside-toplevel  # these modules import vtherm_api, see the docstring of the module

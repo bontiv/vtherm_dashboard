@@ -3,6 +3,7 @@ import type { PlacedEntry } from "@vtherm/dashboard-sdk";
 import type { FakeHost } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import description from "../../custom_components/vtherm_dashboard/vtherm-config-schemas.json" with { type: "json" };
 import { nativeHost } from "./support/native-host.ts";
 import { find, findAll } from "./support/dashboard-harness.ts";
 
@@ -29,7 +30,11 @@ interface Rendered {
 }
 
 /** Render a native tab with values, as the dashboard does. */
-async function render(contributionId: string, values: Record<string, unknown>, options: { central?: Record<string, unknown>; errors?: Record<string, string>; unit?: string; missing?: string[] } = {}): Promise<Rendered> {
+async function render(
+  contributionId: string,
+  values: Record<string, unknown>,
+  options: { central?: Record<string, unknown>; errors?: Record<string, string>; unit?: string; missing?: string[]; thermostatId?: string } = {},
+): Promise<Rendered> {
   const hook = contributionId.includes(".general.") ? "general_config" : "thermostat_config";
   const entry = host.resolved(hook).find((candidate: PlacedEntry) => candidate.id === contributionId) as PlacedEntry;
   expect(entry, contributionId).toBeDefined();
@@ -37,7 +42,7 @@ async function render(contributionId: string, values: Record<string, unknown>, o
   const hass = { ...host.hass, config: { unit_system: { temperature: options.unit ?? "°C" } } };
   const props = {
     hass,
-    thermostatId: "entry-1",
+    thermostatId: options.thermostatId ?? "entry-1",
     values,
     centralValues: options.central ?? CENTRAL,
     errors: options.errors ?? {},
@@ -648,5 +653,89 @@ describe("the errors of the settings per underlying device", () => {
   it("shows the error of the type step on the regulation threshold that the valve regulation borrows", async () => {
     const { root } = await render("core_valve_regulation.tab.main", { ...TWO, auto_regulation_dtemp: 150 }, { errors: { auto_regulation_dtemp: "valve_regulation_nb_entities_incorrect" } });
     expect(find(root, "#error-auto_regulation_dtemp")?.textContent).toContain("The number of valve entities");
+  });
+});
+
+describe("the proportional algorithms of the thermostat plugins", () => {
+  const COMMAND = "vtherm_dashboard/get_config_schemas";
+  /** The shipped description, as the backend gives it once `smartpi` is registered. */
+  const schemas = structuredClone(description) as unknown as Record<string, Record<string, unknown>[]>;
+  for (const field of Object.values(schemas).flat()) {
+    if (field["key"] === "proportional_function") {
+      field["options"] = ["tpi", "smartpi"];
+    }
+  }
+  const algorithms = (root: ShadowRoot) => findAll(root, "#field-proportional_function option").map((option) => option.getAttribute("value"));
+  const serve = (answer: (message: Readonly<Record<string, unknown>>) => unknown = () => ({ schemas })) =>
+    host.hass.setWebSocketHandler((message) => {
+      if (message["type"] === COMMAND) {
+        return answer(message);
+      }
+      throw new Error(`Unexpected command ${String(message["type"])}`);
+    });
+  /** Render a tab, then wait until the forms of the backend are drawn. */
+  async function renderWithAlgorithms(contributionId: string, values: Record<string, unknown>, options: { thermostatId?: string } = {}): Promise<Rendered> {
+    serve();
+    const rendered = await render(contributionId, values, options);
+    await vi.waitFor(() => expect(algorithms(rendered.root)).toEqual(["tpi", "smartpi"]));
+    return rendered;
+  }
+
+  afterEach(async () => {
+    host.hass.setWebSocketHandler(() => Promise.reject(new Error("No server")));
+    // The forms of the plugins of the test host: the modules were loaded again after `vi.resetModules()`.
+    (await import("../src/native/schemas.ts")).useEmbeddedForms();
+  });
+
+  it("offers them after tpi on a thermostat over a switch, and puts the one chosen in the draft", async () => {
+    const { root, proposals } = await renderWithAlgorithms("core.tab.type", SWITCH);
+    expect(find<HTMLSelectElement>(root, "#field-proportional_function")?.value).toBe("tpi");
+    change(find<HTMLSelectElement>(root, "#field-proportional_function"), "smartpi");
+    expect(proposals.at(-1)).toEqual({ proportional_function: "smartpi" });
+  });
+
+  it("offers them on a thermostat over a valve and in the regulation by valve", async () => {
+    await renderWithAlgorithms("core.tab.type", { thermostat_type: "thermostat_over_valve", underlying_entity_ids: ["number.v1"], proportional_function: "tpi" });
+    await renderWithAlgorithms("core_valve_regulation.tab.main", { ...VALVES, underlying_entity_ids: ["climate.ac"], proportional_function: "tpi" });
+  });
+
+  it("offers them in a creation, with tpi chosen", async () => {
+    const { root } = await renderWithAlgorithms("core.tab.type", { thermostat_type: "thermostat_over_switch" }, { thermostatId: "new" });
+    expect(find<HTMLSelectElement>(root, "#field-proportional_function")?.value).toBe("tpi");
+  });
+
+  it("shows the algorithm of the thermostat once", async () => {
+    const { root } = await renderWithAlgorithms("core.tab.type", { ...SWITCH, proportional_function: "smartpi" });
+    expect(find<HTMLSelectElement>(root, "#field-proportional_function")?.value).toBe("smartpi");
+  });
+
+  it("shows the registered name of an algorithm that no catalog translates", async () => {
+    const { root } = await renderWithAlgorithms("core.tab.type", SWITCH);
+    expect(findAll(root, "#field-proportional_function option").map((option) => option.textContent?.trim())).toEqual(["TPI", "smartpi"]);
+  });
+
+  it("draws the tab again when the forms arrive, without changing the draft", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    serve(() => new Promise((resolve) => (answer = resolve)));
+    const { root, proposals } = await render("core.tab.type", { ...SWITCH, ac_mode: true });
+    expect(algorithms(root)).toEqual(["tpi"]);
+    answer({ schemas });
+    await vi.waitFor(() => expect(algorithms(root)).toEqual(["tpi", "smartpi"]));
+    expect(find<HTMLSelectElement>(root, "#field-proportional_function")?.value).toBe("tpi");
+    expect(input(root, "ac_mode")?.checked).toBe(true);
+    expect(proposals).toEqual([]);
+  });
+
+  it("keeps the algorithm of the thermostat without any error when the backend cannot give the forms", async () => {
+    const asked = vi.fn(() => Promise.reject(Object.assign(new Error("Unknown command."), { code: "unknown_command" })));
+    serve(asked);
+    const { root } = await render("core.tab.type", { ...SWITCH, proportional_function: "smartpi" });
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(algorithms(root)).toEqual(["tpi", "smartpi"]);
+    expect(find<HTMLSelectElement>(root, "#field-proportional_function")?.value).toBe("smartpi");
+    expect(findAll(root, ".field-error, .base-error").map((error) => error.textContent?.trim()).filter(Boolean)).toEqual([]);
+    // The forms of an earlier test are not kept: a thermostat on tpi only offers tpi.
+    expect(algorithms((await render("core.tab.type", SWITCH)).root)).toEqual(["tpi"]);
   });
 });

@@ -161,6 +161,25 @@ Suggests a humidity sensor for a temperature sensor. Request: `temperature_senso
 sensor that Versatile Thermostat detects on the device of the temperature sensor, or `{"entity_id": null}` when it finds none. The
 detection is the one of the config flow of Versatile Thermostat.
 
+### `vtherm_dashboard/get_config_schemas`
+
+Returns the description of the forms of the config flow of Versatile Thermostat that the native tabs show, adjusted to the installation.
+The request has no field. The result is `{"schemas": {...}}`.
+
+`schemas` has the structure of the description that the dashboard ships, `custom_components/vtherm_dashboard/vtherm-config-schemas.json`:
+for each form, by name (for example `build_step_thermostat_switch_schema`), the list of its fields in order. Each field has `key`,
+`required`, `default` and `kind`, and, depending on its kind, `options`, `min`, `max`, `step`, `domain`, `multiple` and the other
+attributes of the shipped description.
+
+The backend passes the shipped description through filters, in order, at each call. A filter only changes values of existing fields:
+the result always has the same forms and, in each, the same fields in the same order as the shipped description. Today, one filter sets
+the `options` of every `proportional_function` field to `tpi` followed by the algorithms that thermostat plugins registered through
+`vtherm_api` (for example `["tpi", "smartpi"]`), each once, as the config flow of Versatile Thermostat does. An algorithm registered
+after a first call is in the next one. A filter that fails is logged by Home Assistant and skipped: the command still succeeds, with the
+description as it was before that filter.
+
+An older dashboard does not have the command and answers `unknown_command`. The frontend then keeps the description built into it.
+
 ### `vtherm_dashboard/save_config`
 
 Saves the draft of a configuration.

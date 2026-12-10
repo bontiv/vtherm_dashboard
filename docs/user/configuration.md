@@ -73,6 +73,11 @@ The fields are those of Home Assistant, as in its own settings:
   option with a space is accepted here, but an attribute needs a value: an attribute without one shows an error. A service with a
   template, or in another format, is shown as it is in a text field.
 - A delay is a number with its unit, minutes or seconds, as Versatile Thermostat stores it.
+- The **Algorithm** field (the proportional function of a thermostat on switch, on valve, or on climate with a valve regulation) offers
+  TPI, then the algorithms of the thermostat plugins installed in Versatile Thermostat, such as SmartPI (`smartpi`), as the config flow of
+  Versatile Thermostat does. An algorithm without a translated name is shown by the name that its plugin registered. An algorithm still
+  saved on a thermostat after its plugin was removed stays in the list. With another algorithm, the **TPI parameters** section
+  disappears, except for a climate with a valve regulation, where Versatile Thermostat always offers it.
 - The fields of a section are tiles on a grid: on a wide screen, several fields share a line; on a phone, they are on one column. A
   list of entities, a template and the commands take the whole width.
 - The settings that are rarely changed, such as the minimal delays and the thresholds of TPI, the settings of Auto TPI, the keep-alive

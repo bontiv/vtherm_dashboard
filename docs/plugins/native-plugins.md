@@ -279,7 +279,7 @@ contract of the SDK (`definitionOf` turns a field of the flow into a `FieldDefin
 `ha-icon-button`, which gives neither the state of the panel nor the panel that it controls to the button inside it. The method of detection of a window is a `ha-selector` of type `select` in the mode `box`. The commands of
 a thermostat on switch and the services of the central boiler choose their action with a `ha-selector` of type `select` that lists
 the actions of the domain of the entity (`hass.services`), then a `state`, `number` or `text` selector for the value. The units of the delays and the classes of
-devices of the sensors are written by hand in `shared/vtherm-config-schemas.json` (`unit`, `device_classes`); the drift test keeps
+devices of the sensors are written by hand in `custom_components/vtherm_dashboard/vtherm-config-schemas.json` (`unit`, `device_classes`); the drift test keeps
 them. When a component is not defined after `ensureHaControls()`, the tab draws plain HTML controls, the fallback, and writes one
 warning in the console. Do the same in your UI plugin: see [Developing a UI plugin](plugin-development.md#fields-of-configuration).
 

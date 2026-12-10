@@ -48,6 +48,12 @@ DEV_SERVER_ENV = "VTHERM_DASHBOARD_DEV_SERVER"
 DATA_DEV_SERVER = "dev_server"
 """The key of `hass.data[DOMAIN]` that holds the URL of the development server of the frontend, or None."""
 
+CONFIG_SCHEMAS_FILE = Path(__file__).parent / "vtherm-config-schemas.json"
+"""The description of the forms of the config flow of Versatile Thermostat that the native tabs were written for."""
+
+DATA_CONFIG_SCHEMAS = "config_schemas"
+"""The key of `hass.data[DOMAIN]` that holds the description of the forms, read once from `CONFIG_SCHEMAS_FILE`."""
+
 DEV_PANEL_MODULE = "src/index.ts"
 """The source of the frontend module on the development server."""
 

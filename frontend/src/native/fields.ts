@@ -99,6 +99,18 @@ function optional<Key extends string, Value>(key: Key, value: Value | undefined)
 }
 
 /**
+ * Return the options of a `select`: the options of the form, then the current value when the form does not list it, such as an
+ * algorithm whose thermostat plugin was removed. Each option appears once, and an empty value is not an option.
+ *
+ * @param field - The field.
+ * @param value - The value shown, from `shownValue`.
+ */
+export function selectOptions(field: FieldSpec, value: unknown): string[] {
+  const current = typeof value === "string" ? [value] : [];
+  return [...new Set([...(field.options ?? []), ...current])].filter((option) => option !== "");
+}
+
+/**
  * Describe a field of a form of Versatile Thermostat with the contract of the SDK, so that `selectorOf` gives its control of Home
  * Assistant.
  *

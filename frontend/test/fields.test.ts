@@ -1,7 +1,7 @@
 import { selectorOf } from "@vtherm/dashboard-sdk";
 import { describe, expect, it } from "vitest";
 
-import { defaultOf, definitionOf, entityChoices, formatInput, missingRequired, parseInput, shownValue, valueForSelector, valueFromSelector } from "../src/native/fields.ts";
+import { defaultOf, definitionOf, entityChoices, formatInput, missingRequired, parseInput, selectOptions, shownValue, valueForSelector, valueFromSelector } from "../src/native/fields.ts";
 import type { FieldSpec } from "../src/native/schemas.ts";
 import { fieldsOf } from "../src/native/schemas.ts";
 
@@ -131,5 +131,32 @@ describe("the controls of Home Assistant", () => {
     expect(valueFromSelector(underlyings, ["climate.b", "", "climate.a"])).toEqual(["climate.b", "climate.a"]);
     expect([valueFromSelector(cycle, 7), valueFromSelector(cycle, "8"), valueFromSelector(cycle, undefined)]).toEqual([7, 8, null]);
     expect([valueForSelector(underlyings, "climate.a"), valueForSelector(underlyings, null), valueForSelector(sensor, null)]).toEqual([["climate.a"], [], undefined]);
+  });
+});
+
+describe("the options of a select", () => {
+  const select = (options: string[]): FieldSpec => ({ key: "proportional_function", required: true, default: "tpi", kind: "select", options });
+
+  it("are the options of the form when they hold the current value", () => {
+    expect(selectOptions(select(["tpi", "smartpi"]), "smartpi")).toEqual(["tpi", "smartpi"]);
+    expect(selectOptions(select(["tpi", "smartpi"]), "tpi")).toEqual(["tpi", "smartpi"]);
+  });
+
+  it("add the current value after the options of the form when they miss it, once", () => {
+    expect(selectOptions(select(["tpi"]), "smartpi")).toEqual(["tpi", "smartpi"]);
+    expect(selectOptions(select(["tpi", "tpi"]), "tpi")).toEqual(["tpi"]);
+  });
+
+  it("drop an empty value and a value that is not a text", () => {
+    expect(selectOptions(select(["tpi"]), "")).toEqual(["tpi"]);
+    expect(selectOptions(select(["", "tpi"]), null)).toEqual(["tpi"]);
+    expect(selectOptions(select(["tpi"]), undefined)).toEqual(["tpi"]);
+    expect(selectOptions({ key: "proportional_function", required: true, default: "tpi", kind: "select" }, "smartpi")).toEqual(["smartpi"]);
+  });
+
+  it("feed the selector of Home Assistant without a duplicate", () => {
+    const field = select(["tpi", "smartpi"]);
+    const definition = definitionOf(field, (option) => option.toUpperCase(), selectOptions(field, "smartpi"));
+    expect(definition).toMatchObject({ type: "select", options: [{ value: "tpi", label: "TPI" }, { value: "smartpi", label: "SMARTPI" }] });
   });
 });

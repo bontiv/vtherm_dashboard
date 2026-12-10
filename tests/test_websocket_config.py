@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from homeassistant import loader
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
+from vtherm_api import VThermAPI
 
 from custom_components.vtherm_dashboard import vtherm_config
 from custom_components.vtherm_dashboard.vtherm_config import CENTRAL_TYPE, VTHERM_DOMAIN
 
 PREFIX = "vtherm_dashboard"
+
+FORMS_WITH_THE_ALGORITHM = ("build_step_thermostat_switch_schema", "build_step_thermostat_valve_schema", "build_step_valve_regulation_schema", "STEP_VALVE_REGULATION")
+"""The forms whose `proportional_function` field offers the registered proportional algorithms."""
 
 
 @pytest.fixture(name="client")
@@ -151,7 +156,10 @@ async def test_read_the_central_configuration(hass: HomeAssistant, client) -> No
     assert (result["id"], result["type"]) == (central.entry_id, "central")
 
 
-@pytest.mark.parametrize("command", [{"type": f"{PREFIX}/get_thermostats"}, {"type": f"{PREFIX}/get_config", "entry_id": "x"}, {"type": f"{PREFIX}/get_central_config"}])
+@pytest.mark.parametrize(
+    "command",
+    [{"type": f"{PREFIX}/get_thermostats"}, {"type": f"{PREFIX}/get_config", "entry_id": "x"}, {"type": f"{PREFIX}/get_central_config"}, {"type": f"{PREFIX}/get_config_schemas"}],
+)
 async def test_a_user_who_is_not_an_administrator_is_refused(hass: HomeAssistant, setup_dashboard, hass_ws_client, hass_read_only_access_token, command) -> None:
     """Every read command is reserved for the administrators."""
     await setup_dashboard()
@@ -160,3 +168,35 @@ async def test_a_user_who_is_not_an_administrator_is_refused(hass: HomeAssistant
     await user.send_json_auto_id(command)
     response = await user.receive_json()
     assert (response["success"], response["error"]["code"]) == (False, "unauthorized")
+
+
+@pytest.fixture(name="vtherm_api")
+def vtherm_api_fixture(hass: HomeAssistant):
+    """The VTherm API of the instance, emptied after the test."""
+    yield VThermAPI.get_vtherm_api(hass)
+    VThermAPI.reset_vtherm_api()
+
+
+def algorithm(name: str) -> SimpleNamespace:
+    """A factory of a proportional algorithm, as a thermostat plugin registers it."""
+    return SimpleNamespace(name=name, create=lambda thermostat: None)
+
+
+async def read_algorithms(client) -> dict[str, list[str]]:
+    """Send `get_config_schemas` and return the options of the proportional function of each form that holds it."""
+    await client.send_json_auto_id({"type": f"{PREFIX}/get_config_schemas"})
+    schemas = (await client.receive_json())["result"]["schemas"]
+    return {form: next(field["options"] for field in schemas[form] if field["key"] == "proportional_function") for form in FORMS_WITH_THE_ALGORITHM}
+
+
+async def test_the_forms_offer_the_registered_algorithms(client, vtherm_api) -> None:
+    """An administrator reads the forms with `tpi` then the algorithm of a thermostat plugin."""
+    vtherm_api.register_prop_algorithm(algorithm("smartpi"))
+    assert await read_algorithms(client) == {form: ["tpi", "smartpi"] for form in FORMS_WITH_THE_ALGORITHM}
+
+
+async def test_an_algorithm_registered_after_a_first_read_is_offered_at_the_next_one(client, vtherm_api) -> None:
+    """The file is kept, but the filters run at each call: a later registration is seen."""
+    assert await read_algorithms(client) == {form: ["tpi"] for form in FORMS_WITH_THE_ALGORITHM}
+    vtherm_api.register_prop_algorithm(algorithm("smartpi"))
+    assert await read_algorithms(client) == {form: ["tpi", "smartpi"] for form in FORMS_WITH_THE_ALGORITHM}

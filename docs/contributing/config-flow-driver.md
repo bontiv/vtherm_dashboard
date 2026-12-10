@@ -80,7 +80,7 @@ that fails does not undo the configuration, and is reported on its field.
   embedded schema describes. It is not the editing rule. It is `(2, 5)` today: configuration 2.5
   is the one of Versatile Thermostat 11.0.0.
 - A test compares this version, the domain and the types with the Versatile Thermostat of the folder of `VTHERM_VERSATILE_THERMOSTAT_DIR`.
-- `shared/vtherm-config-schemas.json` describes every form of the flow (key, kind, default, limits). `tests/test_schema_drift.py`
+- `custom_components/vtherm_dashboard/vtherm-config-schemas.json` describes every form of the flow (key, kind, default, limits). `tests/test_schema_drift.py`
   compares it with the forms of the Versatile Thermostat of the environment and names every field that was added, removed or changed.
 - The integration tests (`tests/test_config_flow_driver.py`, `tests/test_presets.py`) run the real flow.
 
@@ -92,10 +92,28 @@ When Versatile Thermostat changes:
 4. If the version of configuration changed, review the migration of Versatile Thermostat, then update `SUPPORTED_CONFIG_VERSION`.
 5. If the supported versions of the package changed, update `SUPPORTED_VTHERM_VERSIONS`: the range is a floor plus the next excluded major, so a new verified line only raises the ceiling. A test compares the manifest of the checkout with the range.
 
+## Values of the forms that depend on the installation
+
+The native tabs start from the description built into the frontend, then take the values that the command
+`vtherm_dashboard/get_config_schemas` returns (see the [WebSocket API](../reference/websocket-api.md)). That command passes the shipped
+description through the filters of `custom_components/vtherm_dashboard/schema_filters.py`, so a value that Versatile Thermostat computes
+at run time, such as the options of `proportional_function` from `list_prop_algorithms()`, is the one of the installation.
+
+To add a filter:
+
+1. Write a function `(hass: HomeAssistant, schemas: Schemas) -> Schemas` in `schema_filters.py`. It receives a copy of the description,
+   for each name of form the list of its fields, changes values of the fields it knows and returns the description.
+2. Change values only: never add, remove or reorder a form or a field. The native tabs were written for the shipped structure, and the
+   frontend ignores what its built-in description does not know.
+3. Add it to `FILTERS`, at its place: the filters run in this order. A filter that raises is logged and skipped, without breaking the
+   command, but test it anyway.
+4. Add tests in `tests/test_schema_filters.py` for its values. The test of the structure runs on every filter of `FILTERS`: it checks
+   that the forms, the keys and their order are those of the shipped description.
+
 ## Add a step
 
 1. Add the step to `TAB_ORDER`, at its place in the menu of the flow.
-2. Add the native tab that shows its fields, from `shared/vtherm-config-schemas.json`.
+2. Add the native tab that shows its fields, from `custom_components/vtherm_dashboard/vtherm-config-schemas.json`.
 3. Add an integration test that saves the tab and one that gets an error of the step.
 
 ## Evolution planned

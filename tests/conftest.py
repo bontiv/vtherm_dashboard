@@ -98,7 +98,9 @@ def setup_dashboard_fixture(hass: HomeAssistant, frontend_module):  # pylint: di
 
 def pytest_addoption(parser) -> None:
     """Options of the tests of the dashboard."""
-    parser.addoption("--update-schemas", action="store_true", default=False, help="Write the description of the forms of Versatile Thermostat in shared/.")
+    parser.addoption(
+        "--update-schemas", action="store_true", default=False, help="Write the description of the forms of Versatile Thermostat in custom_components/vtherm_dashboard/."
+    )
     parser.addoption("--update-hacs-answers", action="store_true", default=False, help="Write the answers of the real HACS in shared/hacs-answers.json.")
     parser.addoption(
         "--update-marketplace-answers", action="store_true", default=False, help="Write the answers of the real Marketplace of Home Assistant in shared/marketplace-answers.json."

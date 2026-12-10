@@ -2,7 +2,7 @@
 
 The native tabs of the dashboard show the fields of the forms of Versatile Thermostat. To notice when Versatile Thermostat adds,
 removes or changes a field, the forms are described (key, kind, default value, limits) and the description is compared with the
-one that the dashboard was written for, in `shared/vtherm-config-schemas.json`.
+one that the dashboard was written for, in `custom_components/vtherm_dashboard/vtherm-config-schemas.json`.
 """
 
 from __future__ import annotations

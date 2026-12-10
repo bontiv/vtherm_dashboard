@@ -7,8 +7,8 @@ workflows cannot make. The releases are in [Releasing](releasing.md) and [Publis
 ## The workflows
 | File | Starts on | Does |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | each push to `master`, each pull request, and a call of another workflow | Builds, tests, checks, `hassfest` and the HACS action. |
-| `.github/workflows/codeql.yml` | each push to `master`, each pull request and every Monday | The security analysis of the code. |
+| `.github/workflows/ci.yml` | each push to `master` or to a branch `release/**`, each pull request, and a call of another workflow | Builds, tests, checks, `hassfest` and the HACS action. |
+| `.github/workflows/codeql.yml` | each push to `master` or to a branch `release/**`, each pull request and every Monday | The security analysis of the code. |
 | `.github/workflows/release.yml` | the push of a tag `v*` | See [Releasing](releasing.md). It calls `ci.yml`. |
 | `.github/dependabot.yml` | every week | Proposes the update of the actions. |
 

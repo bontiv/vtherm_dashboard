@@ -42,8 +42,8 @@
 
 ## 8. Integration checks
 
-- [ ] 8.1 Run `npm run check` and `npm test`, and the Python tests in the devcontainer; verify all pass
-- [ ] 8.2 In a running Home Assistant (devcontainer), open a thermostat over a climate with valve regulation, synchronization and two climates, and a thermostat over a valve with two valves; set per-device values and the regulation threshold from the valve regulation tab, save, reload, and verify that the stored `opening_degree_entity_ids`, `sync_entity_ids`, `min_opening_degrees` and `max_opening_degrees` of the entries match the cards
+- [x] 8.1 Run `npm run check` and `npm test`, and the Python tests in the devcontainer; verify all pass
+- [x] 8.2 In a running Home Assistant (devcontainer), open a thermostat over a climate with valve regulation, synchronization and two climates, and a thermostat over a valve with two valves; set per-device values and the regulation threshold from the valve regulation tab, save, reload, and verify that the stored `opening_degree_entity_ids`, `sync_entity_ids`, `min_opening_degrees` and `max_opening_degrees` of the entries match the cards
 
 ## Workflow follow-up
 

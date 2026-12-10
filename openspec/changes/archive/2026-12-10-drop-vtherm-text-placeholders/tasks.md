@@ -17,4 +17,4 @@
 ## 3. Vérification d'ensemble
 
 - [x] 3.1 Lancer `npm run check` et `npm test` dans le devcontainer ; vérifier qu'ils passent
-- [ ] 3.2 Dans Home Assistant (devcontainer, `npm run dev`), ouvrir l'onglet Régulation par vanne et l'onglet Type d'un thermostat, puis l'onglet Humidité, en français, anglais et allemand ; vérifier que le champ « Algorithme » n'a plus de bouton (i) mais garde son indication, que la description de l'onglet Humidité n'a plus de paramètre et que la suggestion du capteur s'affiche toujours, et qu'un parcours des pages de `/vtherm` ne trouve aucun `{nom}` dans le DOM
+- [x] 3.2 Dans Home Assistant (devcontainer, `npm run dev`), ouvrir l'onglet Régulation par vanne et l'onglet Type d'un thermostat, puis l'onglet Humidité, en français, anglais et allemand ; vérifier que le champ « Algorithme » n'a plus de bouton (i) mais garde son indication, que la description de l'onglet Humidité n'a plus de paramètre et que la suggestion du capteur s'affiche toujours, et qu'un parcours des pages de `/vtherm` ne trouve aucun `{nom}` dans le DOM

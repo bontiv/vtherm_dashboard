@@ -99,7 +99,7 @@ Pour un thermostat `over_climate`, l'onglet "type" SHALL proposer les entités c
 - **THEN** les onglets TPI et régulation par vanne deviennent applicables et l'onglet démarrage et arrêt automatiques disparaît
 
 ### Requirement: Onglet type d'un thermostat sur vanne
-Pour un thermostat `over_valve`, l'onglet "type" SHALL proposer les entités de vanne (nombres, obligatoires), la fonction proportionnelle, le mode climatisation, le seuil, la période de régulation, le seuil d'ouverture (0 à 100), les ouvertures minimales et maximales (listes de valeurs) et la fermeture maximale (0 à 100).
+Pour un thermostat `over_valve`, l'onglet "type" SHALL proposer les entités de vanne (nombres, obligatoires), la fonction proportionnelle, le mode climatisation, le seuil, la période de régulation, le seuil d'ouverture (0 à 100) et la fermeture maximale (0 à 100), communs à toutes les vannes, puis une carte par vanne avec son ouverture minimale et son ouverture maximale (entiers en %), comme le décrit la spec `ha-native-controls`.
 
 #### Scenario: Ouvertures hors limites
 - **WHEN** une ouverture maximale dépasse la valeur maximale de la vanne ou n'est pas supérieure à l'ouverture minimale
@@ -108,6 +108,10 @@ Pour un thermostat `over_valve`, l'onglet "type" SHALL proposer les entités de 
 #### Scenario: Trop de valeurs
 - **WHEN** la liste des ouvertures contient plus de valeurs que de vannes
 - **THEN** l'erreur "nombre de valeurs incorrect" est affichée
+
+#### Scenario: Une carte par vanne
+- **WHEN** l'onglet type d'un thermostat sur vanne avec deux vannes est affiché
+- **THEN** le seuil d'ouverture et la fermeture maximale sont affichés une seule fois, et les ouvertures minimale et maximale sont dans deux cartes, une par vanne
 
 ### Requirement: Plugin `core_tpi`
 Le plugin `core_tpi` SHALL fournir l'onglet TPI pour la fonction proportionnelle TPI, la régulation par vanne et la configuration générale. L'onglet SHALL proposer les coefficients intérieur (0,6, de 0 à 10) et extérieur (0,01, de 0 à 1), les délais minimaux d'activation (10) et de désactivation (0) et les seuils bas et haut (de -10 à 10, défaut 0).
@@ -256,7 +260,7 @@ Le plugin `core_auto_start_stop` SHALL fournir l'onglet de démarrage et d'arrê
 - **THEN** l'onglet n'est pas affiché
 
 ### Requirement: Plugin `core_valve_regulation`
-Le plugin `core_valve_regulation` SHALL fournir l'onglet de régulation par vanne d'un thermostat `over_climate` en régulation "vanne" : entités d'ouverture (obligatoires), entités de fermeture (facultatives), fonction proportionnelle, seuil d'ouverture, ouvertures minimales et maximales, fermeture maximale.
+Le plugin `core_valve_regulation` SHALL fournir l'onglet de régulation par vanne d'un thermostat `over_climate` en régulation "vanne" : la fonction proportionnelle, le seuil de régulation (en %), le seuil d'ouverture et la fermeture maximale, communs à toutes les vannes, puis une carte par entité sous-jacente avec son entité d'ouverture (obligatoire), son entité de fermeture (facultative), son ouverture minimale et son ouverture maximale, comme le décrit la spec `ha-native-controls`.
 
 #### Scenario: Cardinalité
 - **WHEN** le nombre d'entités d'ouverture diffère du nombre d'entités sous-jacentes
@@ -266,15 +270,39 @@ Le plugin `core_valve_regulation` SHALL fournir l'onglet de régulation par vann
 - **WHEN** des entités de fermeture sont renseignées en nombre différent des entités sous-jacentes
 - **THEN** la même erreur est affichée
 
+#### Scenario: Une carte par sous-jacent
+- **WHEN** l'onglet de régulation par vanne d'un thermostat avec deux climates sous-jacents est affiché
+- **THEN** il montre deux cartes, chacune avec le nom de son climate, et l'administrateur choisit l'entité d'ouverture de chaque climate dans sa carte, sans se soucier d'un ordre
+
+#### Scenario: Aucun sous-jacent
+- **WHEN** le thermostat n'a encore aucune entité sous-jacente
+- **THEN** l'onglet indique qu'il faut d'abord choisir les sous-jacents, à la place des cartes
+
+#### Scenario: Seuil de régulation dans les réglages communs
+- **WHEN** l'administrateur change le seuil de régulation dans l'onglet de régulation par vanne
+- **THEN** l'onglet des sous-jacents montre la même valeur, le brouillon n'a qu'une valeur, et l'enregistrement l'envoie à l'étape des sous-jacents de Versatile Thermostat, qui la porte
+
+#### Scenario: Seuil de régulation refusé
+- **WHEN** Versatile Thermostat refuse le seuil de régulation à l'enregistrement
+- **THEN** l'erreur est affichée sur ce champ dans l'onglet de régulation par vanne comme dans l'onglet des sous-jacents
+
+#### Scenario: Unité du seuil de régulation
+- **WHEN** le thermostat sur climate est en régulation par vanne
+- **THEN** le seuil de régulation est saisi en %, dans l'onglet de régulation par vanne comme dans l'onglet des sous-jacents
+
 ### Requirement: Plugin `core_sync_temp`
-Le plugin `core_sync_temp` SHALL fournir l'onglet de synchronisation de la température interne de l'équipement, affiché quand l'option est active : la synchronisation par calibration (défaut oui) et les entités de synchronisation (obligatoires, une par entité sous-jacente).
+Le plugin `core_sync_temp` SHALL fournir l'onglet de synchronisation de la température interne de l'équipement, affiché quand l'option est active : la synchronisation par calibration (défaut oui), commune à tous les équipements, puis une carte par entité sous-jacente avec son entité de synchronisation (obligatoire), comme le décrit la spec `ha-native-controls`.
 
 #### Scenario: Cardinalité
 - **WHEN** le nombre d'entités de synchronisation diffère du nombre d'entités sous-jacentes
 - **THEN** l'erreur "nombre d'entités incorrect" est affichée
 
+#### Scenario: Une carte par sous-jacent
+- **WHEN** l'onglet de synchronisation d'un thermostat avec deux climates sous-jacents est affiché
+- **THEN** il montre deux cartes, chacune avec le nom de son climate, et l'administrateur choisit l'entité de synchronisation de chaque climate dans sa carte, sans se soucier d'un ordre
+
 ### Requirement: Plugin `core_humidity`
-Le plugin `core_humidity` SHALL fournir, pour les thermostats uniquement, l'onglet d'humidité : l'activation et le capteur d'humidité. Quand le capteur n'est pas renseigné, le dashboard SHALL proposer le capteur d'humidité détecté par Versatile Thermostat à partir du capteur de température.
+Le plugin `core_humidity` SHALL fournir, pour les thermostats uniquement, l'onglet d'humidité : l'activation et le capteur d'humidité. Quand le capteur n'est pas renseigné, le dashboard SHALL proposer le capteur d'humidité détecté par Versatile Thermostat à partir du capteur de température. La description de l'onglet SHALL être un texte du dashboard qui ne nomme pas le capteur détecté : seule la suggestion du champ du capteur le montre.
 
 #### Scenario: Détection
 - **WHEN** l'onglet est ouvert sans capteur configuré et qu'un capteur candidat est détecté
@@ -283,6 +311,10 @@ Le plugin `core_humidity` SHALL fournir, pour les thermostats uniquement, l'ongl
 #### Scenario: Fonctionnalité désactivée
 - **WHEN** l'administrateur désactive l'humidité et enregistre
 - **THEN** le capteur d'humidité est retiré de la configuration
+
+#### Scenario: Description de l'onglet
+- **WHEN** l'onglet d'humidité est affiché en français
+- **THEN** sa description est « Utilisez un capteur d'humidité externe. », sans paramètre ni nom de capteur
 
 ### Requirement: Plugin `core_advanced`
 Le plugin `core_advanced` SHALL fournir l'onglet « Sécurité et dérogation » (en : « Safety and manual override », de : « Sicherheit und Übersteuerung ») : délai de sécurité en minutes (60), pourcentage d'activation minimal et par défaut de sécurité (valeurs par défaut de Versatile Thermostat), réparation des états incorrects (non) et durée de dérogation manuelle en minutes (0). Ce titre du dashboard SHALL s'afficher à l'identique dans le menu, le titre de la section et le fil d'Ariane.
@@ -548,3 +580,59 @@ A deprecation notice SHALL NOT prevent the user from turning the feature on or o
 - **GIVEN** a thermostat whose heating failure detection is off
 - **WHEN** the user turns the feature on and saves
 - **THEN** the feature is saved as on, and its settings are shown below the notice
+
+### Requirement: Formulaires fournis par le backend
+Les onglets natifs SHALL prendre les attributs des champs (options, limites, valeurs par défaut) dans les formulaires filtrés que fournit le backend, pour les formulaires et les champs que la copie embarquée dans le dashboard connaît. Avant la réponse, ou quand la commande échoue ou n'existe pas, ils SHALL utiliser la copie embarquée.
+
+#### Scenario: Formulaires reçus après l'affichage
+- **GIVEN** un onglet est affiché avec la copie embarquée
+- **WHEN** les formulaires filtrés arrivent
+- **THEN** l'onglet est redessiné avec leurs attributs, sans changer les valeurs du brouillon
+
+#### Scenario: Champ inconnu de la copie embarquée
+- **WHEN** les formulaires filtrés contiennent un formulaire ou un champ que la copie embarquée ne connaît pas
+- **THEN** ce formulaire ou ce champ est ignoré
+
+#### Scenario: Formulaires filtrés indisponibles
+- **WHEN** la commande échoue ou n'existe pas (backend plus ancien)
+- **THEN** les onglets utilisent la copie embarquée, comme avant, et restent utilisables sans message d'erreur
+
+### Requirement: Algorithmes proportionnels enregistrés par les plugins
+Chaque champ "fonction proportionnelle" des onglets natifs (onglet type sur interrupteur, onglet type sur vanne, onglet de régulation par vanne) SHALL proposer TPI, puis les algorithmes enregistrés dans Versatile Thermostat que donnent les formulaires filtrés, puis la valeur actuelle si elle manque encore. Chaque option SHALL apparaître une seule fois, en création comme en modification.
+
+#### Scenario: Thermostat TPI avec un algorithme enregistré
+- **GIVEN** un plugin thermostat a enregistré l'algorithme `smartpi`
+- **WHEN** l'administrateur ouvre l'onglet type d'un thermostat sur interrupteur dont la fonction proportionnelle vaut `tpi`
+- **THEN** le champ propose `tpi` puis `smartpi`, et choisir `smartpi` le place dans le brouillon
+
+#### Scenario: Thermostat sur vanne et régulation par vanne
+- **GIVEN** un plugin thermostat a enregistré l'algorithme `smartpi`
+- **WHEN** l'administrateur ouvre l'onglet type d'un thermostat sur vanne ou l'onglet de régulation par vanne d'un thermostat sur climate
+- **THEN** le champ propose `tpi` puis `smartpi`
+
+#### Scenario: Création d'un thermostat
+- **GIVEN** un plugin thermostat a enregistré l'algorithme `smartpi`
+- **WHEN** l'administrateur crée un thermostat sur interrupteur
+- **THEN** le champ vaut `tpi` par défaut et propose aussi `smartpi`
+
+#### Scenario: Algorithme dont le plugin a été retiré
+- **GIVEN** aucun algorithme n'est enregistré
+- **WHEN** l'onglet d'un thermostat dont la fonction proportionnelle vaut `smartpi` est affiché
+- **THEN** le champ propose `tpi` puis `smartpi`, et garde `smartpi` sélectionné
+
+#### Scenario: Pas de doublon
+- **GIVEN** l'algorithme `smartpi` est enregistré
+- **WHEN** l'onglet d'un thermostat dont la fonction proportionnelle vaut `smartpi` est affiché
+- **THEN** `smartpi` apparaît une seule fois dans les options
+
+#### Scenario: Formulaires filtrés indisponibles pour l'algorithme
+- **WHEN** les formulaires filtrés ne peuvent pas être lus
+- **THEN** le champ propose `tpi` et la valeur actuelle, comme avant
+
+### Requirement: Libellé d'un algorithme enregistré
+L'option d'un algorithme enregistré SHALL afficher son libellé traduit quand le catalogue de l'onglet contient la clé `option.proportional_function.<nom>`, et sinon le nom enregistré de l'algorithme.
+
+#### Scenario: Algorithme sans traduction
+- **GIVEN** l'algorithme `smartpi` est enregistré et aucun catalogue ne le traduit
+- **WHEN** le champ est affiché
+- **THEN** l'option porte le texte `smartpi`

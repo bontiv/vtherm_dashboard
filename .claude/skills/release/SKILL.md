@@ -74,8 +74,9 @@ only. Anything else (force push of `master`, deleting a Release or a version on 
    Fix anything that fails before going on.
 
 7. **Commit on a release branch and wait for its CI.** The rules of `master` and of the tags require the checks `python`, `frontend`
-   and `checks` on the commit, and the tags cannot be deleted or moved. The CI runs on every branch `release/**`, so the commit gets
-   its checks there, then reaches `master` unchanged by a fast-forward, without a pull request.
+   and `checks` on the commit, and the tags cannot be deleted or moved. The CI and CodeQL run on every branch `release/**`, so the
+   commit gets its checks and its code scanning results there, then reaches `master` unchanged by a fast-forward, without a pull
+   request.
    - `git checkout -b release/<version>`, from the up-to-date `master` of step 3.
    - `git add -A` (only the files of steps 4 and 5 must be in `git status`), then `git commit -m "chore: release <version>"`. The
      message is exactly that, without trailers, as the earlier release commits.

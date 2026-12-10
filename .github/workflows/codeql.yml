@@ -3,7 +3,8 @@ name: CodeQL
 
 on:
   push:
-    branches: [master]
+    # release/**: the rules of master require the results of CodeQL on the commit that a release fast-forwards to master.
+    branches: [master, "release/**"]
   pull_request:
   schedule:
     # Every Monday: new rules of CodeQL can find what the last push did not.

@@ -8,6 +8,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.4.0]
+The widgets get real rows, the settings of each underlying device get their own card, and the **Algorithm** field offers the
+algorithms of the plugins.
+
 ### Changed
 - The grid of the widgets is cut into rows of 120 px, and each widget spans the rows of its size (issue #18). A widget that shows a
   single state, such as **Lock**, is 120 px high instead of stretching to the height of a chart beside it, and the widgets of one row
@@ -33,14 +37,12 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   `{humidity_detected}` (#35). These texts of Versatile Thermostat have a parameter that only its config flow fills: the field keeps its
   hint, which already says that other algorithms come as plugins, and the tab has its own description, while the detected sensor stays
   suggested under the sensor field.
-
-### For plugin authors
-- `size.rows` is now a number of rows of 120 px of the grid, no longer a minimal height in units of 140 px: `rows: 2` gives a card of
-  256 px instead of at least 296 px, `rows: 3` 392 px, and a widget without `size` takes one row, at least 120 px high. A card still
-  grows when its content is higher. The types, the allowed values and the validation of `size` do not change, so no plugin needs to
-  change; check the look of a widget that relied on the former minimal height.
-- A widget that draws a chart should declare `rows: 2` or more, and a widget of a single state or value one row. See
-  [Size and grid](docs/plugins/hooks-and-placement.md#size-and-grid).
+- The on and off commands of a thermostat over a switch can take an attribute (issue #45): the field lost the focus as soon as the `:`
+  between the attribute and the value was typed. The action is chosen among the actions of the domain of the underlying, the common
+  actions (HVAC mode, preset, temperature, option of a select) offer the values of the device, and the other actions have one field for
+  the attribute and one for the value. The stored format does not change.
+- The services of the central boiler are saved with the domain of their action, as Versatile Thermostat requires, instead of being
+  refused, and use the same controls for the domain of their entity. An entity chosen before its action is kept.
 
 ### For contributors
 - The description of the forms of Versatile Thermostat moved from `shared/vtherm-config-schemas.json` to
@@ -54,6 +56,12 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   of the tags require are already on it, without a pull request.
 
 ### For plugin authors
+- `size.rows` is now a number of rows of 120 px of the grid, no longer a minimal height in units of 140 px: `rows: 2` gives a card of
+  256 px instead of at least 296 px, `rows: 3` 392 px, and a widget without `size` takes one row, at least 120 px high. A card still
+  grows when its content is higher. The types, the allowed values and the validation of `size` do not change, so no plugin needs to
+  change; check the look of a widget that relied on the former minimal height.
+- A widget that draws a chart should declare `rows: 2` or more, and a widget of a single state or value one row. See
+  [Size and grid](docs/plugins/hooks-and-placement.md#size-and-grid).
 - `vtherm-gauge` never renders `ha-gauge` any more: it always draws its own arc, and its marker is an arrow (`svg .marker`, a `path`)
   instead of a `line`.
 

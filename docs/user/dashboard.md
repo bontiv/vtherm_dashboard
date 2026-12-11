@@ -179,7 +179,8 @@ Then the details, and the history last:
 
 - **Equipment**: each equipment of the thermostat (switches, valves, climates) with its name and its state, "unavailable" for one that
   Home Assistant cannot read, how many are active, "Expected active, off" when the thermostat asks for heat and no equipment is on,
-  and the fan mode of a thermostat over a climate.
+  and the fan mode of a thermostat over a climate. A thermostat over a switch never shows "Expected active, off": its switches are off
+  during the OFF part of each cycle, and Versatile Thermostat does not publish whether the ON part runs.
 - **Auto TPI learning**: for a thermostat that uses TPI with the option Auto TPI, the state of the learning (active, starting, stopped),
   the heating cycles, the cycles learned for each coefficient, the coefficients computed, the confidence of the model as a percentage
   (it reaches 100 % after 50 cycles of each coefficient), the thermal time constant, the heating capacity, the status of the last

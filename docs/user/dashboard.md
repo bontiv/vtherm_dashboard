@@ -12,6 +12,16 @@ Each page of the dashboard has its own address. You can bookmark a page, share i
 back button of the browser. An address that does not exist any more opens the default page of its tab, with a message that you
 can close.
 
+## When the connection to Home Assistant is lost
+
+Home Assistant closes its connection when the tab stays in the background for a while, when the screen is turned off, and when Home
+Assistant restarts. If the dashboard opens while the connection is closed, it says "Reconnecting to Home Assistant…" instead of an
+error. When the connection is back and Home Assistant runs, it loads by itself, without reloading the page. If the connection is lost
+again just after, it tries again 3 times, after 2, 4 and 8 seconds.
+
+When the plugins still cannot be loaded, or fail for another reason, the dashboard shows the error with a **Retry** button, which
+loads them again.
+
 ## After an update
 
 When you update the dashboard, for example with HACS, and Home Assistant restarts, the browser keeps running the version of the

@@ -272,7 +272,7 @@ export class VThermDashboardPanel extends LitElement {
   commandTimeout = COMMAND_TIMEOUT;
 
   /** What the panel is doing: `loading` the plugins, `ready`, or `error`. */
-  declare phase: "loading" | "ready" | "error";
+  declare phase: "loading" | "reconnecting" | "ready" | "error";
 
   /**
    * The route that the address designates.
@@ -335,6 +335,14 @@ export class VThermDashboardPanel extends LitElement {
 
   private readonly language: LanguageController;
   private started = false;
+  /** Whether a load of the plugins runs: a single one runs at a time. */
+  private loadRunning = false;
+  /** Whether the connection was ready again while the plugins are not loaded: they are loaded once Home Assistant runs. */
+  private reloadPending = false;
+  /** The next timed attempt after a connection lost just after the reconnection. */
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The number of timed attempts started since the connection was ready again. */
+  private timedAttempts = 0;
   /** The draft of creation whose type the user chose, so that a card is shown as selected only on the way back, not by default. */
   private typeChosenFor: object | undefined;
   private query: MediaQueryList | undefined;
@@ -396,6 +404,7 @@ export class VThermDashboardPanel extends LitElement {
   }
 
   override disconnectedCallback(): void {
+    this.clearRetryTimer();
     this.unwatchConnection();
     window.removeEventListener("popstate", this.readLocation);
     window.removeEventListener("location-changed", this.readLocation);
@@ -803,10 +812,11 @@ export class VThermDashboardPanel extends LitElement {
     if (changed.has("hass") && this.hass !== undefined) {
       this.pluginHass = this.hass;
       this.watchConnection();
+      this.checkPendingLoad();
       this.checkPendingUpdate();
       if (!this.started) {
         this.started = true;
-        void this.start(this.hass);
+        this.requestLoad("open");
       } else if (this.loaded !== undefined) {
         void this.language.update(this.hass);
       }
@@ -866,6 +876,12 @@ export class VThermDashboardPanel extends LitElement {
 
   /** Home Assistant may have restarted with another version: compare the versions once it runs. */
   private readonly onConnectionReady = (): void => {
+    if (this.phase !== "ready") {
+      // The load that follows compares the versions itself.
+      this.reloadPending = true;
+      this.checkPendingLoad();
+      return;
+    }
     this.updateCheckPending = true;
     this.checkPendingUpdate();
   };
@@ -886,8 +902,46 @@ export class VThermDashboardPanel extends LitElement {
       .catch(() => undefined);
   }
 
+  private clearRetryTimer(): void {
+    if (this.retryTimer !== undefined) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = undefined;
+    }
+  }
+
+  /** Load the plugins again after the connection was ready again, once Home Assistant has started (its integration answers only then). */
+  private checkPendingLoad(): void {
+    const state = (this.hass as HassRuntime | undefined)?.config?.state;
+    if (this.reloadPending && this.hass !== undefined && (state === undefined || state === RUNNING)) {
+      this.requestLoad("ready");
+    }
+  }
+
+  /**
+   * Run one load of the plugins, unless one runs, the panel is not in the page or the pages are shown. Every trigger goes through here.
+   * A load that follows `ready`, a timer or **Retry** runs after the connection was usable again: its lost connection leads to timed
+   * attempts, not to a wait for another `ready`.
+   */
+  private requestLoad(reason: "open" | "ready" | "timer" | "retry"): void {
+    if (this.loadRunning || !this.isConnected || this.phase === "ready" || this.hass === undefined) {
+      return;
+    }
+    this.clearRetryTimer();
+    if (reason === "ready" || reason === "retry") {
+      this.timedAttempts = 0;
+    }
+    this.reloadPending = false;
+    this.loadRunning = true;
+    void this.load(this.hass, reason !== "open").finally(() => {
+      this.loadRunning = false;
+    });
+  }
+
+  /** The delays of the attempts that follow a connection lost just after the reconnection, in milliseconds. */
+  private static readonly RETRY_DELAYS = [2000, 4000, 8000];
+
   /** Ask the server for the plugins, import them, read the thermostats and give the language to everything. */
-  private async start(hass: Hass): Promise<void> {
+  private async load(hass: Hass, afterReady: boolean): Promise<void> {
     try {
       await this.language.update(hass);
       const development = this.activeDevelopmentEntries(hass);
@@ -920,10 +974,41 @@ export class VThermDashboardPanel extends LitElement {
       await this.language.update(hass);
       this.phase = "ready";
     } catch (error) {
-      this.failure = errorText(error);
-      this.phase = "error";
+      this.onLoadFailed(error, afterReady || this.reloadPending);
     }
   }
+
+  /** A lost connection waits for the connection, then for 3 timed attempts; any other error is shown at once. */
+  private onLoadFailed(error: unknown, afterReady: boolean): void {
+    if (!describeError(error).connectionLost) {
+      this.phase = "error";
+      this.failure = errorText(error);
+      return;
+    }
+    if (!afterReady) {
+      this.phase = "reconnecting";
+      return;
+    }
+    const delay = VThermDashboardPanel.RETRY_DELAYS[this.timedAttempts];
+    if (delay === undefined) {
+      this.failure = errorText(error);
+      this.phase = "error";
+      return;
+    }
+    this.reloadPending = false;
+    this.timedAttempts += 1;
+    this.phase = "reconnecting";
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      this.requestLoad("timer");
+    }, delay);
+  }
+
+  /** Load the plugins again after an error. */
+  private readonly retry = (): void => {
+    this.phase = "loading";
+    this.requestLoad("retry");
+  };
 
   /** The values of the draft of a configuration, with the temperatures of its presets under `preset:<name>`. */
   private valuesOf(entryId: string | null): Readonly<Record<string, unknown>> {
@@ -1209,8 +1294,14 @@ export class VThermDashboardPanel extends LitElement {
     if (this.phase === "loading") {
       return html`<div class="message">${renderProgress(t("shell.loading"))}</div>`;
     }
+    if (this.phase === "reconnecting") {
+      return html`<div class="message">${renderProgress(t("shell.reconnecting"))}</div>`;
+    }
     if (this.phase === "error") {
-      return renderAlert("error", t("shell.plugins_error", { message: this.failure }), "message error");
+      return html`<div class="message">
+        ${renderAlert("error", t("shell.plugins_error", { message: this.failure }), "")}
+        ${renderButton(t("shell.retry"), this.retry)}
+      </div>`;
     }
     const model = this.navigationModel(this.currentRoute);
     if (this.pageTitle !== "" && this.currentRoute.rest.length > 0 && model.breadcrumb.length > 0) {

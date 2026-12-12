@@ -8,6 +8,14 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Fixed
+- The dashboard no longer stays on "The plugins could not be loaded: Connection lost" after the tab comes back from the background
+  (issue #66). It says that it is reconnecting to Home Assistant, loads the plugins again when the connection is ready and Home
+  Assistant runs, and shows a **Retry** button when the load fails.
+
+### For plugin authors
+- Nothing changes for plugins.
+
 ## [0.4.0]
 The widgets get real rows, the settings of each underlying device get their own card, and the **Algorithm** field offers the
 algorithms of the plugins.

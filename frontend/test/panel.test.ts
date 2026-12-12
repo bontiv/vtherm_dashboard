@@ -469,3 +469,174 @@ describe("the Appearance page", () => {
     expect(panel.getAttribute("appearance")).toBe("vtherm");
   });
 });
+
+describe("the plugins loaded after a lost connection", () => {
+  class FakeConnection {
+    readonly listeners = new Set<() => void>();
+    addEventListener(_type: "ready", listener: () => void): void {
+      this.listeners.add(listener);
+    }
+    removeEventListener(_type: "ready", listener: () => void): void {
+      this.listeners.delete(listener);
+    }
+    ready(): void {
+      this.listeners.forEach((listener) => listener());
+    }
+  }
+
+  const lost = { type: "result", success: false, error: { code: 3, message: "Connection lost" } };
+
+  /** Mount a panel whose plugin list fails with `fail()` (a rejection) or answers when `fail()` gives nothing, with a connection and a state. */
+  const mountFailing = async (fail: () => unknown, evaluated?: string[]) => {
+    const handler = async (message: Record<string, unknown>) => {
+      if (message["type"] !== "vtherm_dashboard/get_ui_plugins") {
+        return undefined;
+      }
+      const failure = fail();
+      if (failure !== undefined) {
+        throw failure;
+      }
+      return serverAnswer(natives);
+    };
+    const mounted = await mountPanel({
+      handlers: [handler],
+      importModule: (evaluate) => async (url) => {
+        evaluated?.push(url);
+        evaluate(url);
+      },
+    });
+    const connection = new FakeConnection();
+    const runtime = (state: string) => ({ ...mounted.hass, connection, config: { state } });
+    mounted.panel.hass = runtime("RUNNING") as never;
+    await mounted.panel.updateComplete;
+    const requests = () => mounted.hass.callWS.mock.calls.filter(([message]) => (message as { type?: string }).type === "vtherm_dashboard/get_ui_plugins").length;
+    return { ...mounted, connection, runtime, requests };
+  };
+
+  const text = (panel: VThermDashboardPanel) => panel.shadowRoot?.querySelector(".message")?.textContent ?? "";
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows that it reconnects, and not the error, then loads the plugins when the connection is ready", async () => {
+    let failing = true;
+    const { panel, connection, requests } = await mountFailing(() => (failing ? lost : undefined));
+    expect(panel.phase).toBe("reconnecting");
+    expect(text(panel)).toContain("Reconnecting to Home Assistant");
+    expect(find(panel.shadowRoot as ShadowRoot, ".error, [alert-type]")).toBeNull();
+    expect(requests()).toBe(1);
+    failing = false;
+    connection.ready();
+    await vi.waitFor(() => expect(panel.phase).toBe("ready"));
+    await settle(panel);
+    expect(requests()).toBe(2);
+    expect(find(panel.shadowRoot as ShadowRoot, "core-page-overview-el")).not.toBeNull();
+  });
+
+  it("shows any other error at once, with Retry", async () => {
+    const { panel, requests } = await mountFailing(() => ({ code: "unknown_error", message: "boom" }));
+    expect(panel.phase).toBe("error");
+    expect(text(panel)).toContain("boom");
+    expect(text(panel)).toContain("Retry");
+    expect(requests()).toBe(1);
+  });
+
+  it("loads again with Retry", async () => {
+    let failing = true;
+    const { panel, requests } = await mountFailing(() => (failing ? { code: "unknown_error", message: "boom" } : undefined));
+    failing = false;
+    const button = find(panel.shadowRoot as ShadowRoot, "button, ha-button") as HTMLElement;
+    button.click();
+    await vi.waitFor(() => expect(panel.phase).toBe("ready"));
+    await settle(panel);
+    expect(requests()).toBe(2);
+    expect(find(panel.shadowRoot as ShadowRoot, "core-page-overview-el")).not.toBeNull();
+  });
+
+  it("waits until Home Assistant runs before it loads again", async () => {
+    let failing = true;
+    const { panel, connection, runtime, requests } = await mountFailing(() => (failing ? lost : undefined));
+    failing = false;
+    panel.hass = runtime("NOT_RUNNING") as never;
+    await panel.updateComplete;
+    connection.ready();
+    await panel.updateComplete;
+    expect(requests()).toBe(1);
+    expect(panel.phase).toBe("reconnecting");
+    panel.hass = runtime("RUNNING") as never;
+    await vi.waitFor(() => expect(panel.phase).toBe("ready"));
+    expect(requests()).toBe(2);
+  });
+
+  it("tries again after 2, 4 and 8 seconds when the call is lost after the reconnection, then shows the error", async () => {
+    vi.useFakeTimers();
+    const { panel, connection, requests } = await mountFailing(() => lost);
+    connection.ready();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requests()).toBe(2);
+    expect(panel.phase).toBe("reconnecting");
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(requests()).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(requests()).toBe(3);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(requests()).toBe(4);
+    expect(panel.phase).toBe("reconnecting");
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(requests()).toBe(5);
+    expect(panel.phase).toBe("error");
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(requests()).toBe(5);
+    await panel.updateComplete;
+    expect(text(panel)).toContain("Retry");
+  });
+
+  it("stops at the first attempt that succeeds, and imports a module once", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const evaluated: string[] = [];
+    const { panel, connection, requests } = await mountFailing(() => (++calls <= 2 ? lost : undefined), evaluated);
+    connection.ready();
+    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel.phase).toBe("ready");
+    expect(requests()).toBe(3);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(requests()).toBe(3);
+    expect(new Set(evaluated).size).toBe(evaluated.length);
+  });
+
+  it("starts no attempt once the panel is removed from the page", async () => {
+    vi.useFakeTimers();
+    const { panel, connection, requests } = await mountFailing(() => lost);
+    connection.ready();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requests()).toBe(2);
+    panel.remove();
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(requests()).toBe(2);
+  });
+
+  it("runs a single load at a time", async () => {
+    let release: (() => void) | undefined;
+    let first = true;
+    const { panel, connection, hass, requests } = await mountFailing(() => lost);
+    const base = hass.callWS.getMockImplementation() as (message: Record<string, unknown>) => Promise<unknown>;
+    hass.callWS.mockImplementation(async (message: Record<string, unknown>) => {
+      if (message["type"] === "vtherm_dashboard/get_ui_plugins" && first) {
+        first = false;
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      return base(message);
+    });
+    const before = requests();
+    connection.ready();
+    await vi.waitFor(() => expect(requests()).toBe(before + 1));
+    connection.ready();
+    connection.ready();
+    await panel.updateComplete;
+    expect(requests()).toBe(before + 1);
+    release?.();
+  });
+});

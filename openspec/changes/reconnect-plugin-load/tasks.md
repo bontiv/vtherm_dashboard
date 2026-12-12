@@ -21,7 +21,7 @@
 ## 4. Integration checks
 
 - [ ] 4.1 Run `npm run check` and `npm test` in the devcontainer, and verify they pass
-- [ ] 4.2 On the development Home Assistant, with "Suspend background connections" on: open the dashboard, hide the tab for more than 5 minutes, come back, and verify that the dashboard shows its pages without a reload; then restart Home Assistant with the dashboard open and verify that it shows "Reconnecting to Home Assistant…" and then its pages
+- [x] 4.2 On the development Home Assistant, with "Suspend background connections" on: open the dashboard, hide the tab for more than 5 minutes, come back, and verify that the dashboard shows its pages without a reload; then restart Home Assistant with the dashboard open and verify that it shows "Reconnecting to Home Assistant…" and then its pages
 
 ## Workflow follow-up
 

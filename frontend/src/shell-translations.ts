@@ -13,6 +13,8 @@ import type { CompleteCatalog } from "@vtherm/dashboard-sdk";
 export const en = {
   "shell.title": "Versatile Thermostat",
   "shell.loading": "Loading the dashboard…",
+  "shell.reconnecting": "Reconnecting to Home Assistant…",
+  "shell.retry": "Retry",
   "shell.plugins_error": "The plugins could not be loaded: {message}",
   "shell.menu.toggle": "Menu of the pages",
   "shell.menu.label": "Navigation menu",
@@ -240,6 +242,8 @@ export const en = {
 const fr = {
   "shell.title": "Versatile Thermostat",
   "shell.loading": "Chargement du tableau de bord…",
+  "shell.reconnecting": "Reconnexion à Home Assistant…",
+  "shell.retry": "Réessayer",
   "shell.plugins_error": "Les plugins n'ont pas pu être chargés : {message}",
   "shell.menu.toggle": "Menu des pages",
   "shell.menu.label": "Menu de navigation",
@@ -467,6 +471,8 @@ const fr = {
 const de = {
   "shell.title": "Versatile Thermostat",
   "shell.loading": "Dashboard wird geladen…",
+  "shell.reconnecting": "Verbindung zu Home Assistant wird wiederhergestellt…",
+  "shell.retry": "Erneut versuchen",
   "shell.plugins_error": "Die Plugins konnten nicht geladen werden: {message}",
   "shell.menu.toggle": "Seitenmenü",
   "shell.menu.label": "Navigationsmenü",

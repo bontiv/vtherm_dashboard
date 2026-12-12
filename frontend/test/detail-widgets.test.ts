@@ -333,8 +333,14 @@ describe("the widget Equipment", () => {
   });
 
   it("warns when an equipment should be active and is off", async () => {
-    const element = await render(D.devices, detailHass("over_switch", {}, { is_device_active: false }), { language: "fr" });
+    const element = await render(D.devices, detailHass("over_climate", {}, { is_device_active: false }), { language: "fr" });
     expect(stateIcon(element, ".expected")).toMatchObject({ label: "Attendu actif, éteint", tone: "warning" });
+  });
+
+  it("does not warn for a switch off during the OFF part of its cycle (issue #64)", async () => {
+    const element = await render(D.devices, detailHass("over_switch", {}, { is_device_active: false, nb_device_actives: 0 }), { language: "fr" });
+    expect(deepFindAll(element, ".expected")).toEqual([]);
+    expect(stateIcon(element, ".activity")?.label).toBe("Aucun équipement actif");
   });
 
   it("shows an unavailable equipment as unavailable, and the others", async () => {

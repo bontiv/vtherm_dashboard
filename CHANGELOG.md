@@ -9,6 +9,9 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 ## [Unreleased]
 
 ### Fixed
+- The **Equipment** widget of a thermostat over a switch no longer shows "Expected active, off" while its switches are off during the
+  OFF part of a cycle, or once the room reached its setpoint and the cycle says "ON 0 s" (issue #64). Versatile Thermostat does not
+  publish whether the ON part of the cycle runs, so the warning is kept only for the thermostats over a climate and over a valve.
 - The dashboard no longer stays on "The plugins could not be loaded: Connection lost" after the tab comes back from the background
   (issue #66). It says that it is reconnecting to Home Assistant, loads the plugins again when the connection is ready and Home
   Assistant runs, and shows a **Retry** button when the load fails.

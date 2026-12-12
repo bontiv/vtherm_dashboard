@@ -362,6 +362,8 @@ export const detailAttributes = {
     const specific = specificOf(climate);
     return { active: boolOf(specific["is_device_active"]), shouldBeActive: boolOf(specific["should_device_be_active"]), count: numberOf(specific["nb_device_actives"]) };
   },
+  /** Whether the thermostat is over a switch (`vtherm_over_switch`). */
+  overSwitch: (climate: HassState | undefined): boolean => isRecord(attributesOf(climate)["vtherm_over_switch"]),
   /** The fan mode of a thermostat over a climate, when it has one. */
   fanMode: (climate: HassState | undefined) => textOf(attributesOf(climate)["fan_mode"]),
   /** Whether the climate entity publishes the humidity, and its value. */

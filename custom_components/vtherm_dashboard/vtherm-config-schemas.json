@@ -247,7 +247,9 @@
       "key": "step_temperature",
       "required": true,
       "default": 0.1,
-      "kind": "number"
+      "kind": "number",
+      "min": 0.1,
+      "max": null
     }
   ],
   "STEP_CENTRAL_MOTION_DATA_SCHEMA": [
@@ -392,7 +394,9 @@
       "key": "step_temperature",
       "required": true,
       "default": 0.1,
-      "kind": "number"
+      "kind": "number",
+      "min": 0.1,
+      "max": null
     }
   ],
   "STEP_CENTRAL_TPI_DATA_SCHEMA": [

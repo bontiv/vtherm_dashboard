@@ -8,6 +8,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Changed
+- **BREAKING**: Configuration editing now targets Versatile Thermostat `>=13.0,<14.0` (configuration version `2.6`) instead of
+  `>=10.6.6,<13.0`. Configurations of Versatile Thermostat 10.x, 11.x, and 12.x become read-only in this dashboard line (use
+  `vtherm_dashboard` 0.4.x to keep editing them), while Versatile Thermostat 13.x (including pre-releases) is editable.
+
 ### Fixed
 - The **Equipment** widget of a thermostat over a switch no longer shows "Expected active, off" while its switches are off during the
   OFF part of a cycle, or once the room reached its setpoint and the cycle says "ON 0 s" (issue #64). Versatile Thermostat does not

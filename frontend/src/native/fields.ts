@@ -129,8 +129,8 @@ export function definitionOf(field: FieldSpec, optionLabel: (option: string) => 
       return {
         type: field.kind,
         ...base,
-        ...optional("min", field.min ?? limits?.min),
-        ...optional("max", field.max ?? limits?.max),
+        ...optional("min", field.min ?? limits?.min ?? undefined),
+        ...optional("max", field.max ?? limits?.max ?? undefined),
         ...optional("step", field.step ?? limits?.step),
         ...optional("unit", field.unit_of_measurement ?? field.unit),
       };

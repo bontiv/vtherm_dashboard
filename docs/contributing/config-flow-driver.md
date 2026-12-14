@@ -31,17 +31,17 @@ The code is in `custom_components/vtherm_dashboard/config_flow_driver.py`. The r
 A tab of the dashboard is a step of the menu of the flow. The tabs are in `TAB_ORDER`. The first three come first because they change
 which other tabs the menu offers:
 
-| Tab | Step of the flow | Forms it can go through |
-| --- | --- | --- |
-| `main` | `main` | `main`, then the specific form when the central configuration is not used |
-| `features` | `features` | `features` |
-| `type` | `type` | `type`, with a schema for each type of thermostat |
-| `tpi` | `tpi` | `tpi`, the specific TPI form, and the Auto TPI forms |
-| `presets` | `presets` | `presets`; the temperatures are not in the flow, see below |
-| `central_boiler` | `central_boiler` | `central_boiler`, in the central configuration |
-| `window` | `window` | `window`, the specific form, then the form of `motion` that the flow shows next |
-| `motion`, `power`, `presence`, `advanced`, `lock`, `heating_failure_detection` | same name | the step, then its specific form |
-| `auto_start_stop`, `valve_regulation`, `sync_device_internal_temp`, `humidity` | same name | the step |
+| Tab                                                                            | Step of the flow | Forms it can go through                                                         |
+| ------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------- |
+| `main`                                                                         | `main`           | `main`, then the specific form when the central configuration is not used       |
+| `features`                                                                     | `features`       | `features`                                                                      |
+| `type`                                                                         | `type`           | `type`, with a schema for each type of thermostat                               |
+| `tpi`                                                                          | `tpi`            | `tpi`, the specific TPI form, and the Auto TPI forms                            |
+| `presets`                                                                      | `presets`        | `presets`; the temperatures are not in the flow, see below                      |
+| `central_boiler`                                                               | `central_boiler` | `central_boiler`, in the central configuration                                  |
+| `window`                                                                       | `window`         | `window`, the specific form, then the form of `motion` that the flow shows next |
+| `motion`, `power`, `presence`, `advanced`, `lock`, `heating_failure_detection` | same name        | the step, then its specific form                                                |
+| `auto_start_stop`, `valve_regulation`, `sync_device_internal_temp`, `humidity` | same name        | the step                                                                        |
 
 Rules that come from the flow:
 
@@ -72,13 +72,13 @@ that fails does not undo the configuration, and is reported on its field.
 ## Versions of Versatile Thermostat
 
 - An entry is editable when its configuration major version is `SUPPORTED_CONFIG_VERSION[0]` and the installed Versatile Thermostat
-  package is in `SUPPORTED_VTHERM_VERSIONS` (`const.py`, `>=10.6.6,<13.0`). Only its numeric release is compared: `11.0.0.beta1` counts as `11.0.0`. The minor version of the configuration does not matter. Any other
+  package is in `SUPPORTED_VTHERM_VERSIONS` (`const.py`, `>=13.0,<14.0`). Only its numeric release is compared: `13.0.0.beta1` counts as `13.0.0`. The minor version of the configuration does not matter. Any other
   entry, or a package version that is absent or unreadable, is shown read-only (`config_version_newer`), and saving it gives
   `config_version_unsupported`. The package version comes from `async_get_integration` (`async_vtherm_version` in `vtherm_config.py`), so the
   WebSocket commands that read are asynchronous and pass the version to the builders.
 - `SUPPORTED_CONFIG_VERSION` in `vtherm_config.py` is the version of configuration (`CONFIG_VERSION`, `CONFIG_MINOR_VERSION`) that the
-  embedded schema describes. It is not the editing rule. It is `(2, 5)` today: configuration 2.5
-  is the one of Versatile Thermostat 11.0.0.
+  embedded schema describes. It is not the editing rule. It is `(2, 6)` today: configuration 2.6
+  is the one of Versatile Thermostat 13.0.0.
 - A test compares this version, the domain and the types with the Versatile Thermostat of the folder of `VTHERM_VERSATILE_THERMOSTAT_DIR`.
 - `custom_components/vtherm_dashboard/vtherm-config-schemas.json` describes every form of the flow (key, kind, default, limits). `tests/test_schema_drift.py`
   compares it with the forms of the Versatile Thermostat of the environment and names every field that was added, removed or changed.

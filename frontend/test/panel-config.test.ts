@@ -802,21 +802,13 @@ describe("the deprecated features of the core", () => {
   const notice = (panel: HTMLElement) => card(panel).querySelector(".deprecation");
   const link = (panel: HTMLElement) => card(panel).querySelector<HTMLAnchorElement>("a.deprecation-link") as HTMLAnchorElement;
   const featureSwitch = (panel: HTMLElement) => card(panel).querySelector<HTMLInputElement>(".switch input[type=checkbox]") as HTMLInputElement;
-  const climate = (values: Record<string, unknown> = {}): FakeConfigs => ({
-    "climate.bureau": {
-      name: "Bureau",
-      type: "over_climate",
-      values: { thermostat_type: "thermostat_over_climate", name: "Bureau", temperature_sensor_entity_id: "sensor.indoor", underlying_entity_ids: ["climate.ac"], use_main_central_config: false, ...values },
-    },
-  });
-  const AUTO_START_STOP = `/vtherm/${THERMOSTATS}/climate.bureau/core_auto_start_stop.tab.main`;
   const FAILURE = `/vtherm/${THERMOSTATS}/climate.salon/core_heating_failure.tab.main`;
 
-  it("shows the notice of the automatic start and stop, off, between the explanation and the switch, with the link to its plugin", async () => {
-    const { panel } = await mount({ configs: climate(), path: AUTO_START_STOP });
+  it("shows the notice of the heating failure detection, off, between the explanation and the switch, with the link to its plugin", async () => {
+    const { panel } = await mount({ configs: salonAndChambre(), path: FAILURE });
     await drawn(panel);
     expect(notice(panel)?.textContent).toContain(NOTICE);
-    expect(link(panel).getAttribute("href")).toBe("/vtherm/core_complements.top.complements/core_complements.page.catalog/jmcollin78%2Fvtherm_auto_start_stop");
+    expect(link(panel).getAttribute("href")).toBe("/vtherm/core_complements.top.complements/core_complements.page.catalog/jmcollin78%2Fvtherm_heating_failure_detection");
     const order = [...card(panel).querySelectorAll(".intro, .deprecation, .switch")].map((element) => element.className.split(" ").find((name) => ["intro", "deprecation", "switch"].includes(name)));
     expect(order).toEqual(["intro", "deprecation", "switch"]);
   });
@@ -863,9 +855,9 @@ describe("the deprecated features of the core", () => {
 
   it("asks before following the link of the notice when the section has unsaved changes", async () => {
     const confirm = stubConfirm(false);
-    const replacing = complement({ name: "Auto start and stop your heatpump device", slug: "jmcollin78/vtherm_auto_start_stop" });
+    const replacing = complement({ name: "VTherm Heating Failure Detection", slug: "jmcollin78/vtherm_heating_failure_detection" });
     const catalog = async (message: Record<string, unknown>) => (message["type"] === "vtherm_dashboard/get_complements" ? catalogAnswer([replacing]) : undefined);
-    const { panel } = await mount({ configs: climate(), path: AUTO_START_STOP, handlers: [catalog] });
+    const { panel } = await mount({ configs: salonAndChambre(), path: FAILURE, handlers: [catalog] });
     await drawn(panel);
     const toggle = featureSwitch(panel);
     toggle.checked = true;
@@ -875,14 +867,14 @@ describe("the deprecated features of the core", () => {
     link(panel).click();
     await settle(panel);
     expect(confirm).toHaveBeenCalledWith("You have unsaved changes. Leave and lose them?");
-    expect(window.location.pathname).toBe(AUTO_START_STOP);
+    expect(window.location.pathname).toBe(FAILURE);
     stubConfirm(true);
     link(panel).click();
     await settle(panel);
-    expect(window.location.pathname).toBe("/vtherm/core_complements.top.complements/core_complements.page.catalog/jmcollin78%2Fvtherm_auto_start_stop");
+    expect(window.location.pathname).toBe("/vtherm/core_complements.top.complements/core_complements.page.catalog/jmcollin78%2Fvtherm_heating_failure_detection");
     // The page of the replacing add-on, from which it can be installed.
     const page = find(root(panel), "core-complements-catalog-page") as HTMLElement;
-    await vi.waitFor(() => expect(page.shadowRoot?.textContent).toContain("Auto start and stop your heatpump device"));
+    await vi.waitFor(() => expect(page.shadowRoot?.textContent).toContain("VTherm Heating Failure Detection"));
   });
 });
 

@@ -6,7 +6,6 @@
 
 import { INSIGHT_COMMON, INSIGHT_SAFETY, INSIGHT_TPI, INSIGHT_WINDOW } from "./insight-texts.ts";
 import {
-  AUTO_START_STOP_WIDGET_TEXTS,
   AUTO_TPI_WIDGET_TEXTS,
   BOILER_DEMAND_WIDGET_TEXTS,
   BOILER_WIDGET_TEXTS,
@@ -187,13 +186,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       en: "Uses the away temperatures while nobody is at home.",
       fr: "Utilise les températures d'absence quand personne n'est à la maison.",
       de: "Verwendet die Abwesenheitstemperaturen, wenn niemand zu Hause ist.",
-    },
-  },
-  use_auto_start_stop_feature: {
-    hint: {
-      en: "Turns the device off when it is no longer needed, and on again when it is.",
-      fr: "Éteint l'appareil quand il n'est plus utile, et le rallume quand il le redevient.",
-      de: "Schaltet das Gerät aus, wenn es nicht mehr gebraucht wird, und wieder ein, wenn doch.",
     },
   },
   use_heating_failure_detection_feature: {
@@ -768,19 +760,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       de: "Sensor oder Person, der aktiv oder zu Hause ist, wenn jemand daheim ist.",
     },
   },
-  // Auto start and stop.
-  auto_start_stop_level: {
-    hint: {
-      en: "How quickly the device is stopped when not needed and started again; slower means fewer stops.",
-      fr: "Rapidité de l'arrêt de l'appareil quand il n'est pas utile et de son redémarrage ; plus lent veut dire moins d'arrêts.",
-      de: "Wie schnell das Gerät gestoppt wird, wenn es nicht gebraucht wird, und wieder startet; langsamer heißt seltener.",
-    },
-    info: {
-      en: "The thermostat stops the device when the room has been warm enough for some time, and starts it again when the temperature is about to fall under the target. Very slow allows about 60 minutes between a stop and a restart, slow about 30, medium 15 and fast 7. None turns the function off.",
-      fr: "Le thermostat arrête l'appareil quand la pièce est assez chaude depuis un moment, et le redémarre quand la température va passer sous la consigne. Très lent laisse environ 60 minutes entre un arrêt et un redémarrage, lent environ 30, moyen 15 et rapide 7. Aucun désactive la fonction.",
-      de: "Das Thermostat stoppt das Gerät, wenn der Raum eine Weile warm genug war, und startet es wieder, wenn die Temperatur gleich unter den Sollwert fällt. Sehr langsam lässt etwa 60 Minuten zwischen Stopp und Neustart, langsam etwa 30, mittel 15 und schnell 7. Keine schaltet die Funktion ab.",
-    },
-  },
   // Synchronization of the temperature.
   sync_with_calibration: {
     hint: {
@@ -1036,7 +1015,7 @@ function helpOf(keys: readonly string[], own: Readonly<Record<string, FieldHelp>
 }
 
 /** The texts of each plugin, by key. They come before the texts of Versatile Thermostat, so they can replace one. */
-/** The notice of a feature of the core that a plugin replaces: the sections of the automatic start and stop and of the heating failure detection. */
+/** The notice of a feature of the core that a plugin replaces: the section of the heating failure detection. */
 const DEPRECATED_FEATURE: Text = {
   en: "This feature of Versatile Thermostat is deprecated and will be removed in 2027. Use the corresponding plugin instead.",
   fr: "Cette fonctionnalité de Versatile Thermostat est dépréciée et sera supprimée en 2027. Utilisez plutôt le plugin correspondant.",
@@ -1074,7 +1053,7 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
       "name", "temperature_sensor_entity_id", "last_seen_temperature_sensor_entity_id", "external_temperature_sensor_entity_id", "temp_min",
       "temp_max", "step_temperature", "cycle_min", "device_power", "power_unit", "use_main_central_config", "use_central_mode",
       "used_by_controls_central_boiler", "use_window_feature", "use_motion_feature", "use_power_feature", "use_presence_feature",
-      "use_auto_start_stop_feature", "use_heating_failure_detection_feature", "use_central_boiler_feature", "sync_device_internal_temp",
+      "use_heating_failure_detection_feature", "use_central_boiler_feature", "sync_device_internal_temp",
       "underlying_entity_ids", "proportional_function", "heater_keep_alive", "inverse_switch_command", "vswitch_on_command", "vswitch_off_command",
       "ac_mode", "auto_regulation_mode", "auto_regulation_dtemp", "auto_regulation_periode_min", "auto_fan_mode", "auto_regulation_use_device_temp",
       "opening_threshold_degree", "min_opening_degrees", "max_opening_degrees", "max_closing_degree",
@@ -1106,18 +1085,6 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
     "label.opening_degree_entity_ids": { en: "Opening entity", fr: "Entité d'ouverture", de: "Öffnungs-Entität" },
     "label.closing_degree_entity_ids": { en: "Closing entity", fr: "Entité de fermeture", de: "Schließ-Entität" },
     "label.auto_regulation_dtemp": { en: "Regulation threshold", fr: "Seuil de régulation", de: "Regelschwelle" },
-  },
-  core_auto_start_stop: {
-    ...AUTO_START_STOP_WIDGET_TEXTS,
-    "deprecated.notice": DEPRECATED_FEATURE,
-    "label.auto_start_stop_level": { en: "Auto start and stop level", fr: "Niveau d'allumage/extinction auto", de: "Stufe für Auto-Ein/Aus" },
-    "feature_intro.use_auto_start_stop_feature": {
-      en: "Turns the device off when the room is warm enough and on again when it needs heat, to save energy.",
-      fr: "Éteint l'appareil quand la pièce est assez chaude et le rallume quand elle a besoin de chaleur, pour économiser de l'énergie.",
-      de: "Schaltet das Gerät aus, wenn der Raum warm genug ist, und wieder ein, wenn er Wärme braucht, um Energie zu sparen.",
-    },
-    "field.auto_start_stop_level": { en: "Auto start and stop level", fr: "Niveau d'allumage et d'extinction automatiques", de: "Stufe für automatisches Ein- und Ausschalten" },
-    ...helpOf(["auto_start_stop_level"]),
   },
   core_window: {
     ...WINDOW_WIDGET_TEXTS,

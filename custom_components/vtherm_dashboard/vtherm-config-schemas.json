@@ -7,23 +7,6 @@
       "kind": "boolean"
     }
   ],
-  "STEP_AUTO_START_STOP": [
-    {
-      "key": "auto_start_stop_level",
-      "required": false,
-      "default": "auto_start_stop_none",
-      "kind": "select",
-      "options": [
-        "auto_start_stop_none",
-        "auto_start_stop_very_slow",
-        "auto_start_stop_slow",
-        "auto_start_stop_medium",
-        "auto_start_stop_fast"
-      ],
-      "translation_key": "auto_start_stop",
-      "multiple": false
-    }
-  ],
   "STEP_AUTO_TPI_CONFIGURATION_SCHEMA": [
     {
       "key": "heater_heating_time",
@@ -609,12 +592,6 @@
     },
     {
       "key": "use_presence_feature",
-      "required": false,
-      "default": false,
-      "kind": "boolean"
-    },
-    {
-      "key": "use_auto_start_stop_feature",
       "required": false,
       "default": false,
       "kind": "boolean"

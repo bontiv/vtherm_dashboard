@@ -47,7 +47,7 @@ Le plugin `core` SHALL fournir dans le menu de Configuration les pages "Plugins"
 - **THEN** la page « Créer la configuration centrale » apparaît seule sous le groupe « Paramètres généraux »
 
 ### Requirement: Liste et identifiants des plugins natifs
-Le dashboard SHALL fournir les plugins natifs `core`, `core_tpi`, `core_presets`, `core_window`, `core_motion`, `core_power`, `core_presence`, `core_central_boiler`, `core_auto_start_stop`, `core_valve_regulation`, `core_sync_temp`, `core_humidity`, `core_advanced`, `core_lock`, `core_heating_failure` et `core_complements` (voir la spec `complements-catalog`). Les identifiants de plugins commençant par `core` SHALL être réservés aux plugins natifs.
+Le dashboard SHALL fournir les plugins natifs `core`, `core_tpi`, `core_presets`, `core_window`, `core_motion`, `core_power`, `core_presence`, `core_central_boiler`, `core_valve_regulation`, `core_sync_temp`, `core_humidity`, `core_advanced`, `core_lock`, `core_heating_failure` et `core_complements` (voir la spec `complements-catalog`). Les identifiants de plugins commençant par `core` SHALL être réservés aux plugins natifs.
 
 #### Scenario: Identifiant réservé
 - **WHEN** un plugin tiers tente de s'enregistrer avec l'identifiant `core_custom`
@@ -58,7 +58,7 @@ Le dashboard SHALL fournir les plugins natifs `core`, `core_tpi`, `core_presets`
 - **THEN** chacun requiert `core` et est chargé après lui
 
 ### Requirement: Ordre des onglets du config flow
-Les menus d'un thermostat et de la Configuration SHALL ranger les onglets natifs, dans cet ordre, sous « Paramètres généraux » : principal, sous-jacents, presets, TPI, régulation par vanne, avancé ; puis sous « Fonctionnalités » : chaudière centrale, ouverture, mouvement, puissance, présence, démarrage et arrêt automatiques, synchronisation de température, verrouillage, humidité, panne de chauffage. L'ordre SHALL venir de positions déclaratives.
+Les menus d'un thermostat et de la Configuration SHALL ranger les onglets natifs, dans cet ordre, sous « Paramètres généraux » : principal, sous-jacents, presets, TPI, régulation par vanne, avancé ; puis sous « Fonctionnalités » : chaudière centrale, ouverture, mouvement, puissance, présence, synchronisation de température, verrouillage, humidité, panne de chauffage. L'ordre SHALL venir de positions déclaratives.
 
 #### Scenario: Ordre par défaut
 - **WHEN** un thermostat dont toutes les fonctionnalités sont activées est ouvert sans plugin tiers
@@ -252,13 +252,6 @@ Le plugin `core_central_boiler` SHALL fournir, dans la configuration générale 
 - **WHEN** la fonctionnalité est active sans service d'activation ou de désactivation
 - **THEN** la configuration générale est signalée incomplète
 
-### Requirement: Plugin `core_auto_start_stop`
-Le plugin `core_auto_start_stop` SHALL fournir l'onglet de démarrage et d'arrêt automatiques pour un thermostat `over_climate` sans régulation par vanne, quand la fonctionnalité est active : le niveau de détection, parmi ceux de Versatile Thermostat (défaut "aucun").
-
-#### Scenario: Thermostat non applicable
-- **WHEN** le thermostat est de type `over_switch`
-- **THEN** l'onglet n'est pas affiché
-
 ### Requirement: Plugin `core_valve_regulation`
 Le plugin `core_valve_regulation` SHALL fournir l'onglet de régulation par vanne d'un thermostat `over_climate` en régulation "vanne" : la fonction proportionnelle, le seuil de régulation (en %), le seuil d'ouverture et la fermeture maximale, communs à toutes les vannes, puis une carte par entité sous-jacente avec son entité d'ouverture (obligatoire), son entité de fermeture (facultative), son ouverture minimale et son ouverture maximale, comme le décrit la spec `ha-native-controls`.
 
@@ -354,7 +347,7 @@ Le plugin `core_heating_failure` SHALL fournir l'onglet de détection de panne d
 - **THEN** l'onglet n'est pas affiché
 
 ### Requirement: Onglets des fonctionnalités éteintes
-Les onglets natifs liés à une fonctionnalité (ouverture, mouvement, puissance, présence, démarrage et arrêt automatiques, chaudière centrale, détection de panne de chauffage) SHALL, quand la fonctionnalité s'applique au type mais est désactivée, rester listés avec le statut éteinte au lieu d'être masqués, et SHALL déclarer la valeur d'activation de leur fonctionnalité.
+Les onglets natifs liés à une fonctionnalité (ouverture, mouvement, puissance, présence, chaudière centrale, détection de panne de chauffage) SHALL, quand la fonctionnalité s'applique au type mais est désactivée, rester listés avec le statut éteinte au lieu d'être masqués, et SHALL déclarer la valeur d'activation de leur fonctionnalité.
 
 #### Scenario: Onglet ouverture éteint
 - **WHEN** un thermostat dont la fonctionnalité d'ouverture est désactivée est ouvert
@@ -429,7 +422,7 @@ Le plugin `core` SHALL fournir les onglets "principal" et "type". L'onglet "prin
 - **THEN** la page par défaut du thermostat s'ouvre avec l'avis d'adresse inconnue
 
 ### Requirement: Activation des fonctionnalités par leur onglet
-Chaque fonctionnalité que Versatile Thermostat propose pour le type de la configuration (ouverture, mouvement, puissance et présence pour tous ; panne de chauffage sans climate simple ; démarrage et arrêt automatiques pour `over_climate` sans régulation par vanne ; chaudière centrale pour la configuration générale) SHALL s'activer et se désactiver par l'interrupteur de son onglet. La valeur SHALL être enregistrée dans l'étape « features » du config flow. L'enregistrement d'une fonctionnalité active SHALL aussi soumettre le formulaire de son onglet, et SHALL renvoyer son interrupteur dans l'étape « features » à chaque enregistrement de son onglet.
+Chaque fonctionnalité que Versatile Thermostat propose pour le type de la configuration (ouverture, mouvement, puissance et présence pour tous ; panne de chauffage sans climate simple ; chaudière centrale pour la configuration générale) SHALL s'activer et se désactiver par l'interrupteur de son onglet. La valeur SHALL être enregistrée dans l'étape « features » du config flow. L'enregistrement d'une fonctionnalité active SHALL aussi soumettre le formulaire de son onglet, et SHALL renvoyer son interrupteur dans l'étape « features » à chaque enregistrement de son onglet.
 
 #### Scenario: Activation d'une fonctionnalité
 - **WHEN** l'administrateur active la fonctionnalité mouvement par l'interrupteur de l'onglet mouvement, puis enregistre
@@ -453,7 +446,7 @@ Chaque fonctionnalité que Versatile Thermostat propose pour le type de la confi
 
 #### Scenario: Fonctionnalité non applicable
 - **WHEN** un thermostat `over_switch` est ouvert
-- **THEN** aucun onglet ne propose le démarrage et l'arrêt automatiques
+- **THEN** aucun onglet ne propose la synchronisation de température interne
 
 ### Requirement: Widgets de base des plugins natifs
 Les plugins natifs SHALL déclarer chacun leurs widgets de la vue d'ensemble d'un thermostat dans une liste `thermostat_widget` : `core` les widgets `core.widget.temperature`, `core.widget.mode` et `core.widget.alerts`, `core_tpi` `core_tpi.widget.heating`, `core_valve_regulation` `core_valve_regulation.widget.valve`, `core_presets` `core_presets.widget.preset` et `core_advanced` `core_advanced.widget.safety`. Ils SHALL utiliser les mêmes mécanismes que les plugins tiers.
@@ -482,7 +475,7 @@ Les plugins natifs SHALL déclarer chacun leurs widgets de la page Overview dans
 - **THEN** son widget prend la place de la carte de la chaudière et `core_central_boiler.widget.boiler_power` garde son ordre
 
 ### Requirement: Widgets de fonctions des plugins natifs
-Les plugins `core_window`, `core_motion`, `core_power`, `core_auto_start_stop`, `core_lock` et `core_heating_failure` SHALL déclarer chacun un widget de la vue d'ensemble d'un thermostat dans leur liste `thermostat_widget`, d'identifiant `<plugin>.widget.window`, `.motion`, `.overpowering`, `.auto_start_stop`, `.lock` et `.failure`.
+Les plugins `core_window`, `core_motion`, `core_power`, `core_lock` et `core_heating_failure` SHALL déclarer chacun un widget de la vue d'ensemble d'un thermostat dans leur liste `thermostat_widget`, d'identifiant `<plugin>.widget.window`, `.motion`, `.overpowering`, `.lock` et `.failure`.
 
 #### Scenario: Plugin à plusieurs widgets
 - **WHEN** le dashboard charge le plugin `core_power`
@@ -519,11 +512,11 @@ Quand un thermostat hérite de la configuration centrale de l'ouverture et que c
 - **THEN** l'entrée « Ouverture » du menu du thermostat n'indique pas de valeur manquante
 
 ### Requirement: Notice on the deprecated features of the core
-The sections of the automatic start and stop (thermostat) and of the heating failure detection (thermostat and general configuration) SHALL show, in the card of the switch of their feature, a warning notice that the feature of the core is deprecated, will be removed in 2027 and should be replaced by the corresponding plugin. The notice SHALL be shown while the feature is off and while it is on.
+The sections of the heating failure detection (thermostat and general configuration) SHALL show, in the card of the switch of their feature, a warning notice that the feature of the core is deprecated, will be removed in 2027 and should be replaced by the corresponding plugin. The notice SHALL be shown while the feature is off and while it is on.
 
 #### Scenario: Feature off
-- **GIVEN** a thermostat over a climate whose automatic start and stop is off
-- **WHEN** the user opens its section "Auto-start/stop"
+- **GIVEN** a thermostat whose heating failure detection is off
+- **WHEN** the user opens its section of the heating failure detection
 - **THEN** the card of the switch shows the explanation of the feature, the deprecation notice and the switch
 
 #### Scenario: Feature on
@@ -556,12 +549,12 @@ The tab of the underlyings of a thermostat over a climate SHALL show, at the top
 - **THEN** no deprecation notice is shown
 
 ### Requirement: Link to the replacing plugin
-Each deprecation notice SHALL link to the page of the replacing plugin in the Add-ons catalog of the dashboard: `jmcollin78/vtherm_auto_start_stop` for the automatic start and stop, `jmcollin78/vtherm_heating_failure_detection` for the heating failure detection, and `jmcollin78/vtherm_climate_replication` for the switch that follows the underlying temperature. Following the link SHALL NOT leave the dashboard.
+Each deprecation notice SHALL link to the page of the replacing plugin in the Add-ons catalog of the dashboard: `jmcollin78/vtherm_heating_failure_detection` for the heating failure detection, and `jmcollin78/vtherm_climate_replication` for the switch that follows the underlying temperature. Following the link SHALL NOT leave the dashboard.
 
 #### Scenario: Open the replacing plugin
-- **GIVEN** the deprecation notice of the automatic start and stop is shown
+- **GIVEN** the deprecation notice of the heating failure detection is shown
 - **WHEN** the user follows its link
-- **THEN** the dashboard opens the page of the add-on `jmcollin78/vtherm_auto_start_stop` in its Add-ons catalog, from which it can be installed
+- **THEN** the dashboard opens the page of the add-on `jmcollin78/vtherm_heating_failure_detection` in its Add-ons catalog, from which it can be installed
 
 #### Scenario: Unsaved changes
 - **GIVEN** the section has unsaved changes

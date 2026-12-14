@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * The six widgets of the features in the overview of a thermostat (window, motion, load shedding, auto start and stop, lock, heating
- * failure): their declarations, their place after the base widgets, and what each one shows.
+ * The five widgets of the features in the overview of a thermostat (window, motion, load shedding, lock, heating failure): their
+ * declarations, their place after the base widgets, and what each one shows.
  */
 import type { AnyTranslations, PlacedEntry, UiPluginDefinition } from "@vtherm/dashboard-sdk";
 import type { FakeHass, FakeHost } from "@vtherm/dashboard-sdk/testing";
@@ -51,7 +51,7 @@ const ALL_ON = {
 };
 
 /** The values of a thermostat over a climate with the features that it can have. */
-const CLIMATE_ON = { thermostat_type: "thermostat_over_climate", use_window_feature: true, use_motion_feature: true, use_power_feature: true, use_auto_start_stop_feature: true };
+const CLIMATE_ON = { thermostat_type: "thermostat_over_climate", use_window_feature: true, use_motion_feature: true, use_power_feature: true };
 
 /** The attributes of the managers of the features of a thermostat for which they all work normally. */
 function managers(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -71,13 +71,6 @@ function managers(overrides: Record<string, unknown> = {}): Record<string, unkno
       root_cause_entity_id: null,
       failure_detection_enable_template: null,
       is_detection_enabled_by_template: true,
-    },
-    auto_start_stop_manager: {
-      auto_start_stop_enable: true,
-      is_auto_stop_detected: false,
-      auto_start_stop_accumulated_error: 0,
-      auto_start_stop_accumulated_error_threshold: 10,
-      auto_start_stop_last_switch_date: null,
     },
     ...overrides,
   };
@@ -131,10 +124,9 @@ describe("the widgets of the features", () => {
     expect(widgets("core_window").map((widget) => widget.id)).toEqual(["core_window.widget.window"]);
     expect(widgets("core_motion").map((widget) => widget.id)).toEqual(["core_motion.widget.motion"]);
     expect(widgets("core_power").map((widget) => widget.id).filter(notDetail)).toEqual(["core_power.widget.overpowering"]);
-    expect(widgets("core_auto_start_stop").map((widget) => widget.id)).toEqual(["core_auto_start_stop.widget.auto_start_stop"]);
     expect(widgets("core_lock").map((widget) => widget.id)).toEqual(["core_lock.widget.lock"]);
     expect(widgets("core_heating_failure").map((widget) => widget.id)).toEqual(["core_heating_failure.widget.failure"]);
-    for (const plugin of ["core_window", "core_motion", "core_power", "core_auto_start_stop", "core_lock", "core_heating_failure"]) {
+    for (const plugin of ["core_window", "core_motion", "core_power", "core_lock", "core_heating_failure"]) {
       for (const widget of widgets(plugin).filter((candidate) => notDetail(candidate.id))) {
         expect(widget.placement, widget.id).toBeDefined();
         expect(typeof widget.visible, widget.id).toBe("function");
@@ -156,7 +148,7 @@ describe("the widgets of the features", () => {
     const { host: without } = await nativeHost(["core_motion"]);
     const ids = without.resolved("thermostat_widget").map((entry) => entry.id).filter(notDetail);
     expect(ids).not.toContain(F.motion);
-    expect(ids.slice(-5)).toEqual([F.window, F.overpowering, F.autoStartStop, F.lock, F.failure]);
+    expect(ids.slice(-4)).toEqual([F.window, F.overpowering, F.lock, F.failure]);
     expect(shown(featureHass(), ALL_ON, without).slice(-4)).toEqual([F.window, F.overpowering, F.lock, F.failure]);
   });
 
@@ -171,7 +163,6 @@ describe("the widgets of the features", () => {
       F.window,
       F.motion,
       F.overpowering,
-      F.autoStartStop,
       F.lock,
       F.failure,
       WIDGET_IDS.safety,
@@ -181,10 +172,10 @@ describe("the widgets of the features", () => {
 });
 
 describe("the place of the widgets of the features", () => {
-  it("follows the base widgets in the order window, motion, load shedding, auto start and stop, lock, heating failure", () => {
+  it("follows the base widgets in the order window, motion, load shedding, lock, heating failure", () => {
     expect(host.resolved("thermostat_widget").map((entry) => entry.id).filter(notDetail)).toEqual([...Object.values(WIDGET_IDS), ...FEATURES]);
     expect(shown(featureHass(), ALL_ON)).toEqual([WIDGET_IDS.temperature, WIDGET_IDS.mode, WIDGET_IDS.alerts, WIDGET_IDS.heating, WIDGET_IDS.preset, WIDGET_IDS.safety, F.window, F.motion, F.overpowering, F.lock, F.failure]);
-    expect(shown(featureHass("over_climate"), CLIMATE_ON).slice(-5)).toEqual([F.window, F.motion, F.overpowering, F.autoStartStop, F.lock]);
+    expect(shown(featureHass("over_climate"), CLIMATE_ON).slice(-4)).toEqual([F.window, F.motion, F.overpowering, F.lock]);
   });
 
   it("keeps the motion right after the base widgets when the window detection is off", () => {
@@ -295,50 +286,6 @@ describe("the widget Load shedding", () => {
   });
 });
 
-describe("the widget Auto start and stop", () => {
-  const meterName = (element: HTMLElement): string => deepFindAll(deepFindAll(element, "vtherm-gauge")[0] as HTMLElement, "[role=meter]")[0]?.getAttribute("aria-label") ?? "";
-  const auto = (values: Record<string, unknown>) => ({
-    auto_start_stop_manager: {
-      auto_start_stop_enable: true,
-      is_auto_stop_detected: false,
-      auto_start_stop_accumulated_error: 0,
-      auto_start_stop_accumulated_error_threshold: 10,
-      auto_start_stop_last_switch_date: null,
-      ...values,
-    },
-  });
-
-  it("shows the automatic stop and the accumulated error on a gauge with its threshold", async () => {
-    const element = await render(F.autoStartStop, featureHass("over_climate", auto({ is_auto_stop_detected: true, auto_start_stop_accumulated_error: 4.2 })), "fr");
-    expect(stateIcon(element, ".stop")).toMatchObject({ icon: "mdi:stop-circle-outline", label: "Arrêt automatique" });
-    expect(meterName(element)).toBe("4,2 sur une plage de -10 à 10, seuil 10");
-  });
-
-  it("shows Disabled and stays shown when the feature is disabled", async () => {
-    const hass = featureHass("over_climate", auto({ auto_start_stop_enable: false }));
-    expect(stateIcon(await render(F.autoStartStop, hass, "fr"), ".enable")?.label).toBe("Désactivée");
-    expect(shown(hass, CLIMATE_ON)).toContain(F.autoStartStop);
-  });
-
-  it("shows the age of the last switch with the full date in its tooltip", async () => {
-    const hass = featureHass("over_climate", auto({ auto_start_stop_last_switch_date: new Date(Date.now() - 2 * 3_600_000).toISOString() }));
-    const age = deepFindAll(await render(F.autoStartStop, hass, "fr"), ".last-switch vtherm-age")[0] as HTMLElement;
-    const time = deepFindAll(age, "time")[0];
-    expect(time?.textContent).toBe("il y a 2 heures");
-    expect(time?.getAttribute("title")).not.toBe("");
-  });
-
-  it("draws no switch and no next action", async () => {
-    const element = await render(F.autoStartStop, featureHass("over_climate"));
-    expect(deepFindAll(element, "button, ha-button, ha-switch, input")).toHaveLength(0);
-  });
-
-  it("is hidden for a thermostat over a switch, and over a climate with valves", () => {
-    expect(shown(featureHass("over_switch"), { ...ALL_ON, use_auto_start_stop_feature: true })).not.toContain(F.autoStartStop);
-    expect(shown(featureHass("over_climate"), { ...CLIMATE_ON, auto_regulation_mode: "auto_regulation_valve" })).not.toContain(F.autoStartStop);
-  });
-});
-
 describe("the widget Lock", () => {
   it("shows a closed padlock and Locked", async () => {
     const element = await render(F.lock, featureHass("over_switch", { lock_manager: { is_locked: true } }, { is_locked: true }), "fr");
@@ -415,7 +362,7 @@ describe("the widgets of the features in German and in the dark theme", () => {
     for (const id of FEATURES) {
       titles.push(deepFindAll(await render(id, hass, "de"), "h3")[0]?.textContent ?? "");
     }
-    expect(titles).toEqual(["Fenster", "Bewegung", "Lastabwurf", "Automatischer Start und Stopp", "Sperre", "Heizungsausfall"]);
+    expect(titles).toEqual(["Fenster", "Bewegung", "Lastabwurf", "Sperre", "Heizungsausfall"]);
     expect(effectOf(await render(F.window, hass, "de"))).toBe("Wirkung Keine");
     expect(stateIcon(await render(F.overpowering, hass, "de"), ".overpowering")?.label).toBe("Kein Lastabwurf");
     expect(stateIcon(await render(F.failure, hass, "de"), ".none")?.label).toBe("Kein Ausfall");

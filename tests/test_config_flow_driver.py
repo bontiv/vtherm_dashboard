@@ -449,8 +449,10 @@ async def test_a_tab_that_the_menu_does_not_offer_is_refused(hass: HomeAssistant
     """The window tab does not exist while the window feature is off."""
     await create_central(hass, writer)
     entry = await create_thermostat(hass, writer, "thermostat_over_switch", "Salon", ["switch.heater"])
-    result = await writer.async_update(entry.entry_id, {"auto_start_stop": {"auto_start_stop_level": "auto_start_stop_fast"}})
-    assert (result.ok, codes(result)) == (False, [("auto_start_stop", "base", "tab_unavailable")])
+    disabled = await writer.async_update(entry.entry_id, {"features": {"use_window_feature": False}})
+    assert disabled.ok, disabled.errors
+    result = await writer.async_update(entry.entry_id, {"window": {"window_delay": 20}})
+    assert (result.ok, codes(result)) == (False, [("window", "base", "tab_unavailable")])
     assert flows_in_progress(hass) == 0
 
 

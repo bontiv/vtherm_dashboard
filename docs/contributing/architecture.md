@@ -27,18 +27,18 @@ Python declares and decides. TypeScript contributes and shows. The two meet in W
 the user.
 
 ## Python
-| Module | Role |
-| --- | --- |
-| `__init__.py` | Sets up the entry: the catalog, the commands, the panel and the native plugins. |
-| `panel.py` | Serves `www/` under `/vtherm_dashboard_static` and adds the panel "Versatile Thermostat" to the side menu, for administrators only. |
-| `dev_server.py` | Reads `VTHERM_DASHBOARD_DEV_SERVER`: the panel and the native plugins then load their sources from the development server of the frontend. See [Development environment](development-environment.md#the-development-server-of-the-frontend). |
-| `native_plugins.py` | Registers the 16 native plugins in `vtherm_api`, in the order of the menu of the config flow, each one after the previous. |
-| `api_keepalive.py` | Workaround: registers a feature manager factory that applies to no thermostat (`vtherm_dashboard_keepalive`), so that Versatile Thermostat keeps the instance of `vtherm_api`, and the UI plugins in it, when its last entry is recreated. To remove once Versatile Thermostat counts the UI plugins before dropping the instance. |
-| `plugin_list.py` | Builds the list of plugins to load. See below. |
-| `version_constraints.py` | The grammar of `dashboard_version`. |
-| `websocket_api.py` | The commands. See the [WebSocket API](../reference/websocket-api.md). |
-| `vtherm_config.py`, `config_flow_driver.py`, `presets.py`, `schema_description.py` | Reading and writing the configuration of Versatile Thermostat. |
-| `complements.py` | The catalog of add-ons. |
+| Module                                                                             | Role                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `__init__.py`                                                                      | Sets up the entry: the catalog, the commands, the panel and the native plugins.                                                                                                                                                                                                                                                    |
+| `panel.py`                                                                         | Serves `www/` under `/vtherm_dashboard_static` and adds the panel "Versatile Thermostat" to the side menu, for administrators only.                                                                                                                                                                                                |
+| `dev_server.py`                                                                    | Reads `VTHERM_DASHBOARD_DEV_SERVER`: the panel and the native plugins then load their sources from the development server of the frontend. See [Development environment](development-environment.md#the-development-server-of-the-frontend).                                                                                       |
+| `native_plugins.py`                                                                | Registers the 15 native plugins in `vtherm_api`, in the order of the menu of the config flow, each one after the previous.                                                                                                                                                                                                         |
+| `api_keepalive.py`                                                                 | Workaround: registers a feature manager factory that applies to no thermostat (`vtherm_dashboard_keepalive`), so that Versatile Thermostat keeps the instance of `vtherm_api`, and the UI plugins in it, when its last entry is recreated. To remove once Versatile Thermostat counts the UI plugins before dropping the instance. |
+| `plugin_list.py`                                                                   | Builds the list of plugins to load. See below.                                                                                                                                                                                                                                                                                     |
+| `version_constraints.py`                                                           | The grammar of `dashboard_version`.                                                                                                                                                                                                                                                                                                |
+| `websocket_api.py`                                                                 | The commands. See the [WebSocket API](../reference/websocket-api.md).                                                                                                                                                                                                                                                              |
+| `vtherm_config.py`, `config_flow_driver.py`, `presets.py`, `schema_description.py` | Reading and writing the configuration of Versatile Thermostat.                                                                                                                                                                                                                                                                     |
+| `complements.py`                                                                   | The catalog of add-ons.                                                                                                                                                                                                                                                                                                            |
 
 ### The registry and the load order
 `vtherm_api` only stores the declarations (`register_ui_plugin`, `unregister_ui_plugin`, `get_ui_plugins`). It does not sort, check or
@@ -55,14 +55,14 @@ development entries and:
 The browser imports the ready plugins in that order and does not sort. See [Loading and dependencies](../plugins/loading-and-dependencies.md).
 
 ## TypeScript
-| Folder | Role |
-| --- | --- |
-| `packages/sdk/` | `@vtherm/dashboard-sdk`: the types, `registerUiPlugin`, `defineTranslations`, the placement engine and the fake dashboard `testing`. |
-| `frontend/src/` | The panel, the loader, the registry, the router and the navigation. |
-| `frontend/src/components/` | The frame: top bar, side menu, breadcrumb, lists, the save actions. |
-| `frontend/src/native/` | The native plugins and their tabs. |
-| `frontend/src/config/` | The draft of a configuration, the session and the API. |
-| `frontend/src/complements/`, `frontend/src/dev/` | The add-ons and the development mode. |
+| Folder                                           | Role                                                                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/sdk/`                                  | `@vtherm/dashboard-sdk`: the types, `registerUiPlugin`, `defineTranslations`, the placement engine and the fake dashboard `testing`. |
+| `frontend/src/`                                  | The panel, the loader, the registry, the router and the navigation.                                                                  |
+| `frontend/src/components/`                       | The frame: top bar, side menu, breadcrumb, lists, the save actions.                                                                  |
+| `frontend/src/native/`                           | The native plugins and their tabs.                                                                                                   |
+| `frontend/src/config/`                           | The draft of a configuration, the session and the API.                                                                               |
+| `frontend/src/complements/`, `frontend/src/dev/` | The add-ons and the development mode.                                                                                                |
 
 ### Start
 `index.ts` defines the panel element. When Home Assistant gives it `hass`, the panel:

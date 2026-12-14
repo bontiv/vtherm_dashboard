@@ -41,11 +41,11 @@ which other tabs the menu offers:
 | `central_boiler`                                                               | `central_boiler` | `central_boiler`, in the central configuration                                  |
 | `window`                                                                       | `window`         | `window`, the specific form, then the form of `motion` that the flow shows next |
 | `motion`, `power`, `presence`, `advanced`, `lock`, `heating_failure_detection` | same name        | the step, then its specific form                                                |
-| `auto_start_stop`, `valve_regulation`, `sync_device_internal_temp`, `humidity` | same name        | the step                                                                        |
+| `valve_regulation`, `sync_device_internal_temp`, `humidity`                    | same name        | the step                                                                        |
 
 Rules that come from the flow:
 
-- The menu only offers a tab when it applies: `auto_start_stop` only for a thermostat over a climate without valve regulation,
+- The menu only offers a tab when it applies: `valve_regulation` only for a thermostat over a climate with valve regulation,
   `central_boiler` only in the central configuration, the tab of a feature only when the feature is on. A tab that the menu does not
   offer gives `tab_unavailable`.
 - When a step leads to the form of another step (after the specific window form, the flow shows the motion form), that form is

@@ -188,16 +188,12 @@ Pour chaque section qui le permet (principale, TPI, presets, ouverture, mouvemen
 - **WHEN** aucune configuration centrale n'existe et l'onglet principal d'un thermostat est affiché
 - **THEN** les options "contrôle par l'entité centrale" et "utilisé par la chaudière centrale" sont désactivées, affichées à "non" et accompagnées de la même explication
 
-### Requirement: Fonctionnalités désactivées
-Quand une fonctionnalité est désactivée, l'enregistrement SHALL retirer les valeurs propres à cette fonctionnalité de la configuration, comme le fait Versatile Thermostat. La fonctionnalité "démarrage et arrêt automatiques" désactivée SHALL remettre son niveau à "aucun".
+### Requirement: Nettoyage des fonctionnalités désactivées
+Quand une fonctionnalité est désactivée, l'enregistrement SHALL retirer les valeurs propres à cette fonctionnalité de la configuration, comme le fait Versatile Thermostat.
 
 #### Scenario: Fenêtre désactivée
 - **WHEN** l'administrateur désactive la fonctionnalité d'ouverture et enregistre
 - **THEN** le capteur d'ouverture et les seuils de détection ne figurent plus dans la configuration
-
-#### Scenario: Démarrage et arrêt automatiques
-- **WHEN** la fonctionnalité de démarrage et d'arrêt automatiques est désactivée et enregistrée
-- **THEN** son niveau vaut "aucun"
 
 ### Requirement: Valeurs par défaut
 Les champs SHALL recevoir les valeurs par défaut de Versatile Thermostat. Les bornes de température par défaut et le pas SHALL dépendre de l'unité de température de Home Assistant.
@@ -211,14 +207,14 @@ Les champs SHALL recevoir les valeurs par défaut de Versatile Thermostat. Les b
 - **THEN** la température minimale vaut 45, la maximale 95 et le pas 1,0
 
 ### Requirement: Compatibilité avec la version de Versatile Thermostat
-Le dashboard SHALL éditer une configuration seulement quand sa version majeure de configuration est supportée ET quand la version numérique du paquet Versatile Thermostat installé est dans la plage vérifiée, tout suffixe étant ignoré. Une version sans partie numérique lisible SHALL être traitée comme non vérifiée. Sinon la configuration SHALL être en lecture seule, avec un message explicite.
+Le dashboard SHALL éditer une configuration seulement quand sa version majeure de configuration est supportée ET quand la version numérique du paquet Versatile Thermostat installé est dans la plage vérifiée `>=13.0,<14.0`, tout suffixe étant ignoré. Une version sans partie numérique lisible SHALL être traitée comme non vérifiée. Sinon la configuration SHALL être en lecture seule, avec un message explicite.
 
 #### Scenario: Version majeure de configuration supportée et paquet vérifié
-- **WHEN** une entrée a une version majeure de configuration supportée et que le paquet Versatile Thermostat installé a une version dans la plage vérifiée
+- **WHEN** une entrée a une version majeure de configuration supportée et que le paquet Versatile Thermostat installé a une version dans la plage `>=13.0,<14.0`
 - **THEN** la configuration est modifiable, quelle que soit la version mineure de configuration de l'entrée
 
 #### Scenario: Pré-version d'une version supportée
-- **WHEN** le paquet installé a une version comme `11.0.0.beta1`, `11.0.0b1` ou `11.2.3-rc1` dont la partie numérique est dans la plage vérifiée
+- **WHEN** le paquet installé a une version comme `13.0.0.beta1`, `13.0.0b1` ou `13.2.3-rc1` dont la partie numérique est dans la plage `>=13.0,<14.0`
 - **THEN** la configuration est modifiable, comme pour la version finale
 
 #### Scenario: Version de configuration plus récente
@@ -226,7 +222,7 @@ Le dashboard SHALL éditer une configuration seulement quand sa version majeure 
 - **THEN** la configuration est en lecture seule et un message indique d'utiliser l'interface de Home Assistant ou de mettre à jour le dashboard
 
 #### Scenario: Version majeure du paquet non vérifiée
-- **WHEN** la partie numérique de la version du paquet Versatile Thermostat est hors de la plage vérifiée, par exemple inférieure à la borne basse ou égale ou supérieure à la borne haute exclue
+- **WHEN** la partie numérique de la version du paquet Versatile Thermostat est hors de la plage `>=13.0,<14.0`, par exemple `12.9.9` (antérieure à 13.0) ou `14.0.0-beta1` / `14.0.0` (égale ou supérieure à 14.0)
 - **THEN** la configuration est en lecture seule et le message indique que la version installée n'est pas celle que le dashboard sait éditer, et d'utiliser l'interface de Home Assistant ou de mettre à jour le dashboard
 
 #### Scenario: Version du paquet inconnue
@@ -234,15 +230,15 @@ Le dashboard SHALL éditer une configuration seulement quand sa version majeure 
 - **THEN** la configuration est en lecture seule et le message indique que la version installée n'a pas pu être vérifiée
 
 ### Requirement: Versions déclarées au tableau de bord
-Le dashboard SHALL déclarer, à la lecture de la liste des thermostats, la plage de versions du paquet Versatile Thermostat qu'il a vérifiées et la version de configuration dont son schéma embarqué est la description. La version de configuration déclarée SHALL décrire l'origine du schéma et non la règle d'édition.
+Le dashboard SHALL déclarer, à la lecture de la liste des thermostats, la plage de versions du paquet Versatile Thermostat qu'il a vérifiées (`>=13.0,<14.0`) et la version de configuration dont son schéma embarqué est la description (`2.6`). La version de configuration déclarée SHALL décrire l'origine du schéma et non la règle d'édition.
 
 #### Scenario: Liste des thermostats
 - **WHEN** l'administrateur lit la liste des thermostats
-- **THEN** la réponse porte la plage de versions vérifiées du paquet Versatile Thermostat et la version de configuration dont le schéma embarqué est la description
+- **THEN** la réponse porte `supported_vtherm_versions` égal à `>=13.0,<14.0` et `supported_config_version` égal à `[2, 6]`
 
 #### Scenario: Version de configuration déclarée
-- **WHEN** le schéma embarqué décrit la version de configuration 2.4 alors que l'entrée éditée est en version mineure 5
-- **THEN** la version déclarée reste 2.4, et l'édition n'est pas refusée pour autant
+- **WHEN** le schéma embarqué décrit la version de configuration 2.6 alors que l'entrée éditée est en version mineure 7
+- **THEN** la version déclarée reste 2.6, et l'édition n'est pas refusée pour autant
 
 ### Requirement: Alignement de la version minimale de vtherm_api
 Le dashboard SHALL déclarer une version minimale de `vtherm_api` identique à celle que son `manifest.json` exige, et une divergence SHALL faire échouer la suite de tests avant publication.

@@ -629,25 +629,6 @@ Le widget `core_power.widget.overpowering` SHALL montrer par une icône et un te
 - **WHEN** la gestion de puissance est éteinte
 - **THEN** le widget est masqué
 
-### Requirement: Widget Arrêt et démarrage automatiques
-Le widget `core_auto_start_stop.widget.auto_start_stop` SHALL montrer l'arrêt automatique détecté, la fonction activée ou non, l'erreur accumulée sur une jauge dont le repère est son seuil, et la date du dernier basculement en âge relatif. Il SHALL ne dessiner aucun interrupteur ni prochaine action prévue, et SHALL être masqué hors des thermostats `over_climate` qui ont la fonction.
-
-#### Scenario: Valeurs affichées
-- **WHEN** l'erreur accumulée est 4,2 pour un seuil de 10 et que l'arrêt est détecté
-- **THEN** le widget affiche l'icône d'arrêt, « Arrêt automatique » et une jauge à 4,2 avec le repère 10
-
-#### Scenario: Fonction désactivée
-- **WHEN** `auto_start_stop_enable` est faux
-- **THEN** le widget affiche « Désactivée » et reste affiché
-
-#### Scenario: Dernier basculement
-- **WHEN** le dernier basculement date de deux heures
-- **THEN** le widget affiche « il y a 2 heures » avec la date complète en infobulle
-
-#### Scenario: Thermostat sur interrupteur
-- **WHEN** le thermostat est de type `over_switch`
-- **THEN** le widget est masqué
-
 ### Requirement: Widget Verrouillage
 Le widget `core_lock.widget.lock` SHALL montrer par une icône de cadenas et un texte si le thermostat est verrouillé (`is_locked`). Il SHALL ne dessiner aucun bouton ni échéance de reverrouillage, et SHALL être masqué quand le verrouillage n'est pas configuré.
 
@@ -687,11 +668,11 @@ Le widget `core_heating_failure.widget.failure` SHALL montrer la panne de chauff
 - **THEN** le widget est masqué
 
 ### Requirement: Place des widgets de fonctions
-Les widgets de fonctions SHALL se placer après le widget Preset dans cet ordre, par placements déclaratifs : fenêtre, mouvement, délestage, arrêt et démarrage automatiques, verrouillage, panne de chauffage. Un widget masqué SHALL garder sa place.
+Les widgets de fonctions SHALL se placer après le widget Preset dans cet ordre, par placements déclaratifs : fenêtre, mouvement, délestage, verrouillage, panne de chauffage. Un widget masqué SHALL garder sa place.
 
 #### Scenario: Ordre par défaut
 - **WHEN** toutes les fonctions sont actives
-- **THEN** les cartes de fonctions suivent la carte Preset dans l'ordre : Fenêtre, Mouvement, Délestage, Arrêt automatique, Verrouillage, Panne de chauffage
+- **THEN** les cartes de fonctions suivent la carte Preset dans l'ordre : Fenêtre, Mouvement, Délestage, Verrouillage, Panne de chauffage
 
 #### Scenario: Fenêtre masquée
 - **WHEN** la détection de fenêtre est éteinte
@@ -702,7 +683,7 @@ Chaque widget de fonction SHALL avoir son titre et tous ses libellés en anglais
 
 #### Scenario: Allemand
 - **WHEN** la langue de l'utilisateur est l'allemand
-- **THEN** les titres et les libellés des six widgets sont allemands
+- **THEN** les titres et les libellés des cinq widgets sont allemands
 
 #### Scenario: Thème sombre
 - **WHEN** le thème est sombre
@@ -710,13 +691,13 @@ Chaque widget de fonction SHALL avoir son titre et tous ses libellés en anglais
 
 #### Scenario: Mobile
 - **WHEN** la vue d'un thermostat est affichée à 375 px
-- **THEN** les six cartes tiennent en une colonne sans texte coupé
+- **THEN** les cinq cartes tiennent en une colonne sans texte coupé
 
 ### Requirement: Taille des widgets de fonctions
-Les six widgets de fonctions SHALL occuper une colonne et une rangée de la grille, et SHALL ne déclarer aucune `size`.
+Les cinq widgets de fonctions SHALL occuper une colonne et une rangée de la grille, et SHALL ne déclarer aucune `size`.
 
 #### Scenario: Une colonne
-- **WHEN** la vue d'un thermostat est affichée à 1 440 px avec les six fonctions actives
+- **WHEN** la vue d'un thermostat est affichée à 1 440 px avec les cinq fonctions actives
 - **THEN** chaque carte de fonction occupe une seule colonne
 
 #### Scenario: Écran étroit
@@ -755,15 +736,19 @@ Le widget `core.widget.history` SHALL montrer sur 24 heures la température cour
 - **THEN** aucune requête d'historique n'est envoyée avant qu'elle devienne visible
 
 ### Requirement: Widget Équipements
-Le widget `core.widget.devices` SHALL montrer par une icône et le nom de l'entité l'état de chaque équipement sous-jacent, si l'équipement est actif ou devrait l'être (`is_device_active`, `should_device_be_active`, `nb_device_actives`) et le mode de ventilation (`fan_mode`) quand il existe. Il SHALL être masqué quand le thermostat n'a aucun équipement sous-jacent publié.
+Le widget `core.widget.devices` SHALL montrer par une icône et le nom de l'entité l'état de chaque équipement sous-jacent, si l'équipement est actif ou devrait l'être (`is_device_active`, `should_device_be_active`, `nb_device_actives`) et le mode de ventilation (`fan_mode`) quand il existe. Il SHALL être masqué quand le thermostat n'a aucun équipement sous-jacent publié. Il SHALL NOT montrer l'alerte « attendu actif, éteint » pour un thermostat `over_switch` : pour un interrupteur, `should_device_be_active` dit que le cycle en cours a une part ON, pas que l'interrupteur devrait être allumé maintenant, et Versatile Thermostat ne publie pas si la part ON est en cours.
 
 #### Scenario: Deux équipements
 - **WHEN** un thermostat a deux interrupteurs, l'un allumé et l'autre éteint
 - **THEN** le widget affiche deux icônes avec leur nom et leur état
 
 #### Scenario: Équipement attendu actif mais éteint
-- **WHEN** `should_device_be_active` est vrai et `is_device_active` est faux
+- **WHEN** un thermostat `over_climate` ou `over_valve` a `should_device_be_active` vrai et `is_device_active` faux
 - **THEN** le widget affiche une alerte « attendu actif, éteint »
+
+#### Scenario: Interrupteur éteint pendant la part OFF du cycle
+- **WHEN** un thermostat `over_switch` a `should_device_be_active` vrai et `is_device_active` faux
+- **THEN** le widget n'affiche pas l'alerte « attendu actif, éteint » et affiche « aucun équipement actif »
 
 #### Scenario: Équipement indisponible
 - **WHEN** l'état d'un équipement sous-jacent est `unavailable`

@@ -12,6 +12,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - **BREAKING**: Configuration editing now targets Versatile Thermostat `>=13.0,<14.0` (configuration version `2.6`) instead of
   `>=10.6.6,<13.0`. Configurations of Versatile Thermostat 10.x, 11.x, and 12.x become read-only in this dashboard line (use
   `vtherm_dashboard` 0.4.x to keep editing them), while Versatile Thermostat 13.x (including pre-releases) is editable.
+- **BREAKING**: Remove the native UI plugin `core_auto_start_stop` (its configuration tab `core_auto_start_stop.tab.main`, overview
+  widget `core_auto_start_stop.widget.auto_start_stop`, and config-flow step `auto_start_stop`), following Versatile Thermostat 13.0.0's
+  removal of the core auto-start/stop feature. Use the `jmcollin78/vtherm_auto_start_stop` plugin instead, which ships its own
+  configuration tab and overview widget. The HVAC reason icons and texts (`hvac_off_auto_start_stop`, `hvac_fan_only_auto_start_stop`,
+  `hvac_dry_auto_start_stop`) remain supported by `core.widget.mode` and `core.widget.alerts` for `vtherm_auto_start_stop`.
 
 ### Fixed
 - The **Equipment** widget of a thermostat over a switch no longer shows "Expected active, off" while its switches are off during the
@@ -22,7 +27,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   Assistant runs, and shows a **Retry** button when the load fails.
 
 ### For plugin authors
-- Nothing changes for plugins.
+- The native plugin `core_auto_start_stop` and its contributions (`core_auto_start_stop.tab.main` and
+  `core_auto_start_stop.widget.auto_start_stop`) have been removed. Plugins placing relative to them should target another anchor such
+  as `core_presence.tab.main`, `core_power.widget.overpowering`, or `core_lock.widget.lock` (the loader's `on_missing` fallback
+  continues to place unanchored items).
 
 ## [0.4.0]
 The widgets get real rows, the settings of each underlying device get their own card, and the **Algorithm** field offers the

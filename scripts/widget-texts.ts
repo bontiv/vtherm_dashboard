@@ -199,18 +199,6 @@ export const OVERPOWERING_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.overpowering.unknown": { en: "Unknown", fr: "Inconnu", de: "Unbekannt" },
 };
 
-/** The texts of the widget of `core_auto_start_stop`: the automatic stop, the feature and its accumulated error. */
-export const AUTO_START_STOP_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
-  "widget.auto_start_stop.title": { en: "Auto start and stop", fr: "Arrêt et démarrage automatiques", de: "Automatischer Start und Stopp" },
-  "widget.auto_start_stop.stopped": { en: "Automatic stop", fr: "Arrêt automatique", de: "Automatischer Stopp" },
-  "widget.auto_start_stop.running": { en: "No automatic stop", fr: "Pas d'arrêt automatique", de: "Kein automatischer Stopp" },
-  "widget.auto_start_stop.enabled": { en: "Enabled", fr: "Activée", de: "Aktiviert" },
-  "widget.auto_start_stop.disabled": { en: "Disabled", fr: "Désactivée", de: "Deaktiviert" },
-  "widget.auto_start_stop.error": { en: "Accumulated error", fr: "Erreur accumulée", de: "Kumulierter Fehler" },
-  "widget.auto_start_stop.threshold": { en: "threshold", fr: "seuil", de: "Schwelle" },
-  "widget.auto_start_stop.last_switch": { en: "Last switch", fr: "Dernier basculement", de: "Letzter Wechsel" },
-};
-
 /** The texts of the widget of `core_lock`: the lock. */
 export const LOCK_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.lock.title": { en: "Lock", fr: "Verrouillage", de: "Sperre" },

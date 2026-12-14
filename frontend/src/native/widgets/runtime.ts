@@ -246,19 +246,6 @@ export const featureAttributes = {
     const manager = managerOf(climate, "power_manager");
     return manager === undefined ? undefined : featureStateOf(manager["overpowering_state"]);
   },
-  autoStartStop: (climate: HassState | undefined) => {
-    const manager = managerOf(climate, "auto_start_stop_manager");
-    if (manager === undefined) {
-      return undefined;
-    }
-    return {
-      enabled: manager["auto_start_stop_enable"] === true,
-      stopDetected: manager["is_auto_stop_detected"] === true,
-      error: numberOf(manager["auto_start_stop_accumulated_error"]),
-      threshold: numberOf(manager["auto_start_stop_accumulated_error_threshold"]),
-      lastSwitch: textOf(manager["auto_start_stop_last_switch_date"]),
-    };
-  },
   isLockConfigured: (climate: HassState | undefined) => attributesOf(climate)["is_lock_configured"] === true,
   isLocked: (climate: HassState | undefined): boolean | undefined => {
     const locked = specificOf(climate)["is_locked"] ?? managerOf(climate, "lock_manager")?.["is_locked"];

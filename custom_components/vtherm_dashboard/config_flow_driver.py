@@ -34,7 +34,6 @@ TAB_ORDER: tuple[str, ...] = (
     "motion",
     "power",
     "presence",
-    "auto_start_stop",
     "valve_regulation",
     "sync_device_internal_temp",
     "advanced",

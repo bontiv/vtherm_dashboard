@@ -33,7 +33,7 @@ export class LockWidget extends NativeWidget {
 }
 
 /**
- * Define the widget of `core_lock` and give its contribution, after the auto start and stop. It is shown when the lock of the thermostat
+ * Define the widget of `core_lock` and give its contribution, after the overpowering protection. It is shown when the lock of the thermostat
  * is configured: it blocks the users or the automations.
  *
  * @param translations - The translations of the plugin `core_lock`.
@@ -44,7 +44,7 @@ export function lockWidgets(translations: AnyTranslations): Contribution<"thermo
     {
       id: FEATURE_WIDGET_IDS.lock,
       component: "core-lock-widget-lock",
-      placement: { after: FEATURE_WIDGET_IDS.autoStartStop },
+      placement: { after: FEATURE_WIDGET_IDS.overpowering },
       visible: (context) => existingThermostat(context) && featureAttributes.isLockConfigured(runtimeOf(context.hass, context.thermostatId).climate),
     },
   ];

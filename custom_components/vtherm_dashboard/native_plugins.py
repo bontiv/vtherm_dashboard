@@ -23,7 +23,6 @@ NATIVE_PLUGIN_ORDER: tuple[str, ...] = (
     "core_motion",
     "core_power",
     "core_presence",
-    "core_auto_start_stop",
     "core_valve_regulation",
     "core_sync_temp",
     "core_advanced",

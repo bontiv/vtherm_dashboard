@@ -73,7 +73,6 @@ NATIVE_PLUGIN_IDS = frozenset(
         "core_power",
         "core_presence",
         "core_central_boiler",
-        "core_auto_start_stop",
         "core_valve_regulation",
         "core_sync_temp",
         "core_humidity",

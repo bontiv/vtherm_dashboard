@@ -28,7 +28,6 @@ export const FLOW_TABS = [
   "motion",
   "power",
   "presence",
-  "auto_start_stop",
   "valve_regulation",
   "sync_device_internal_temp",
   "advanced",
@@ -109,7 +108,6 @@ export interface Deprecation {
 
 /** The add-ons of the catalog that replace the deprecated features of the core. */
 export const REPLACING_ADDONS = {
-  autoStartStop: "jmcollin78/vtherm_auto_start_stop",
   heatingFailure: "jmcollin78/vtherm_heating_failure_detection",
   climateReplication: "jmcollin78/vtherm_climate_replication",
 } as const;
@@ -388,14 +386,6 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
     applies: (values) => isOn(values, "use_presence_feature"),
   },
   {
-    plugin: "core_auto_start_stop",
-    tab: "auto_start_stop",
-    feature: "use_auto_start_stop_feature",
-    thermostat: fixed({ base: ["STEP_AUTO_START_STOP"] }),
-    applies: (values, kind) => kind === "thermostat" && thermostatTypeOf(values) === CLIMATE && !usesValveRegulation(values) && isOn(values, "use_auto_start_stop_feature"),
-    deprecation: () => ({ addon: REPLACING_ADDONS.autoStartStop }),
-  },
-  {
     plugin: "core_valve_regulation",
     tab: "valve_regulation",
     thermostat: fixed({ base: ["STEP_VALVE_REGULATION"] }),
@@ -566,7 +556,6 @@ export const MENU_ORDER: readonly { readonly tab: FlowTab; readonly group: MenuG
   { tab: "motion", group: "features" },
   { tab: "power", group: "features" },
   { tab: "presence", group: "features" },
-  { tab: "auto_start_stop", group: "features" },
   { tab: "sync_device_internal_temp", group: "features" },
   { tab: "lock", group: "features" },
   { tab: "humidity", group: "features" },

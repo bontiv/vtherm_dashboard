@@ -378,12 +378,6 @@ describe("the tabs of the features", () => {
 });
 
 describe("the other native tabs", () => {
-  it("shows the level of auto start and stop, none by default", async () => {
-    const { root } = await render("core_auto_start_stop.tab.main", { thermostat_type: "thermostat_over_climate", use_auto_start_stop_feature: true });
-    expect(find<HTMLSelectElement>(root, "#field-auto_start_stop_level")?.value).toBe("auto_start_stop_none");
-    expect(root.textContent).toContain("Auto start and stop level");
-  });
-
   it("shows the valve regulation and the error on the number of entities under the cards", async () => {
     const { root } = await render("core_valve_regulation.tab.main", { ...VALVES, underlying_entity_ids: ["climate.ac"] }, { errors: { base: "valve_regulation_nb_entities_incorrect" } });
     expect(labels(root)).toEqual(expect.arrayContaining(["proportional_function", "auto_regulation_dtemp", "opening_threshold_degree", "max_closing_degree", "card-opening_degree_entity_ids-0", "card-closing_degree_entity_ids-0"]));
@@ -492,14 +486,12 @@ describe("the deprecated features of the core", () => {
       }));
     expect(addons(CLIMATE, "thermostat")).toEqual({
       type: "jmcollin78/vtherm_climate_replication",
-      auto_start_stop: "jmcollin78/vtherm_auto_start_stop",
       heating_failure_detection: "jmcollin78/vtherm_heating_failure_detection",
     });
     // Only a thermostat over a climate has the switch that follows the underlying temperature.
     expect(addons(SWITCH, "thermostat")["type"]).toBeUndefined();
     expect(addons({ thermostat_type: "thermostat_over_valve" }, "thermostat")["type"]).toBeUndefined();
     expect(addons(CENTRAL, "central")).toEqual({
-      auto_start_stop: "jmcollin78/vtherm_auto_start_stop",
       heating_failure_detection: "jmcollin78/vtherm_heating_failure_detection",
     });
   });
@@ -523,7 +515,6 @@ describe("the notice of the switch that follows the underlying temperature", () 
   });
 
   it("is not drawn by the tabs of the deprecated features, whose notice is in the card of their switch", async () => {
-    expect(notice((await render("core_auto_start_stop.tab.main", { thermostat_type: "thermostat_over_climate", use_auto_start_stop_feature: true })).root)).toBeNull();
     expect(notice((await render("core_heating_failure.tab.main", { ...SWITCH, use_heating_failure_detection_feature: true })).root)).toBeNull();
   });
 

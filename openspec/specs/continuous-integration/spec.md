@@ -62,7 +62,7 @@ Le workflow SHALL exécuter `hassfest` sur le custom component et échouer si `h
 - **THEN** le job `hassfest` réussit
 
 ### Requirement: Validation HACS
-Le workflow SHALL exécuter la HACS Action pour la catégorie `integration` et échouer si elle signale une erreur.
+Le workflow SHALL exécuter la HACS Action pour la catégorie `integration`, sans exclure aucun de ses contrôles (le contrôle des marques inclus), et échouer si elle signale une erreur.
 
 #### Scenario: Dépôt non conforme à HACS
 - **WHEN** `hacs.json` est invalide ou la structure du dépôt ne respecte pas les règles de HACS
@@ -74,18 +74,11 @@ Le workflow SHALL exécuter la HACS Action pour la catégorie `integration` et �
 
 #### Scenario: Contrôle dépendant des réglages GitHub
 - **WHEN** la HACS Action échoue sur un contrôle qui dépend des réglages du dépôt (description, topics, issues activées)
-- **THEN** le message indique le contrôle en cause, et toute exclusion de ce contrôle est déclarée dans le workflow avec sa justification
+- **THEN** le message indique le contrôle en cause, et le réglage est corrigé sur GitHub sans exclure le contrôle
 
-### Requirement: Marque fournie par l'intégration
-Le contrôle HACS du dépôt `home-assistant/brands` SHALL être exclu de la HACS Action, car l'icône de l'intégration est fournie dans son dossier `brand/` et ce dépôt n'accepte pas les intégrations personnalisées. Aucun autre contrôle HACS ne SHALL être exclu sans justification dans le workflow.
-
-#### Scenario: Intégration absente du dépôt de marques
-- **WHEN** la HACS Action s'exécute sur l'intégration, absente du dépôt `home-assistant/brands`
-- **THEN** le job `hacs` n'échoue pas à cause de la marque
-
-#### Scenario: Autre contrôle en échec
-- **WHEN** un autre contrôle de la HACS Action échoue
-- **THEN** le job échoue
+#### Scenario: Aucune exclusion
+- **WHEN** on lit l'étape de la HACS Action dans `.github/workflows/ci.yml`
+- **THEN** elle n'a pas d'entrée `ignore:`
 
 ### Requirement: Vérifications du projet
 Le workflow SHALL exécuter la commande de vérification locale unique du projet (conventions Python et TypeScript, documentation) et échouer si elle échoue, de sorte que la CI et le poste de développement appliquent les mêmes contrôles.

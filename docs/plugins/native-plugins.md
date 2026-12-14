@@ -189,8 +189,7 @@ A tab whose feature Versatile Thermostat replaces by a plugin declares it with `
 the values and of the kind of configuration that gives the slug of the replacing add-on in the catalog of the VT add-ons. The page
 shows a warning with the text `deprecated.notice` of the catalog of the plugin of the tab, and a link to the page of the add-on in the
 catalog. A tab with a feature shows it in the card of the switch, whether the feature is on or off; a tab without one shows it at the
-top of its own card. The tab Underlyings of a thermostat over a climate, for the switch "Follow underlying temp change"
-(`jmcollin78/vtherm_climate_replication`), declares one. A third-party plugin cannot: `deprecation` is not part of the SDK.
+top of its own card. Currently no native tab declares a deprecation. A third-party plugin cannot: `deprecation` is not part of the SDK.
 
 ### The layout of the tabs
 A native tab draws its fields on a grid that adds columns with the width (`repeat(auto-fill, minmax(min(300px, 100%), 1fr))`: a tile of at least 300 px, so that the name of a field fits on one line); a

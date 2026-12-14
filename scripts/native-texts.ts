@@ -946,12 +946,6 @@ function helpOf(keys: readonly string[], own: Readonly<Record<string, FieldHelp>
 /** The texts of each plugin, by key. They come before the texts of Versatile Thermostat, so they can replace one. */
 export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>>>> = {
   core: {
-    // The notice of the tab of the underlyings of a thermostat over a climate. The name of the switch is the one of its entity.
-    "deprecated.notice": {
-      en: 'The switch "Follow underlying temp change" of Versatile Thermostat is deprecated and will be removed in 2027. Use the plugin "VTherm climate replication" instead.',
-      fr: "L'interrupteur « Follow underlying temp change » de Versatile Thermostat est déprécié et sera supprimé en 2027. Utilisez plutôt le plugin « VTherm climate replication ».",
-      de: "Der Schalter „Follow underlying temp change“ von Versatile Thermostat ist veraltet und wird 2027 entfernt. Verwenden Sie stattdessen das Plugin „VTherm climate replication“.",
-    },
     "label.power_unit": { en: "Power unit", fr: "Unité de puissance", de: "Leistungseinheit" },
     "top.dashboard": { en: "Dashboard", fr: "Tableau de bord", de: "Dashboard" },
     "top.thermostats": { en: "Thermostats", fr: "Thermostats", de: "Thermostate" },

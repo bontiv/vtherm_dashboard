@@ -106,9 +106,7 @@ export interface Deprecation {
 }
 
 /** The add-ons of the catalog that replace the deprecated features of the core. */
-export const REPLACING_ADDONS = {
-  climateReplication: "jmcollin78/vtherm_climate_replication",
-} as const;
+export const REPLACING_ADDONS: Record<string, string> = {};
 
 /** Why a tab is off: by its own values, or by the central values that it uses. */
 export type OffState = "off" | "inherited_off";
@@ -312,8 +310,6 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
       return { base: [type === SWITCH ? "build_step_thermostat_switch_schema" : type === VALVE ? "build_step_thermostat_valve_schema" : "STEP_THERMOSTAT_CLIMATE"] };
     },
     applies: (_values, kind) => kind === "thermostat",
-    // The switch "Follow underlying temp change" of a thermostat over a climate is replaced by the plugin of climate replication.
-    deprecation: (values, kind) => (kind === "thermostat" && thermostatTypeOf(values) === CLIMATE ? { addon: REPLACING_ADDONS.climateReplication } : undefined),
   },
   {
     plugin: "core_tpi",

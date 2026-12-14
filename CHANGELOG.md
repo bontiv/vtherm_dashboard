@@ -23,6 +23,9 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   `jmcollin78/vtherm_heating_failure_detection` plugin. Active heating and cooling failure alerts from
   `heating_failure_detection_manager` remain supported by `core.widget.summary`, and `"failure"` remains exported in `DIAGRAM_IDS` of
   `@vtherm/dashboard-sdk`.
+- Remove the obsolete deprecation notice for the `"Follow underlying temp change"` switch from the **Underlyings** section of a
+  climate thermostat (`core.tab.type`), following Versatile Thermostat 13's removal of that core switch in favor of
+  `jmcollin78/vtherm_climate_replication`.
 
 ### Fixed
 - The **Equipment** widget of a thermostat over a switch no longer shows "Expected active, off" while its switches are off during the

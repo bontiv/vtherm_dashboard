@@ -500,35 +500,6 @@ Quand un thermostat hérite de la configuration centrale de l'ouverture et que c
 - **WHEN** l'avertissement de configuration centrale incomplète est affiché
 - **THEN** l'entrée « Ouverture » du menu du thermostat n'indique pas de valeur manquante
 
-### Requirement: Notice on the switch that follows the underlying temperature
-The tab of the underlyings of a thermostat over a climate SHALL show, at the top of its card, a warning notice that the switch "Follow underlying temp change" of Versatile Thermostat is deprecated, will be removed in 2027 and should be replaced by the plugin "VTherm climate replication". The tab of a thermostat over a switch or over a valve SHALL NOT show it.
-
-#### Scenario: Thermostat over a climate
-- **WHEN** the user opens the tab of the underlyings of a thermostat over a climate
-- **THEN** the notice about the switch "Follow underlying temp change" is shown at the top of the card
-
-#### Scenario: Thermostat over a switch
-- **WHEN** the user opens the tab of the underlyings of a thermostat over a switch
-- **THEN** no deprecation notice is shown
-
-### Requirement: Link to the replacing plugin
-Each deprecation notice SHALL link to the page of the replacing plugin in the Add-ons catalog of the dashboard: `jmcollin78/vtherm_climate_replication` for the switch that follows the underlying temperature. Following the link SHALL NOT leave the dashboard.
-
-#### Scenario: Open the replacing plugin
-- **GIVEN** the deprecation notice of the switch that follows the underlying temperature is shown on the Underlyings tab of a climate thermostat
-- **WHEN** the user follows its link
-- **THEN** the dashboard opens the page of the add-on `jmcollin78/vtherm_climate_replication` in its Add-ons catalog, from which it can be installed
-
-#### Scenario: Unsaved changes
-- **GIVEN** the section has unsaved changes
-- **WHEN** the user follows the link of the notice
-- **THEN** the dashboard asks before leaving the section, as for any other navigation
-
-#### Scenario: Plugin missing from the catalog
-- **GIVEN** the catalog of the add-ons cannot be read or does not hold the replacing plugin
-- **WHEN** the user follows the link of the notice
-- **THEN** the Add-ons page says that the add-on is not found and offers to go back to the catalog
-
 ### Requirement: Formulaires fournis par le backend
 Les onglets natifs SHALL prendre les attributs des champs (options, limites, valeurs par défaut) dans les formulaires filtrés que fournit le backend, pour les formulaires et les champs que la copie embarquée dans le dashboard connaît. Avant la réponse, ou quand la commande échoue ou n'existe pas, ils SHALL utiliser la copie embarquée.
 

@@ -88,10 +88,13 @@ describe("the workflows", () => {
     expect(root.workspaces).not.toContain("examples/vtherm_sample_plugin/ui");
   });
 
-  it("ignores only the check of the brands in the HACS action, and says why", () => {
+  it("runs every check of the HACS action, with no ignore", () => {
     const ci = read("workflows/ci.yml");
-    expect(ci).toMatch(/^\s+ignore: brands$/m);
-    expect(ci).toContain("home-assistant/brands");
+    const step = ci.slice(ci.indexOf("uses: hacs/action@"));
+    const block = step.slice(0, step.search(/\n\s*\n|\n {2}\S/));
+    expect(block).toContain("category: integration");
+    expect(block).not.toMatch(/^\s+ignore:/m);
+    expect(ci).not.toMatch(/^\s+ignore:/m);
   });
 
   it("starts the release on a tag of version only, and runs the CI before the archive", () => {

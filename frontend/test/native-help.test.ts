@@ -113,7 +113,6 @@ describe("the diagrams of the native fields", () => {
       motion: ["motion_delay", "motion_off_delay"],
       safety: ["safety_delay_min", "safety_min_on_percent", "safety_default_on_percent"],
       override: ["manual_override_duration_min"],
-      failure: ["heating_failure_threshold", "cooling_failure_threshold", "heating_failure_detection_delay", "temperature_change_tolerance"],
       stagger: ["underlying_entity_ids"],
     };
     for (const [diagram, keys] of Object.entries(expected)) {

@@ -36,7 +36,6 @@ export const FEATURE_WIDGET_IDS = {
   motion: "core_motion.widget.motion",
   overpowering: "core_power.widget.overpowering",
   lock: "core_lock.widget.lock",
-  failure: "core_heating_failure.widget.failure",
 } as const;
 
 /**

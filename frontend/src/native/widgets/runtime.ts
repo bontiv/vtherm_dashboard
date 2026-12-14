@@ -189,37 +189,6 @@ export interface WindowAttributes {
   readonly bypass: boolean;
 }
 
-/** The progress of a check of the heating failure detection: the minutes elapsed and left. */
-export interface FailureTracking {
-  readonly elapsedMin: number;
-  readonly remainingMin: number;
-}
-
-/** The heating failure detection of a thermostat, from `heating_failure_detection_manager`. */
-export interface FailureAttributes {
-  readonly heating: FeatureState;
-  readonly cooling: FeatureState;
-  /** The checks in progress, the heating and the cooling. */
-  readonly heatingTracking: FailureTracking | undefined;
-  readonly coolingTracking: FailureTracking | undefined;
-  /** The probable cause of a failure and its entity. */
-  readonly rootCause: string | undefined;
-  readonly rootCauseEntityId: string | undefined;
-  /** Whether a template enables the detection, and whether it enables it now. */
-  readonly hasTemplate: boolean;
-  readonly enabledByTemplate: boolean;
-}
-
-/** A check in progress of the heating failure detection, or undefined. */
-function trackingOf(value: unknown): FailureTracking | undefined {
-  if (!isRecord(value) || value["is_tracking"] !== true) {
-    return undefined;
-  }
-  const elapsedMin = numberOf(value["elapsed_time_min"]);
-  const remainingMin = numberOf(value["remaining_time_min"]);
-  return elapsedMin === undefined || remainingMin === undefined ? undefined : { elapsedMin, remainingMin };
-}
-
 /**
  * The readers of the managers of the features of Versatile Thermostat (`feature_*_manager.py`, `add_custom_attributes()`). A manager is
  * published only when its feature is configured: its reader then gives undefined.
@@ -250,22 +219,6 @@ export const featureAttributes = {
   isLocked: (climate: HassState | undefined): boolean | undefined => {
     const locked = specificOf(climate)["is_locked"] ?? managerOf(climate, "lock_manager")?.["is_locked"];
     return boolOf(locked);
-  },
-  failure: (climate: HassState | undefined): FailureAttributes | undefined => {
-    const manager = managerOf(climate, "heating_failure_detection_manager");
-    if (manager === undefined) {
-      return undefined;
-    }
-    return {
-      heating: featureStateOf(manager["heating_failure_state"]),
-      cooling: featureStateOf(manager["cooling_failure_state"]),
-      heatingTracking: trackingOf(manager["heating_tracking"]),
-      coolingTracking: trackingOf(manager["cooling_tracking"]),
-      rootCause: textOf(manager["root_cause"]),
-      rootCauseEntityId: textOf(manager["root_cause_entity_id"]),
-      hasTemplate: textOf(manager["failure_detection_enable_template"]) !== undefined,
-      enabledByTemplate: manager["is_detection_enabled_by_template"] !== false,
-    };
   },
 } as const;
 

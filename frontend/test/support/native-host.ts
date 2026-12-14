@@ -22,7 +22,6 @@ export const NATIVE_LOAD_ORDER = [
   "core_advanced",
   "core_lock",
   "core_humidity",
-  "core_heating_failure",
   "core_complements",
 ] as const;
 

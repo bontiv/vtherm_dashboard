@@ -113,8 +113,8 @@ Chaque champ natif dont le réglage est illustré par un schéma de la biblioth�
 - **THEN** le panneau montre `valve_curve`, avec les valeurs de la première vanne
 
 #### Scenario: Schémas des fonctionnalités
-- **WHEN** l'utilisateur ouvre l'aide des délais d'ouverture, des seuils ou de la durée maximale de détection automatique d'ouverture, des délais de mouvement, du délai ou des pourcentages de sécurité, de la durée de dérogation manuelle, ou des seuils, du délai et de la tolérance de panne de chauffage
-- **THEN** le panneau montre respectivement `window_delay`, `window_slope`, `motion`, `safety`, `override` ou `failure`
+- **WHEN** l'utilisateur ouvre l'aide des délais d'ouverture, des seuils ou de la durée maximale de détection automatique d'ouverture, des délais de mouvement, du délai ou des pourcentages de sécurité, ou de la durée de dérogation manuelle
+- **THEN** le panneau montre respectivement `window_delay`, `window_slope`, `motion`, `safety` ou `override`
 
 #### Scenario: Plusieurs interrupteurs
 - **WHEN** l'utilisateur ouvre l'aide des entités sous-jacentes d'un thermostat sur interrupteur

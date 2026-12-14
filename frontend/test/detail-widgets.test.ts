@@ -234,7 +234,7 @@ describe("the place of the widgets of the details", () => {
   it("follows the widgets of the features: equipment, Auto TPI, boiler, energy, humidity, tracking, then the history last", () => {
     const ids = host.resolved("thermostat_widget").map((entry) => entry.id);
     expect(ids.slice(-ORDER.length)).toEqual(ORDER);
-    expect(ids.indexOf(FEATURE_WIDGET_IDS.failure)).toBeLessThan(ids.indexOf(D.devices));
+    expect(ids.indexOf(FEATURE_WIDGET_IDS.lock)).toBeLessThan(ids.indexOf(D.devices));
   });
 
   it("shows them in this order when all are visible", () => {

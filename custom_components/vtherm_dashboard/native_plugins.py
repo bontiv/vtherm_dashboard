@@ -28,7 +28,6 @@ NATIVE_PLUGIN_ORDER: tuple[str, ...] = (
     "core_advanced",
     "core_lock",
     "core_humidity",
-    "core_heating_failure",
     "core_complements",
 )
 """The native plugins, in their load order: `core`, the sections of the config flow in the order of its menu, then the add-ons."""

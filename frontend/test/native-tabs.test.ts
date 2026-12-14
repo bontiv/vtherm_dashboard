@@ -418,12 +418,6 @@ describe("the other native tabs", () => {
     expect(find(root, ".base-error")?.textContent).toBe("The lock code must be made of four digits.");
   });
 
-  it("shows the central values of the heating failure detection read-only when they are inherited", async () => {
-    const { root } = await render("core_heating_failure.tab.main", { ...SWITCH, use_heating_failure_detection_feature: true, use_heating_failure_detection_central_config: true }, { central: { ...CENTRAL, heating_failure_threshold: 0.9 } });
-    expect(labels(root)).toEqual(["use_heating_failure_detection_central_config"]);
-    expect(chipValues(root)[0]).toBe("0.9");
-  });
-
   it("shows the texts in French", async () => {
     const tpi = (await import("../src/native/plugins/core_tpi.ts")).translations;
     await tpi.setLanguage("fr");
@@ -486,14 +480,11 @@ describe("the deprecated features of the core", () => {
       }));
     expect(addons(CLIMATE, "thermostat")).toEqual({
       type: "jmcollin78/vtherm_climate_replication",
-      heating_failure_detection: "jmcollin78/vtherm_heating_failure_detection",
     });
     // Only a thermostat over a climate has the switch that follows the underlying temperature.
     expect(addons(SWITCH, "thermostat")["type"]).toBeUndefined();
     expect(addons({ thermostat_type: "thermostat_over_valve" }, "thermostat")["type"]).toBeUndefined();
-    expect(addons(CENTRAL, "central")).toEqual({
-      heating_failure_detection: "jmcollin78/vtherm_heating_failure_detection",
-    });
+    expect(addons(CENTRAL, "central")).toEqual({});
   });
 });
 
@@ -512,10 +503,6 @@ describe("the notice of the switch that follows the underlying temperature", () 
   it("is not in the tab of the underlyings of a thermostat over a switch or over a valve", async () => {
     expect(notice((await render("core.tab.type", { thermostat_type: "thermostat_over_switch" })).root)).toBeNull();
     expect(notice((await render("core.tab.type", { thermostat_type: "thermostat_over_valve" })).root)).toBeNull();
-  });
-
-  it("is not drawn by the tabs of the deprecated features, whose notice is in the card of their switch", async () => {
-    expect(notice((await render("core_heating_failure.tab.main", { ...SWITCH, use_heating_failure_detection_feature: true })).root)).toBeNull();
   });
 
   it("is in French for a French user", async () => {

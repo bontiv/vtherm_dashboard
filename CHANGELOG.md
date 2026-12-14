@@ -17,6 +17,12 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   removal of the core auto-start/stop feature. Use the `jmcollin78/vtherm_auto_start_stop` plugin instead, which ships its own
   configuration tab and overview widget. The HVAC reason icons and texts (`hvac_off_auto_start_stop`, `hvac_fan_only_auto_start_stop`,
   `hvac_dry_auto_start_stop`) remain supported by `core.widget.mode` and `core.widget.alerts` for `vtherm_auto_start_stop`.
+- **BREAKING**: Remove the native UI plugin `core_heating_failure` (its thermostat and central configuration tabs
+  `core_heating_failure.tab.main` and `core_heating_failure.general.main`, its overview widget `core_heating_failure.widget.failure`,
+  its deprecation notice, and config-flow step `heating_failure_detection`), delegating heating failure detection to the
+  `jmcollin78/vtherm_heating_failure_detection` plugin. Active heating and cooling failure alerts from
+  `heating_failure_detection_manager` remain supported by `core.widget.summary`, and `"failure"` remains exported in `DIAGRAM_IDS` of
+  `@vtherm/dashboard-sdk`.
 
 ### Fixed
 - The **Equipment** widget of a thermostat over a switch no longer shows "Expected active, off" while its switches are off during the
@@ -31,6 +37,9 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
   `core_auto_start_stop.widget.auto_start_stop`) have been removed. Plugins placing relative to them should target another anchor such
   as `core_presence.tab.main`, `core_power.widget.overpowering`, or `core_lock.widget.lock` (the loader's `on_missing` fallback
   continues to place unanchored items).
+- The native plugin `core_heating_failure` and its contributions (`core_heating_failure.tab.main`,
+  `core_heating_failure.general.main`, and `core_heating_failure.widget.failure`) have been removed. Plugins placing relative to them
+  should target another anchor such as `core_humidity.tab.main` or `core_lock.widget.lock`.
 
 ## [0.4.0]
 The widgets get real rows, the settings of each underlying device get their own card, and the **Algorithm** field offers the

@@ -170,7 +170,7 @@ Quand le dashboard soumet un formulaire du config flow de Versatile Thermostat, 
 - **THEN** le cycle enregistré reste inchangé
 
 ### Requirement: Héritage de la configuration centrale
-Pour chaque section qui le permet (principale, TPI, presets, ouverture, mouvement, puissance, présence, avancée, verrouillage, détection de panne de chauffage), un thermostat SHALL pouvoir utiliser la configuration centrale ou une configuration propre. Quand l'héritage est actif, les champs propres SHALL être masqués et les valeurs centrales affichées en lecture seule.
+Pour chaque section qui le permet (principale, TPI, presets, ouverture, mouvement, puissance, présence, avancée, verrouillage), un thermostat SHALL pouvoir utiliser la configuration centrale ou une configuration propre. Quand l'héritage est actif, les champs propres SHALL être masqués et les valeurs centrales affichées en lecture seule.
 
 #### Scenario: Héritage actif
 - **WHEN** l'option "utiliser la configuration centrale" d'une section est activée

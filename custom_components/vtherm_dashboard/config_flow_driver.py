@@ -39,7 +39,6 @@ TAB_ORDER: tuple[str, ...] = (
     "advanced",
     "lock",
     "humidity",
-    "heating_failure_detection",
 )
 """The tabs of the dashboard, which are the options of the menu of the flow. The order matters: `main`, `features` and `type` come
 first because they decide which other tabs the menu offers."""

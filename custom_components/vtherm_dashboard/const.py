@@ -78,7 +78,6 @@ NATIVE_PLUGIN_IDS = frozenset(
         "core_humidity",
         "core_advanced",
         "core_lock",
-        "core_heating_failure",
         "core_complements",
     }
 )

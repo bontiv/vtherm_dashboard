@@ -40,7 +40,7 @@ which other tabs the menu offers:
 | `presets`                                                                      | `presets`        | `presets`; the temperatures are not in the flow, see below                      |
 | `central_boiler`                                                               | `central_boiler` | `central_boiler`, in the central configuration                                  |
 | `window`                                                                       | `window`         | `window`, the specific form, then the form of `motion` that the flow shows next |
-| `motion`, `power`, `presence`, `advanced`, `lock`, `heating_failure_detection` | same name        | the step, then its specific form                                                |
+| `motion`, `power`, `presence`, `advanced`, `lock`                              | same name        | the step, then its specific form                                                |
 | `valve_regulation`, `sync_device_internal_temp`, `humidity`                    | same name        | the step                                                                        |
 
 Rules that come from the flow:

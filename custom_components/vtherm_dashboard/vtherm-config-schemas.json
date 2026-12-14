@@ -121,54 +121,6 @@
       "required": false,
       "default": false,
       "kind": "boolean"
-    },
-    {
-      "key": "use_heating_failure_detection_feature",
-      "required": false,
-      "default": false,
-      "kind": "boolean"
-    }
-  ],
-  "STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA": [
-    {
-      "key": "heating_failure_threshold",
-      "required": true,
-      "default": 0.9,
-      "kind": "number",
-      "min": 0.0,
-      "max": 1.0,
-      "step": 0.01
-    },
-    {
-      "key": "cooling_failure_threshold",
-      "required": true,
-      "default": 0.0,
-      "kind": "number",
-      "min": 0.0,
-      "max": 1.0,
-      "step": 0.01
-    },
-    {
-      "key": "heating_failure_detection_delay",
-      "required": true,
-      "default": 15,
-      "kind": "integer",
-      "unit": "min"
-    },
-    {
-      "key": "temperature_change_tolerance",
-      "required": true,
-      "default": 0.5,
-      "kind": "number",
-      "min": 0.0,
-      "max": 5.0,
-      "step": 0.1
-    },
-    {
-      "key": "failure_detection_enable_template",
-      "required": false,
-      "default": null,
-      "kind": "template"
     }
   ],
   "STEP_CENTRAL_LOCK_DATA_SCHEMA": [
@@ -621,12 +573,6 @@
       "required": false,
       "default": false,
       "kind": "boolean"
-    },
-    {
-      "key": "use_heating_failure_detection_feature",
-      "required": false,
-      "default": false,
-      "kind": "boolean"
     }
   ],
   "STEP_FEATURES_DATA_SCHEMA": [
@@ -652,20 +598,6 @@
       "key": "use_presence_feature",
       "required": false,
       "default": false,
-      "kind": "boolean"
-    },
-    {
-      "key": "use_heating_failure_detection_feature",
-      "required": false,
-      "default": false,
-      "kind": "boolean"
-    }
-  ],
-  "STEP_HEATING_FAILURE_DETECTION_SCHEMA": [
-    {
-      "key": "use_heating_failure_detection_central_config",
-      "required": true,
-      "default": true,
       "kind": "boolean"
     }
   ],

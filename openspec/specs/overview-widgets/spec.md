@@ -644,35 +644,12 @@ Le widget `core_lock.widget.lock` SHALL montrer par une icône de cadenas et un 
 - **WHEN** le verrouillage n'est pas configuré
 - **THEN** le widget est masqué
 
-### Requirement: Widget Panne de chauffage
-Le widget `core_heating_failure.widget.failure` SHALL montrer la panne de chauffage et la panne de refroidissement (`heating_failure_state`, `cooling_failure_state`), le suivi en cours sur une barre de progression (écoulé sur écoulé plus restant), la cause probable avec un lien vers l'entité en cas de panne, et l'icône de détection suspendue par un modèle quand un modèle est configuré. Il SHALL rester affiché tant que la détection est active, et être masqué sinon.
-
-#### Scenario: Panne active
-- **WHEN** `heating_failure_state` est allumé avec `root_cause_entity_id` égal à `switch.radiateur`
-- **THEN** le widget affiche une alerte « Panne de chauffage », la cause probable et un lien qui ouvre les informations de `switch.radiateur`
-
-#### Scenario: Suivi en cours
-- **WHEN** le suivi de chauffe a 6 minutes écoulées et 4 minutes restantes
-- **THEN** la barre affiche 60 % avec « 6 min écoulées, 4 min restantes »
-
-#### Scenario: Aucune panne
-- **WHEN** aucune panne ni aucun suivi n'est actif
-- **THEN** le widget affiche « Aucune panne » avec une icône de validation
-
-#### Scenario: Détection suspendue
-- **WHEN** `is_detection_enabled_by_template` est faux
-- **THEN** le widget affiche l'icône « détection suspendue par le modèle »
-
-#### Scenario: Thermostat sur climate sans vanne
-- **WHEN** le thermostat est `over_climate` sans régulation par vanne
-- **THEN** le widget est masqué
-
 ### Requirement: Place des widgets de fonctions
-Les widgets de fonctions SHALL se placer après le widget Preset dans cet ordre, par placements déclaratifs : fenêtre, mouvement, délestage, verrouillage, panne de chauffage. Un widget masqué SHALL garder sa place.
+Les widgets de fonctions SHALL se placer après le widget Preset dans cet ordre, par placements déclaratifs : fenêtre, mouvement, délestage, verrouillage. Un widget masqué SHALL garder sa place.
 
 #### Scenario: Ordre par défaut
 - **WHEN** toutes les fonctions sont actives
-- **THEN** les cartes de fonctions suivent la carte Preset dans l'ordre : Fenêtre, Mouvement, Délestage, Verrouillage, Panne de chauffage
+- **THEN** les cartes de fonctions suivent la carte Preset dans l'ordre : Fenêtre, Mouvement, Délestage, Verrouillage
 
 #### Scenario: Fenêtre masquée
 - **WHEN** la détection de fenêtre est éteinte
@@ -683,7 +660,7 @@ Chaque widget de fonction SHALL avoir son titre et tous ses libellés en anglais
 
 #### Scenario: Allemand
 - **WHEN** la langue de l'utilisateur est l'allemand
-- **THEN** les titres et les libellés des cinq widgets sont allemands
+- **THEN** les titres et les libellés des quatre widgets sont allemands
 
 #### Scenario: Thème sombre
 - **WHEN** le thème est sombre
@@ -691,13 +668,13 @@ Chaque widget de fonction SHALL avoir son titre et tous ses libellés en anglais
 
 #### Scenario: Mobile
 - **WHEN** la vue d'un thermostat est affichée à 375 px
-- **THEN** les cinq cartes tiennent en une colonne sans texte coupé
+- **THEN** les quatre cartes tiennent en une colonne sans texte coupé
 
 ### Requirement: Taille des widgets de fonctions
-Les cinq widgets de fonctions SHALL occuper une colonne et une rangée de la grille, et SHALL ne déclarer aucune `size`.
+Les quatre widgets de fonctions SHALL occuper une colonne et une rangée de la grille, et SHALL ne déclarer aucune `size`.
 
 #### Scenario: Une colonne
-- **WHEN** la vue d'un thermostat est affichée à 1 440 px avec les cinq fonctions actives
+- **WHEN** la vue d'un thermostat est affichée à 1 440 px avec les quatre fonctions actives
 - **THEN** chaque carte de fonction occupe une seule colonne
 
 #### Scenario: Écran étroit

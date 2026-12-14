@@ -36,10 +36,6 @@ export const FIELD_DIAGRAMS: Readonly<Record<string, DiagramId>> = {
   safety_min_on_percent: "safety",
   safety_default_on_percent: "safety",
   manual_override_duration_min: "override",
-  heating_failure_threshold: "failure",
-  cooling_failure_threshold: "failure",
-  heating_failure_detection_delay: "failure",
-  temperature_change_tolerance: "failure",
   underlying_entity_ids: "stagger",
 };
 

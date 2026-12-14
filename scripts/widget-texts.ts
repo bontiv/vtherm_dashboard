@@ -206,23 +206,6 @@ export const LOCK_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.lock.unlocked": { en: "Unlocked", fr: "Libre", de: "Entsperrt" },
 };
 
-/** The texts of the widget of `core_heating_failure`: the failures, their cause, the checks in progress and the paused detection. */
-export const FAILURE_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
-  "widget.failure.title": { en: "Heating failure", fr: "Panne de chauffage", de: "Heizungsausfall" },
-  "widget.failure.heating": { en: "Heating failure", fr: "Panne de chauffage", de: "Heizungsausfall" },
-  "widget.failure.cooling": { en: "Cooling failure", fr: "Panne de refroidissement", de: "Kühlungsausfall" },
-  "widget.failure.none": { en: "No failure", fr: "Aucune panne", de: "Kein Ausfall" },
-  "widget.failure.tracking.heating": { en: "Check of the heating", fr: "Vérification de la chauffe", de: "Prüfung der Heizung" },
-  "widget.failure.tracking.cooling": { en: "Check of the cooling", fr: "Vérification du refroidissement", de: "Prüfung der Kühlung" },
-  "widget.failure.progress": { en: "{elapsed} min elapsed, {remaining} min left", fr: "{elapsed} min écoulées, {remaining} min restantes", de: "{elapsed} Min. vergangen, noch {remaining} Min." },
-  "widget.failure.cause": { en: "Probable cause: {cause}", fr: "Cause probable : {cause}", de: "Wahrscheinliche Ursache: {cause}" },
-  "widget.failure.cause.not_identified": { en: "not identified", fr: "non identifiée", de: "nicht ermittelt" },
-  "widget.failure.cause.valve_stuck_closed": { en: "valve stuck closed", fr: "vanne bloquée fermée", de: "Ventil klemmt geschlossen" },
-  "widget.failure.cause.valve_stuck_open": { en: "valve stuck open", fr: "vanne bloquée ouverte", de: "Ventil klemmt offen" },
-  "widget.failure.more_info": { en: "More info", fr: "Plus d'infos", de: "Weitere Infos" },
-  "widget.failure.paused": { en: "Detection paused by the template", fr: "Détection suspendue par le modèle", de: "Erkennung durch die Vorlage pausiert" },
-};
-
 /** The texts of the widgets of details of `core`: the history of 24 hours and the equipment. */
 export const CORE_DETAIL_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.history.title": { en: "Last 24 hours", fr: "Dernières 24 heures", de: "Letzte 24 Stunden" },

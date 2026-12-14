@@ -33,7 +33,6 @@ export const FLOW_TABS = [
   "advanced",
   "lock",
   "humidity",
-  "heating_failure_detection",
 ] as const;
 
 /** A tab of the flow. */
@@ -108,7 +107,6 @@ export interface Deprecation {
 
 /** The add-ons of the catalog that replace the deprecated features of the core. */
 export const REPLACING_ADDONS = {
-  heatingFailure: "jmcollin78/vtherm_heating_failure_detection",
   climateReplication: "jmcollin78/vtherm_climate_replication",
 } as const;
 
@@ -193,9 +191,6 @@ export const ADVANCED_FIELDS: ReadonlySet<string> = new Set([
   // Advanced.
   "safety_min_on_percent",
   "repair_incorrect_state",
-  // Heating failure detection.
-  "temperature_change_tolerance",
-  "failure_detection_enable_template",
   // Lock.
   "lock_code",
   "auto_relock_sec",
@@ -429,15 +424,6 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
     applies: (_values, kind) => kind === "thermostat",
     off: (values) => (valueOf(values, "STEP_HUMIDITY_DATA_SCHEMA", "use_humidity_feature") === true ? undefined : "off"),
   },
-  {
-    plugin: "core_heating_failure",
-    tab: "heating_failure_detection",
-    feature: "use_heating_failure_detection_feature",
-    thermostat: fixed({ base: ["STEP_HEATING_FAILURE_DETECTION_SCHEMA"], inherit: "use_heating_failure_detection_central_config", specific: ["STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA"] }),
-    central: fixed({ base: ["STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA"] }),
-    applies: (values) => isOn(values, "use_heating_failure_detection_feature"),
-    deprecation: () => ({ addon: REPLACING_ADDONS.heatingFailure }),
-  },
 ];
 
 /** The tabs of the flow that hold the switches of the features: the features, and the underlyings for the synchronization. */
@@ -559,7 +545,6 @@ export const MENU_ORDER: readonly { readonly tab: FlowTab; readonly group: MenuG
   { tab: "sync_device_internal_temp", group: "features" },
   { tab: "lock", group: "features" },
   { tab: "humidity", group: "features" },
-  { tab: "heating_failure_detection", group: "features" },
 ];
 
 /** The group of a tab in the menus. */

@@ -53,10 +53,10 @@ action follow their branch (`master` and `main`), so that they check the reposit
 checks the references, the rights and the triggers of the three workflows, and `actionlint` checks their syntax (`brew install actionlint`,
 then `actionlint`).
 
-### The check of the brands
-The HACS action is run with `ignore: brands`. This check asks for the integration to be in the repository `home-assistant/brands`, which
-does not accept custom integrations. The icon is in `custom_components/vtherm_dashboard/brand/`. No other check is ignored. If the
-action fails on a setting of the repository (description, topics, issues), set it on GitHub rather than ignoring the check.
+### No HACS check is ignored
+The HACS action is run with no `ignore:` input, so every check runs, the brands check included. `scripts/workflows.test.ts` fails if an `ignore:`
+line appears. If the action fails on a setting of the repository (description, topics, issues), set it on GitHub rather than ignoring the check.
+The icon of the integration is in `custom_components/vtherm_dashboard/brand/`.
 
 ## Coverage
 The coverage is measured, published, and has no threshold: a low number does not fail a run.

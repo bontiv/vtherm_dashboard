@@ -307,13 +307,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       de: "Nach dem Senden einer neuen Solltemperatur oder Öffnung wartet das Thermostat mindestens diese Zeit, bevor es eine weitere sendet, außer Sie ändern die Solltemperatur selbst. Manche Geräte, etwa batteriebetriebene Thermostatköpfe oder Heizkessel, mögen keine häufigen Änderungen. 5 Minuten sind ein guter Anfang; eine längere Zeit schont die Batterie, macht die Regelung aber langsamer.",
     },
   },
-  auto_fan_mode: {
-    hint: {
-      en: "Fan speed switched on when a large heating or cooling effort is needed.",
-      fr: "Vitesse de ventilation activée quand un gros effort de chauffage ou de refroidissement est nécessaire.",
-      de: "Lüfterstufe, die bei großem Heiz- oder Kühlbedarf eingeschaltet wird.",
-    },
-  },
   auto_regulation_use_device_temp: {
     hint: {
       en: "Takes the device's own sensor into account to correct faster; rarely needed.",
@@ -971,7 +964,7 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
       "used_by_controls_central_boiler", "use_window_feature", "use_motion_feature", "use_power_feature", "use_presence_feature",
       "use_central_boiler_feature", "sync_device_internal_temp",
       "underlying_entity_ids", "proportional_function", "heater_keep_alive", "inverse_switch_command", "vswitch_on_command", "vswitch_off_command",
-      "ac_mode", "auto_regulation_mode", "auto_regulation_dtemp", "auto_regulation_periode_min", "auto_fan_mode", "auto_regulation_use_device_temp",
+      "ac_mode", "auto_regulation_mode", "auto_regulation_dtemp", "auto_regulation_periode_min", "auto_regulation_use_device_temp",
       "opening_threshold_degree", "min_opening_degrees", "max_opening_degrees", "max_closing_degree",
     ]),
     ...OPENING_LABELS,

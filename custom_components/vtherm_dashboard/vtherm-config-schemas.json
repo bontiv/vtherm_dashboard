@@ -843,21 +843,6 @@
       "unit": "min"
     },
     {
-      "key": "auto_fan_mode",
-      "required": false,
-      "default": "auto_fan_high",
-      "kind": "select",
-      "options": [
-        "auto_fan_none",
-        "auto_fan_low",
-        "auto_fan_medium",
-        "auto_fan_high",
-        "auto_fan_turbo"
-      ],
-      "translation_key": "auto_fan_mode",
-      "multiple": false
-    },
-    {
       "key": "auto_regulation_use_device_temp",
       "required": false,
       "default": false,

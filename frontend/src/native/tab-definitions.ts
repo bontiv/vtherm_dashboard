@@ -173,7 +173,6 @@ export const ADVANCED_FIELDS: ReadonlySet<string> = new Set([
   "heater_keep_alive",
   "vswitch_on_command",
   "vswitch_off_command",
-  "auto_fan_mode",
   "auto_regulation_use_device_temp",
   // TPI and Auto TPI.
   "minimal_activation_delay",

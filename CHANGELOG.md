@@ -26,6 +26,8 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - Remove the obsolete deprecation notice for the `"Follow underlying temp change"` switch from the **Underlyings** section of a
   climate thermostat (`core.tab.type`), following Versatile Thermostat 13's removal of that core switch in favor of
   `jmcollin78/vtherm_climate_replication`.
+- **BREAKING**: Remove the `auto_fan_mode` field from the **Underlyings** section of a climate thermostat (`core.tab.type`), following
+  Versatile Thermostat 13's removal of built-in auto-fan control in favor of `jmcollin78/vtherm_auto_fan_extended`.
 
 ### Fixed
 - The **Equipment** widget of a thermostat over a switch no longer shows "Expected active, off" while its switches are off during the

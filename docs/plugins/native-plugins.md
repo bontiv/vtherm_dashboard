@@ -98,68 +98,68 @@ The titles are those of the dashboard: the tab of `core_advanced`, "Safety and m
 calls "Advanced parameters".
 
 <!-- native-ids -->
-| Plugin                  | Contribution                              | Where               | Title                          |
-| ----------------------- | ----------------------------------------- | ------------------- | ------------------------------ |
-| `core`                  | `core.top.dashboard`                      | `top_tab`           | Dashboard                      |
-| `core`                  | `core.top.thermostats`                    | `top_tab`           | Thermostats                    |
-| `core`                  | `core.top.configuration`                  | `top_tab`           | Configuration                  |
-| `core`                  | `core.page.plugins`                       | `tab_page`          | Plugins                        |
-| `core`                  | `core.page.dev_plugins`                   | `tab_page`          | Development                    |
-| `core`                  | `core.page.appearance`                    | `tab_page`          | Appearance                     |
-| `core`                  | `core.page.overview`                      | `global_page`       | Overview                       |
-| `core`                  | `core.general.create`                     | `general_config`    | Central configuration          |
-| `core`                  | `core.general.main`                       | `general_config`    | Main attributes                |
-| `core`                  | `core.page.thermostat_overview`           | `thermostat_config` | Overview                       |
-| `core`                  | `core.tab.main`                           | `thermostat_config` | Main attributes                |
-| `core`                  | `core.tab.type`                           | `thermostat_config` | Underlyings                    |
-| `core`                  | `core.widget.temperature`                 | `thermostat_widget` | Temperature                    |
-| `core`                  | `core.widget.mode`                        | `thermostat_widget` | Mode and action                |
-| `core`                  | `core.widget.alerts`                      | `thermostat_widget` | Alerts                         |
-| `core`                  | `core.widget.devices`                     | `thermostat_widget` | Equipment                      |
-| `core`                  | `core.widget.history`                     | `thermostat_widget` | Last 24 hours                  |
-| `core`                  | `core.widget.central_mode`                | `global_widget`     | Central mode                   |
-| `core`                  | `core.widget.summary`                     | `global_widget`     | Thermostats                    |
-| `core`                  | `core.widget.outdoor`                     | `global_widget`     | Outdoor temperature            |
-| `core_tpi`              | `core_tpi.tab.main`                       | `thermostat_config` | TPI parameters                 |
-| `core_tpi`              | `core_tpi.general.main`                   | `general_config`    | TPI parameters                 |
-| `core_tpi`              | `core_tpi.widget.heating`                 | `thermostat_widget` | Heating                        |
-| `core_tpi`              | `core_tpi.widget.auto_tpi`                | `thermostat_widget` | Auto TPI learning              |
-| `core_presets`          | `core_presets.tab.main`                   | `thermostat_config` | Presets                        |
-| `core_presets`          | `core_presets.general.main`               | `general_config`    | Presets                        |
-| `core_presets`          | `core_presets.widget.preset`              | `thermostat_widget` | Preset                         |
-| `core_central_boiler`   | `core_central_boiler.general.main`        | `general_config`    | Central boiler                 |
-| `core_central_boiler`   | `core_central_boiler.widget.boiler`       | `global_widget`     | Central boiler                 |
-| `core_central_boiler`   | `core_central_boiler.widget.boiler_power` | `global_widget`     | Power asked of the boiler      |
-| `core_central_boiler`   | `core_central_boiler.widget.thermostat`   | `thermostat_widget` |                                |
-| `core_window`           | `core_window.tab.main`                    | `thermostat_config` | Window detection               |
-| `core_window`           | `core_window.general.main`                | `general_config`    | Window detection               |
-| `core_window`           | `core_window.widget.window`               | `thermostat_widget` | Window                         |
-| `core_motion`           | `core_motion.tab.main`                    | `thermostat_config` | Motion detection               |
-| `core_motion`           | `core_motion.general.main`                | `general_config`    | Motion detection               |
-| `core_motion`           | `core_motion.widget.motion`               | `thermostat_widget` | Motion                         |
-| `core_power`            | `core_power.tab.main`                     | `thermostat_config` | Power management               |
-| `core_power`            | `core_power.general.main`                 | `general_config`    | Power management               |
-| `core_power`            | `core_power.widget.house_power`           | `global_widget`     | Power of the home              |
-| `core_power`            | `core_power.widget.overpowering`          | `thermostat_widget` | Load shedding                  |
-| `core_power`            | `core_power.widget.energy`                | `thermostat_widget` | Energy                         |
-| `core_presence`         | `core_presence.tab.main`                  | `thermostat_config` | Presence detection             |
-| `core_presence`         | `core_presence.general.main`              | `general_config`    | Presence detection             |
-| `core_presence`         | `core_presence.widget.presence`           | `global_widget`     | Presence                       |
-| `core_valve_regulation` | `core_valve_regulation.tab.main`          | `thermostat_config` | Valve regulation configuration |
-| `core_valve_regulation` | `core_valve_regulation.widget.valve`      | `thermostat_widget` | Valve                          |
-| `core_sync_temp`        | `core_sync_temp.tab.main`                 | `thermostat_config` | Synchronize device temperature |
-| `core_sync_temp`        | `core_sync_temp.widget.sync`              | `thermostat_widget` | Tracking of the equipment      |
-| `core_advanced`         | `core_advanced.tab.main`                  | `thermostat_config` | Safety and manual override     |
-| `core_advanced`         | `core_advanced.general.main`              | `general_config`    | Safety and manual override     |
-| `core_advanced`         | `core_advanced.widget.safety`             | `thermostat_widget` | Safety                         |
-| `core_lock`             | `core_lock.tab.main`                      | `thermostat_config` | Lock                           |
-| `core_lock`             | `core_lock.general.main`                  | `general_config`    | Lock                           |
-| `core_lock`             | `core_lock.widget.lock`                   | `thermostat_widget` | Lock                           |
-| `core_humidity`         | `core_humidity.tab.main`                  | `thermostat_config` | Humidity                       |
-| `core_humidity`         | `core_humidity.widget.humidity`           | `thermostat_widget` | Humidity                       |
-| `core_complements`      | `core_complements.top.complements`        | `top_tab`           | VT add-ons                     |
-| `core_complements`      | `core_complements.page.installed`         | `tab_page`          | Installed                      |
-| `core_complements`      | `core_complements.page.catalog`           | `tab_page`          | Catalog                        |
+| Plugin | Contribution | Where | Title |
+| --- | --- | --- | --- |
+| `core` | `core.top.dashboard` | `top_tab` | Dashboard |
+| `core` | `core.top.thermostats` | `top_tab` | Thermostats |
+| `core` | `core.top.configuration` | `top_tab` | Configuration |
+| `core` | `core.page.plugins` | `tab_page` | Plugins |
+| `core` | `core.page.dev_plugins` | `tab_page` | Development |
+| `core` | `core.page.appearance` | `tab_page` | Appearance |
+| `core` | `core.page.overview` | `global_page` | Overview |
+| `core` | `core.general.create` | `general_config` | Central configuration |
+| `core` | `core.general.main` | `general_config` | Main attributes |
+| `core` | `core.page.thermostat_overview` | `thermostat_config` | Overview |
+| `core` | `core.tab.main` | `thermostat_config` | Main attributes |
+| `core` | `core.tab.type` | `thermostat_config` | Underlyings |
+| `core` | `core.widget.temperature` | `thermostat_widget` | Temperature |
+| `core` | `core.widget.mode` | `thermostat_widget` | Mode and action |
+| `core` | `core.widget.alerts` | `thermostat_widget` | Alerts |
+| `core` | `core.widget.devices` | `thermostat_widget` | Equipment |
+| `core` | `core.widget.history` | `thermostat_widget` | Last 24 hours |
+| `core` | `core.widget.central_mode` | `global_widget` | Central mode |
+| `core` | `core.widget.summary` | `global_widget` | Thermostats |
+| `core` | `core.widget.outdoor` | `global_widget` | Outdoor temperature |
+| `core_tpi` | `core_tpi.tab.main` | `thermostat_config` | TPI parameters |
+| `core_tpi` | `core_tpi.general.main` | `general_config` | TPI parameters |
+| `core_tpi` | `core_tpi.widget.heating` | `thermostat_widget` | Heating |
+| `core_tpi` | `core_tpi.widget.auto_tpi` | `thermostat_widget` | Auto TPI learning |
+| `core_presets` | `core_presets.tab.main` | `thermostat_config` | Presets |
+| `core_presets` | `core_presets.general.main` | `general_config` | Presets |
+| `core_presets` | `core_presets.widget.preset` | `thermostat_widget` | Preset |
+| `core_central_boiler` | `core_central_boiler.general.main` | `general_config` | Central boiler |
+| `core_central_boiler` | `core_central_boiler.widget.boiler` | `global_widget` | Central boiler |
+| `core_central_boiler` | `core_central_boiler.widget.boiler_power` | `global_widget` | Power asked of the boiler |
+| `core_central_boiler` | `core_central_boiler.widget.thermostat` | `thermostat_widget` |  |
+| `core_window` | `core_window.tab.main` | `thermostat_config` | Window detection |
+| `core_window` | `core_window.general.main` | `general_config` | Window detection |
+| `core_window` | `core_window.widget.window` | `thermostat_widget` | Window |
+| `core_motion` | `core_motion.tab.main` | `thermostat_config` | Motion detection |
+| `core_motion` | `core_motion.general.main` | `general_config` | Motion detection |
+| `core_motion` | `core_motion.widget.motion` | `thermostat_widget` | Motion |
+| `core_power` | `core_power.tab.main` | `thermostat_config` | Power management |
+| `core_power` | `core_power.general.main` | `general_config` | Power management |
+| `core_power` | `core_power.widget.house_power` | `global_widget` | Power of the home |
+| `core_power` | `core_power.widget.overpowering` | `thermostat_widget` | Load shedding |
+| `core_power` | `core_power.widget.energy` | `thermostat_widget` | Energy |
+| `core_presence` | `core_presence.tab.main` | `thermostat_config` | Presence detection |
+| `core_presence` | `core_presence.general.main` | `general_config` | Presence detection |
+| `core_presence` | `core_presence.widget.presence` | `global_widget` | Presence |
+| `core_valve_regulation` | `core_valve_regulation.tab.main` | `thermostat_config` | Valve regulation configuration |
+| `core_valve_regulation` | `core_valve_regulation.widget.valve` | `thermostat_widget` | Valve |
+| `core_sync_temp` | `core_sync_temp.tab.main` | `thermostat_config` | Synchronize device temperature |
+| `core_sync_temp` | `core_sync_temp.widget.sync` | `thermostat_widget` | Tracking of the equipment |
+| `core_advanced` | `core_advanced.tab.main` | `thermostat_config` | Safety and manual override |
+| `core_advanced` | `core_advanced.general.main` | `general_config` | Safety and manual override |
+| `core_advanced` | `core_advanced.widget.safety` | `thermostat_widget` | Safety |
+| `core_lock` | `core_lock.tab.main` | `thermostat_config` | Lock |
+| `core_lock` | `core_lock.general.main` | `general_config` | Lock |
+| `core_lock` | `core_lock.widget.lock` | `thermostat_widget` | Lock |
+| `core_humidity` | `core_humidity.tab.main` | `thermostat_config` | Humidity |
+| `core_humidity` | `core_humidity.widget.humidity` | `thermostat_widget` | Humidity |
+| `core_complements` | `core_complements.top.complements` | `top_tab` | VT add-ons |
+| `core_complements` | `core_complements.page.installed` | `tab_page` | Installed |
+| `core_complements` | `core_complements.page.catalog` | `tab_page` | Catalog |
 <!-- /native-ids -->
 
 ## The tabs and their values

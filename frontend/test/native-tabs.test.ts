@@ -211,7 +211,7 @@ describe("the tab type", () => {
     const { root } = await render("core.tab.type", { thermostat_type: "thermostat_over_climate" });
     expect(find<HTMLSelectElement>(root, "#field-auto_regulation_mode")?.value).toBe("auto_regulation_none");
     expect([input(root, "auto_regulation_dtemp")?.value, input(root, "auto_regulation_periode_min")?.value]).toEqual(["0.5", "5"]);
-    expect(find<HTMLSelectElement>(root, "#field-auto_fan_mode")?.value).toBe("auto_fan_high");
+    expect(find(root, "#field-auto_fan_mode")).toBeNull();
     expect(findAll(root, "#field-auto_regulation_mode option").map((option) => option.textContent?.trim())).toContain("Direct control of valve");
   });
 

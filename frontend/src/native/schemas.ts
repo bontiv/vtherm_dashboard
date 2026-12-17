@@ -20,8 +20,8 @@ export interface FieldSpec {
   readonly default: unknown;
   /** What the field holds. */
   readonly kind: "boolean" | "number" | "integer" | "string" | "text" | "entity" | "select" | "template";
-  readonly min?: number;
-  readonly max?: number;
+  readonly min?: number | null;
+  readonly max?: number | null;
   readonly step?: number | "any";
   /** The values that a `select` accepts. */
   readonly options?: readonly string[];

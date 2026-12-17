@@ -211,7 +211,7 @@ describe("the tab type", () => {
     const { root } = await render("core.tab.type", { thermostat_type: "thermostat_over_climate" });
     expect(find<HTMLSelectElement>(root, "#field-auto_regulation_mode")?.value).toBe("auto_regulation_none");
     expect([input(root, "auto_regulation_dtemp")?.value, input(root, "auto_regulation_periode_min")?.value]).toEqual(["0.5", "5"]);
-    expect(find<HTMLSelectElement>(root, "#field-auto_fan_mode")?.value).toBe("auto_fan_high");
+    expect(find(root, "#field-auto_fan_mode")).toBeNull();
     expect(findAll(root, "#field-auto_regulation_mode option").map((option) => option.textContent?.trim())).toContain("Direct control of valve");
   });
 
@@ -378,12 +378,6 @@ describe("the tabs of the features", () => {
 });
 
 describe("the other native tabs", () => {
-  it("shows the level of auto start and stop, none by default", async () => {
-    const { root } = await render("core_auto_start_stop.tab.main", { thermostat_type: "thermostat_over_climate", use_auto_start_stop_feature: true });
-    expect(find<HTMLSelectElement>(root, "#field-auto_start_stop_level")?.value).toBe("auto_start_stop_none");
-    expect(root.textContent).toContain("Auto start and stop level");
-  });
-
   it("shows the valve regulation and the error on the number of entities under the cards", async () => {
     const { root } = await render("core_valve_regulation.tab.main", { ...VALVES, underlying_entity_ids: ["climate.ac"] }, { errors: { base: "valve_regulation_nb_entities_incorrect" } });
     expect(labels(root)).toEqual(expect.arrayContaining(["proportional_function", "auto_regulation_dtemp", "opening_threshold_degree", "max_closing_degree", "card-opening_degree_entity_ids-0", "card-closing_degree_entity_ids-0"]));
@@ -422,12 +416,6 @@ describe("the other native tabs", () => {
     const { root } = await render("core_lock.tab.main", { ...SWITCH, use_lock_central_config: false }, { errors: { base: "lock_code_incorrect" } });
     expect([input(root, "lock_users")?.checked, input(root, "lock_automations")?.checked, input(root, "auto_relock_sec")?.value]).toEqual([true, true, "30"]);
     expect(find(root, ".base-error")?.textContent).toBe("The lock code must be made of four digits.");
-  });
-
-  it("shows the central values of the heating failure detection read-only when they are inherited", async () => {
-    const { root } = await render("core_heating_failure.tab.main", { ...SWITCH, use_heating_failure_detection_feature: true, use_heating_failure_detection_central_config: true }, { central: { ...CENTRAL, heating_failure_threshold: 0.9 } });
-    expect(labels(root)).toEqual(["use_heating_failure_detection_central_config"]);
-    expect(chipValues(root)[0]).toBe("0.9");
   });
 
   it("shows the texts in French", async () => {
@@ -483,56 +471,24 @@ describe("the panel of estimation of a tab", () => {
 describe("the deprecated features of the core", () => {
   const CLIMATE = { thermostat_type: "thermostat_over_climate", name: "Salon" };
 
-  it("names the add-on that replaces each deprecated feature, and no other tab is deprecated", async () => {
+  it("declares no deprecated tab across thermostat types or central configuration", async () => {
     const { TAB_DEFINITIONS } = await import("../src/native/tab-definitions.ts");
     const addons = (values: Record<string, unknown>, kind: "thermostat" | "central") =>
       Object.fromEntries(TAB_DEFINITIONS.flatMap((definition) => {
         const deprecation = definition.deprecation?.(values, kind);
         return deprecation === undefined ? [] : [[definition.tab, deprecation.addon]];
       }));
-    expect(addons(CLIMATE, "thermostat")).toEqual({
-      type: "jmcollin78/vtherm_climate_replication",
-      auto_start_stop: "jmcollin78/vtherm_auto_start_stop",
-      heating_failure_detection: "jmcollin78/vtherm_heating_failure_detection",
-    });
-    // Only a thermostat over a climate has the switch that follows the underlying temperature.
-    expect(addons(SWITCH, "thermostat")["type"]).toBeUndefined();
-    expect(addons({ thermostat_type: "thermostat_over_valve" }, "thermostat")["type"]).toBeUndefined();
-    expect(addons(CENTRAL, "central")).toEqual({
-      auto_start_stop: "jmcollin78/vtherm_auto_start_stop",
-      heating_failure_detection: "jmcollin78/vtherm_heating_failure_detection",
-    });
-  });
-});
-
-describe("the notice of the switch that follows the underlying temperature", () => {
-  const notice = (root: ShadowRoot) => find(root, ".deprecation");
-
-  it("is at the top of the tab of the underlyings of a thermostat over a climate, with the link to the plugin of climate replication", async () => {
-    const { root } = await render("core.tab.type", { thermostat_type: "thermostat_over_climate" });
-    expect(notice(root)?.textContent).toContain('The switch "Follow underlying temp change" of Versatile Thermostat is deprecated and will be removed in 2027.');
-    expect(find<HTMLAnchorElement>(root, "a.deprecation-link")?.getAttribute("href")).toBe("/vtherm/core_complements.top.complements/core_complements.page.catalog/jmcollin78%2Fvtherm_climate_replication");
-    // Before the fields of the tab.
-    const card = find(root, ".card") as HTMLElement;
-    expect(card.querySelector(".deprecation, .field")?.classList.contains("deprecation")).toBe(true);
+    expect(addons(CLIMATE, "thermostat")).toEqual({});
+    expect(addons(SWITCH, "thermostat")).toEqual({});
+    expect(addons({ thermostat_type: "thermostat_over_valve" }, "thermostat")).toEqual({});
+    expect(addons(CENTRAL, "central")).toEqual({});
   });
 
-  it("is not in the tab of the underlyings of a thermostat over a switch or over a valve", async () => {
+  it("shows no deprecation notice on the Underlyings tab of any thermostat type", async () => {
+    const notice = (root: ShadowRoot) => find(root, ".deprecation");
+    expect(notice((await render("core.tab.type", { thermostat_type: "thermostat_over_climate" })).root)).toBeNull();
     expect(notice((await render("core.tab.type", { thermostat_type: "thermostat_over_switch" })).root)).toBeNull();
     expect(notice((await render("core.tab.type", { thermostat_type: "thermostat_over_valve" })).root)).toBeNull();
-  });
-
-  it("is not drawn by the tabs of the deprecated features, whose notice is in the card of their switch", async () => {
-    expect(notice((await render("core_auto_start_stop.tab.main", { thermostat_type: "thermostat_over_climate", use_auto_start_stop_feature: true })).root)).toBeNull();
-    expect(notice((await render("core_heating_failure.tab.main", { ...SWITCH, use_heating_failure_detection_feature: true })).root)).toBeNull();
-  });
-
-  it("is in French for a French user", async () => {
-    const core = (await import("../src/native/plugins/core.ts")).translations;
-    await core.setLanguage("fr");
-    const { root } = await render("core.tab.type", { thermostat_type: "thermostat_over_climate" });
-    expect(notice(root)?.textContent).toContain("L'interrupteur « Follow underlying temp change » de Versatile Thermostat est déprécié");
-    await core.setLanguage("en");
   });
 });
 

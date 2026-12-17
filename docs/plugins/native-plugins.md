@@ -1,14 +1,14 @@
 # Native UI plugins
 Audience: plugin authors. The terms are defined in the [terminology](plugin-development.md#terminology).
 
-The dashboard itself is made of 16 native UI plugins, registered by Python like any other UI plugin. They are UI plugins only: they are not add-ons and not separate packages. A UI plugin of yours can place its
+The dashboard itself is made of 14 native UI plugins, registered by Python like any other UI plugin. They are UI plugins only: they are not add-ons and not separate packages. A UI plugin of yours can place its
 tabs, replace one of theirs or remove it, with the identifiers of this page. See [Hooks and placement](hooks-and-placement.md).
 
 - `core`: the top tabs, the pages Overview, Plugins and Development, the overview of a thermostat, and the sections Main attributes,
   Features and Underlyings.
 - One plugin for each other section of the config flow of Versatile Thermostat: `core_tpi`, `core_presets`, `core_central_boiler`,
-  `core_window`, `core_motion`, `core_power`, `core_presence`, `core_auto_start_stop`, `core_valve_regulation`, `core_sync_temp`,
-  `core_advanced`, `core_lock`, `core_humidity` and `core_heating_failure`.
+  `core_window`, `core_motion`, `core_power`, `core_presence`, `core_valve_regulation`, `core_sync_temp`,
+  `core_advanced`, `core_lock` and `core_humidity`.
 - `core_complements`: the tab "VT add-ons" with its entries Catalog and Installed. See [Add-ons for Versatile Thermostat](../user/complements.md).
 
 The identifiers `core` and `core_*` are reserved: the server leaves out a third-party plugin that uses one.
@@ -24,8 +24,8 @@ The menus of a thermostat and of the general configuration put the native tabs i
 
 - **General settings** (`core:settings`), the tabs that cannot be turned off: main attributes, underlyings, presets, TPI, valve
   regulation, safety and manual override. The page that creates the central configuration is in this group too.
-- **Optional features** (`core:features`), the tabs that can be off: central boiler, window, motion, power, presence, auto start and
-  stop, synchronization of the temperature, lock, humidity, heating failure detection.
+- **Optional features** (`core:features`), the tabs that can be off: central boiler, window, motion, power, presence,
+  synchronization of the temperature, lock, humidity.
 
 The overview of a thermostat stays first, without group; the group "Dashboard" of the Configuration comes after the two groups. Each
 tab is placed `after` the closest tab before it in `MENU_ORDER` whose plugin is already loaded, so the order does not depend on the
@@ -40,34 +40,32 @@ For example, `placement: { after: "core_tpi.tab.main" }` puts a tab right after 
 puts yours in place of the lock tab.
 
 ### The widgets of the overview of a thermostat
-Thirteen native plugins add widgets to the overview of a thermostat (`thermostat_widget`). They only show how Versatile Thermostat works;
+Twelve native plugins add widgets to the overview of a thermostat (`thermostat_widget`). They only show how Versatile Thermostat works;
 the only command is the button of `core_tpi.widget.auto_tpi`, which starts and stops the learning of Auto TPI. Their order, from the placements, is:
 
-| Order | Widget | Plugin | Placement | Shown when |
-| --- | --- | --- | --- | --- |
-| 1 | `core.widget.temperature` | `core` | `first` | the thermostat exists |
-| 2 | `core.widget.mode` | `core` | after the temperature | the thermostat exists |
-| 3 | `core.widget.alerts` | `core` | after the mode | the thermostat exists |
-| 4 | `core_tpi.widget.heating` | `core_tpi` | after the alerts | the algorithm is TPI and the thermostat has a heating share |
-| 5 | `core_valve_regulation.widget.valve` | `core_valve_regulation` | after the heating | the thermostat has an opening of valve |
-| 6 | `core_presets.widget.preset` | `core_presets` | after the heating | the thermostat exists |
-| 7 | `core_advanced.widget.safety` | `core_advanced` | after the preset | the thermostat has the sensor of the safety mode, and the safety mode is configured |
-| 8 | `core_window.widget.window` | `core_window` | after the preset | the window detection is on (`use_window_feature`) and the binary sensor `window_state` exists |
-| 9 | `core_motion.widget.motion` | `core_motion` | after the window | the motion detection is on (`use_motion_feature`) and the binary sensor `motion_state` exists |
-| 10 | `core_power.widget.overpowering` | `core_power` | after the motion | the power management is on (`use_power_feature`) and the binary sensor `overpowering_state` exists |
-| 11 | `core_auto_start_stop.widget.auto_start_stop` | `core_auto_start_stop` | after the load shedding | the thermostat is over a climate without valves, has the feature, and publishes `auto_start_stop_manager` |
-| 12 | `core_lock.widget.lock` | `core_lock` | after the auto start and stop | the lock is configured (`is_lock_configured`) |
-| 13 | `core_heating_failure.widget.failure` | `core_heating_failure` | after the lock | the detection is on and the binary sensor `heating_failure_state` exists, except over a climate without valves |
-| 14 | `core.widget.devices` | `core` | `last` | the thermostat publishes its equipment (`underlying_entities`) |
-| 15 | `core_tpi.widget.auto_tpi` | `core_tpi` | after the equipment | the algorithm is TPI, `auto_tpi_mode` is on and the sensor `auto_tpi_learning` is not `disabled` |
-| 16 | `core_central_boiler.widget.thermostat` | `core_central_boiler` | after Auto TPI | the thermostat is used by the central boiler and the central boiler is on |
-| 17 | `core_power.widget.energy` | `core_power` | after the boiler | the sensor `energy` or `mean_power_cycle` exists |
-| 18 | `core_humidity.widget.humidity` | `core_humidity` | after the energy | the `climate` entity publishes `current_humidity` |
-| 19 | `core_sync_temp.widget.sync` | `core_sync_temp` | after the energy | the thermostat is over a climate and publishes the tracking of its setpoint or a synchronisation |
-| 20 | `core.widget.history` | `core` | `last` | the thermostat exists |
+| Order | Widget                                  | Plugin                  | Placement               | Shown when                                                                                         |
+| ----- | --------------------------------------- | ----------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
+| 1     | `core.widget.temperature`               | `core`                  | `first`                 | the thermostat exists                                                                              |
+| 2     | `core.widget.mode`                      | `core`                  | after the temperature   | the thermostat exists                                                                              |
+| 3     | `core.widget.alerts`                    | `core`                  | after the mode          | the thermostat exists                                                                              |
+| 4     | `core_tpi.widget.heating`               | `core_tpi`              | after the alerts        | the algorithm is TPI and the thermostat has a heating share                                        |
+| 5     | `core_valve_regulation.widget.valve`    | `core_valve_regulation` | after the heating       | the thermostat has an opening of valve                                                             |
+| 6     | `core_presets.widget.preset`            | `core_presets`          | after the heating       | the thermostat exists                                                                              |
+| 7     | `core_advanced.widget.safety`           | `core_advanced`         | after the preset        | the thermostat has the sensor of the safety mode, and the safety mode is configured                |
+| 8     | `core_window.widget.window`             | `core_window`           | after the preset        | the window detection is on (`use_window_feature`) and the binary sensor `window_state` exists      |
+| 9     | `core_motion.widget.motion`             | `core_motion`           | after the window        | the motion detection is on (`use_motion_feature`) and the binary sensor `motion_state` exists      |
+| 10    | `core_power.widget.overpowering`        | `core_power`            | after the motion        | the power management is on (`use_power_feature`) and the binary sensor `overpowering_state` exists |
+| 11    | `core_lock.widget.lock`                 | `core_lock`             | after the load shedding | the lock is configured (`is_lock_configured`)                                                      |
+| 12    | `core.widget.devices`                   | `core`                  | `last`                  | the thermostat publishes its equipment (`underlying_entities`)                                     |
+| 13    | `core_tpi.widget.auto_tpi`              | `core_tpi`              | after the equipment     | the algorithm is TPI, `auto_tpi_mode` is on and the sensor `auto_tpi_learning` is not `disabled`   |
+| 14    | `core_central_boiler.widget.thermostat` | `core_central_boiler`   | after Auto TPI          | the thermostat is used by the central boiler and the central boiler is on                          |
+| 15    | `core_power.widget.energy`              | `core_power`            | after the boiler        | the sensor `energy` or `mean_power_cycle` exists                                                   |
+| 16    | `core_humidity.widget.humidity`         | `core_humidity`         | after the energy        | the `climate` entity publishes `current_humidity`                                                  |
+| 17    | `core_sync_temp.widget.sync`            | `core_sync_temp`        | after the energy        | the thermostat is over a climate and publishes the tracking of its setpoint or a synchronisation   |
+| 18    | `core.widget.history`                   | `core`                  | `last`                  | the thermostat exists                                                                              |
 
 The valve and the preset are both placed after the heating: the valve, loaded after the presets, goes right after the heating, so before
-the preset. The widgets of the features (8 to 13) are each placed after the one before them; the safety, loaded later, is placed after
+the preset. The widgets of the features (8 to 11) are each placed after the one before them; the safety, loaded later, is placed after
 the preset, so it comes before the window. When the preset is not there, the window goes last, and the other widgets of the features
 follow it in their order. `core` loads first: it places the equipment and the history last, so the widgets of the other plugins, placed
 after their targets, come before them. The tracking of the equipment is placed after the energy, and the humidity, loaded later, comes
@@ -79,15 +77,15 @@ The other native plugins have no widget in the overview of a thermostat.
 Four native plugins add widgets to the Overview page (`global_widget`). They read the central configuration (`central`) and the entities
 of the central device with `getEntryEntities(hass, central.entryId)`; none draws a command. Their order, from the placements, is:
 
-| Order | Widget | Plugin | Placement | Size | Shown when |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `core.widget.central_mode` | `core` | `first` | 1 column | the central device has the `select` of the central mode |
-| 2 | `core_presence.widget.presence` | `core_presence` | after the central mode | 1 column | the presence sensor of the central configuration exists |
-| 3 | `core.widget.summary` | `core` | after the central mode | 1 column | at least one thermostat exists |
-| 4 | `core_central_boiler.widget.boiler` | `core_central_boiler` | after the summary | 1 column, 2 rows | the central boiler is on in the central configuration and the binary sensor `central_boiler_state` exists |
-| 5 | `core_central_boiler.widget.boiler_power` | `core_central_boiler` | after the boiler | 2 columns, 2 rows | the central boiler is on in the central configuration and the sensor `total_power_active_boiler` exists |
-| 6 | `core_power.widget.house_power` | `core_power` | after the power of the boiler | 1 column | a thermostat publishes `power_manager.current_power` |
-| 7 | `core.widget.outdoor` | `core` | after the summary | 2 columns, 2 rows | the outdoor sensor of the central configuration exists |
+| Order | Widget                                    | Plugin                | Placement                     | Size              | Shown when                                                                                                |
+| ----- | ----------------------------------------- | --------------------- | ----------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| 1     | `core.widget.central_mode`                | `core`                | `first`                       | 1 column          | the central device has the `select` of the central mode                                                   |
+| 2     | `core_presence.widget.presence`           | `core_presence`       | after the central mode        | 1 column          | the presence sensor of the central configuration exists                                                   |
+| 3     | `core.widget.summary`                     | `core`                | after the central mode        | 1 column          | at least one thermostat exists                                                                            |
+| 4     | `core_central_boiler.widget.boiler`       | `core_central_boiler` | after the summary             | 1 column, 2 rows  | the central boiler is on in the central configuration and the binary sensor `central_boiler_state` exists |
+| 5     | `core_central_boiler.widget.boiler_power` | `core_central_boiler` | after the boiler              | 2 columns, 2 rows | the central boiler is on in the central configuration and the sensor `total_power_active_boiler` exists   |
+| 6     | `core_power.widget.house_power`           | `core_power`          | after the power of the boiler | 1 column          | a thermostat publishes `power_manager.current_power`                                                      |
+| 7     | `core.widget.outdoor`                     | `core`                | after the summary             | 2 columns, 2 rows | the outdoor sensor of the central configuration exists                                                    |
 
 `core` loads first, so it places the outdoor temperature after the summary: the boiler, its power and the power of the home, loaded
 later, come in between; the presence, loaded last, comes right after the central mode. A hidden widget keeps its place. Put a widget
@@ -147,8 +145,6 @@ calls "Advanced parameters".
 | `core_presence` | `core_presence.tab.main` | `thermostat_config` | Presence detection |
 | `core_presence` | `core_presence.general.main` | `general_config` | Presence detection |
 | `core_presence` | `core_presence.widget.presence` | `global_widget` | Presence |
-| `core_auto_start_stop` | `core_auto_start_stop.tab.main` | `thermostat_config` | Auto start and stop |
-| `core_auto_start_stop` | `core_auto_start_stop.widget.auto_start_stop` | `thermostat_widget` | Auto start and stop |
 | `core_valve_regulation` | `core_valve_regulation.tab.main` | `thermostat_config` | Valve regulation configuration |
 | `core_valve_regulation` | `core_valve_regulation.widget.valve` | `thermostat_widget` | Valve |
 | `core_sync_temp` | `core_sync_temp.tab.main` | `thermostat_config` | Synchronize device temperature |
@@ -161,9 +157,6 @@ calls "Advanced parameters".
 | `core_lock` | `core_lock.widget.lock` | `thermostat_widget` | Lock |
 | `core_humidity` | `core_humidity.tab.main` | `thermostat_config` | Humidity |
 | `core_humidity` | `core_humidity.widget.humidity` | `thermostat_widget` | Humidity |
-| `core_heating_failure` | `core_heating_failure.tab.main` | `thermostat_config` | Heating failure detection |
-| `core_heating_failure` | `core_heating_failure.general.main` | `general_config` | Heating failure detection |
-| `core_heating_failure` | `core_heating_failure.widget.failure` | `thermostat_widget` | Heating failure |
 | `core_complements` | `core_complements.top.complements` | `top_tab` | VT add-ons |
 | `core_complements` | `core_complements.page.installed` | `tab_page` | Installed |
 | `core_complements` | `core_complements.page.catalog` | `tab_page` | Catalog |
@@ -176,18 +169,16 @@ the keys of the flow of Versatile Thermostat. Which fields a tab shows, and when
 [Driving the config flow](../contributing/config-flow-driver.md).
 
 ### The tabs of the features
-The tabs of the features (window, motion, power, presence, auto start and stop, central boiler, synchronization of the temperature,
-heating failure detection) declare the value that turns their feature on (`feature`: `use_window_feature`, `use_motion_feature`,
-`use_power_feature`, `use_presence_feature`, `use_auto_start_stop_feature`, `use_central_boiler_feature`,
-`sync_device_internal_temp`, `use_heating_failure_detection_feature`). While the feature is off, the tab stays in the menu with the
+The tabs of the features (window, motion, power, presence, central boiler, synchronization of the temperature) declare the value that
+turns their feature on (`feature`: `use_window_feature`, `use_motion_feature`, `use_power_feature`, `use_presence_feature`,
+`use_central_boiler_feature`, `sync_device_internal_temp`). While the feature is off, the tab stays in the menu with the
 status `Off`; its page shows the explanation of the feature and the switch of the dashboard instead of its fields, with the save
 actions at the foot of the same card. While the feature is on, the switch stays above the fields to turn it off. The switch is the only place to turn a
 feature on or off: the step `features` of the flow has no tab. It changes, in the draft, the value of the step of the flow that holds
 it (`featureStepOf`): `features`, or `type` for the synchronization of the temperature of a thermostat over a climate. A value of
 the step `features` that a save refuses puts the tab of its feature in error.
-A tab whose feature does not exist for the type of the thermostat is not in the menu: the auto start and stop for a thermostat over a
-switch, the heating failure detection for a thermostat over a climate without valve regulation, as the form Features of
-Versatile Thermostat decides, or the synchronization of the temperature for a thermostat that is not over a climate.
+A tab whose feature does not exist for the type of the thermostat is not in the menu: the synchronization of the temperature for a
+thermostat that is not over a climate.
 
 The humidity and the lock have no feature switch, but their values can turn them off (`off` of their `TabDefinition`): the humidity
 while **Use humidity sensor** is unchecked, the lock while it blocks neither the users nor the automations. Their page stays as usual.
@@ -198,10 +189,7 @@ A tab whose feature Versatile Thermostat replaces by a plugin declares it with `
 the values and of the kind of configuration that gives the slug of the replacing add-on in the catalog of the VT add-ons. The page
 shows a warning with the text `deprecated.notice` of the catalog of the plugin of the tab, and a link to the page of the add-on in the
 catalog. A tab with a feature shows it in the card of the switch, whether the feature is on or off; a tab without one shows it at the
-top of its own card. The auto start and stop (`jmcollin78/vtherm_auto_start_stop`), the heating failure detection
-(`jmcollin78/vtherm_heating_failure_detection`) and the tab Underlyings of a thermostat over a climate, for the switch "Follow
-underlying temp change" (`jmcollin78/vtherm_climate_replication`), declare one. A third-party plugin cannot: `deprecation` is not part
-of the SDK.
+top of its own card. Currently no native tab declares a deprecation. A third-party plugin cannot: `deprecation` is not part of the SDK.
 
 ### The layout of the tabs
 A native tab draws its fields on a grid that adds columns with the width (`repeat(auto-fill, minmax(min(300px, 100%), 1fr))`: a tile of at least 300 px, so that the name of a field fits on one line); a

@@ -159,9 +159,9 @@ describe("the advanced settings", () => {
 
   it("classes the rare settings of every section as advanced", () => {
     const expected = {
-      "main and type": ["last_seen_temperature_sensor_entity_id", "step_temperature", "heater_keep_alive", "vswitch_on_command", "vswitch_off_command", "auto_fan_mode", "auto_regulation_use_device_temp"],
+      "main and type": ["last_seen_temperature_sensor_entity_id", "step_temperature", "heater_keep_alive", "vswitch_on_command", "vswitch_off_command", "auto_regulation_use_device_temp"],
       "TPI and synchronization": ["minimal_activation_delay", "minimal_deactivation_delay", "tpi_threshold_low", "tpi_threshold_high", "heater_heating_time", "auto_tpi_continuous_kext", "sync_with_calibration"],
-      others: ["keep_alive_boiler_delay_sec", "safety_min_on_percent", "repair_incorrect_state", "temperature_change_tolerance", "failure_detection_enable_template", "lock_code", "auto_relock_sec"],
+      others: ["keep_alive_boiler_delay_sec", "safety_min_on_percent", "repair_incorrect_state", "lock_code", "auto_relock_sec"],
     };
     for (const [group, list] of Object.entries(expected)) {
       expect(list.filter((key) => !ADVANCED_FIELDS.has(key)), group).toEqual([]);

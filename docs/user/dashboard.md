@@ -105,11 +105,10 @@ the menu and in the drawer of a phone, as soon as you change a value, before you
 When several apply, the first of `Error`, `Off`, `Central (off)`, `N missing`, `Central`, the check mark is shown. A screen reader says the status after
 the title, for example "Window detection, off".
 
-The sections of the features that are off (window, motion, power, presence, auto start and stop, central boiler, synchronization of the
-temperature, heating failure detection) stay in the menu, so that you can find them. Open one: it explains the feature and has a switch
+The sections of the features that are off (window, motion, power, presence, central boiler, synchronization of the
+temperature) stay in the menu, so that you can find them. Open one: it explains the feature and has a switch
 to turn it on. Turning it on shows its fields, with the switch above them to turn it off again; save to keep the change, with the
-actions at the foot of the page. The synchronization of the temperature changes the same option as the section Underlyings. A feature that does not exist for the type of the thermostat, such as the auto
-start and stop of a thermostat over a switch, is not in the menu. The sections Humidity and Lock have no such switch: their page shows
+actions at the foot of the page. The synchronization of the temperature changes the same option as the section Underlyings. A feature that does not exist for the type of the thermostat, such as the synchronization of the temperature of a thermostat over a switch, is not in the menu. The sections Humidity and Lock have no such switch: their page shows
 their options as usual, and checking one of them turns the section on.
 
 Under the tabs, the breadcrumb shows where you are, for example `Thermostats > Salon > TPI`. Click a part of it to go back to that level.
@@ -147,7 +146,7 @@ the plugin says before you use them.
 - A widget that draws a history reads it only once its card is on the screen.
 
 ### The overview of a thermostat
-The overview of a thermostat shows up to twenty cards, in this order. A card whose feature the thermostat does not have is not shown.
+The overview of a thermostat shows up to eighteen cards, in this order. A card whose feature the thermostat does not have is not shown.
 The values come from the `climate` entity of the thermostat and from the sensors that Versatile Thermostat creates for it.
 
 - **Temperature**: the temperature of the room on a gauge whose ends are the minimum and the maximum of the setpoint, with an arrow on
@@ -177,13 +176,7 @@ Then a card for each feature that the thermostat uses, in this order. A feature 
   acts is not shown: Versatile Thermostat does not publish when the window opened.
 - **Motion**: motion or no motion, and "Activity preset in force" while Versatile Thermostat applies the preset of activity.
 - **Load shedding**: "Load shedding active", in the color of a warning, or "No load shedding" with a check mark.
-- **Auto start and stop**: for a thermostat over a climate, whether it is stopped by the feature, whether the feature is enabled, the
-  accumulated error on a gauge whose ends and marker are its threshold, and how long ago it last switched. The next action is not
-  shown: Versatile Thermostat does not publish one.
 - **Lock**: a closed padlock and "Locked", or an open one and "Unlocked". The time of the automatic relock is not shown.
-- **Heating failure**: a failure of the heating or of the cooling with its probable cause and a **More info** link that opens the
-  entity in Home Assistant, a check in progress on a bar with the minutes elapsed and left, "Detection paused by the template" when a
-  template pauses it, and "No failure" when there is nothing to report. It stays shown while the detection is on.
 
 Then the details, and the history last:
 

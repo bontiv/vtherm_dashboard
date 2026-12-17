@@ -449,8 +449,10 @@ async def test_a_tab_that_the_menu_does_not_offer_is_refused(hass: HomeAssistant
     """The window tab does not exist while the window feature is off."""
     await create_central(hass, writer)
     entry = await create_thermostat(hass, writer, "thermostat_over_switch", "Salon", ["switch.heater"])
-    result = await writer.async_update(entry.entry_id, {"auto_start_stop": {"auto_start_stop_level": "auto_start_stop_fast"}})
-    assert (result.ok, codes(result)) == (False, [("auto_start_stop", "base", "tab_unavailable")])
+    disabled = await writer.async_update(entry.entry_id, {"features": {"use_window_feature": False}})
+    assert disabled.ok, disabled.errors
+    result = await writer.async_update(entry.entry_id, {"window": {"window_delay": 20}})
+    assert (result.ok, codes(result)) == (False, [("window", "base", "tab_unavailable")])
     assert flows_in_progress(hass) == 0
 
 
@@ -501,7 +503,7 @@ async def test_unknown_entry_and_unknown_tab(hass: HomeAssistant, writer: Config
     assert flows_in_progress(hass) == 0
 
 
-@pytest.mark.parametrize(("version", "vtherm_version"), [(3, "11.0.0"), (2, "10.6.5"), (2, "13.0.0"), (2, None)])
+@pytest.mark.parametrize(("version", "vtherm_version"), [(3, "13.0.0"), (2, "12.9.9"), (2, "14.0.0"), (2, None)])
 async def test_a_configuration_that_the_dashboard_cannot_verify_is_not_edited(
     hass: HomeAssistant, writer: ConfigWriter, monkeypatch: pytest.MonkeyPatch, version: int, vtherm_version: str | None
 ) -> None:

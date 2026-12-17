@@ -81,7 +81,7 @@ describe("the widgets of the native plugins", () => {
 
   it("are not declared by the plugins that have no widget", () => {
     expect(definitions.get("core_complements")?.contributions.thermostat_widget).toBeUndefined();
-    const withWidgets = ["core", "core_tpi", "core_valve_regulation", "core_presets", "core_advanced", "core_window", "core_motion", "core_power", "core_auto_start_stop", "core_lock", "core_heating_failure", "core_humidity", "core_sync_temp", "core_central_boiler"];
+    const withWidgets = ["core", "core_tpi", "core_valve_regulation", "core_presets", "core_advanced", "core_window", "core_motion", "core_power", "core_lock", "core_humidity", "core_sync_temp", "core_central_boiler"];
     const others = NATIVE_LOAD_ORDER.filter((id) => !withWidgets.includes(id));
     expect(others.filter((id) => definitions.get(id)?.contributions.thermostat_widget !== undefined)).toEqual([]);
   });

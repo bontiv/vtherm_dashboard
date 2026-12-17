@@ -25,7 +25,7 @@ from .version_constraints import Version, parse_constraint, satisfies
 VTHERM_DOMAIN = "versatile_thermostat"
 """The domain of Versatile Thermostat."""
 
-SUPPORTED_CONFIG_VERSION: tuple[int, int] = (2, 5)
+SUPPORTED_CONFIG_VERSION: tuple[int, int] = (2, 6)
 """The version and the minor version of the configuration that the embedded schema describes. It is not the editing rule.
 
 It is the `CONFIG_VERSION` and `CONFIG_MINOR_VERSION` of Versatile Thermostat that the dashboard was written for. A test compares them
@@ -78,7 +78,7 @@ def read_only_reason(entry: ConfigEntry, vtherm_version: Version | None) -> str 
 
 
 def parse_vtherm_version(text: str) -> Version | None:
-    """Return the numeric release of a package version, or None when the text has none. `11.0.0.beta1` gives `11.0.0`."""
+    """Return the numeric release of a package version, or None when the text has none. `13.0.0.beta1` gives `13.0.0`."""
     match = _RELEASE_RE.match(text)
     if match is None:
         return None

@@ -199,40 +199,11 @@ export const OVERPOWERING_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.overpowering.unknown": { en: "Unknown", fr: "Inconnu", de: "Unbekannt" },
 };
 
-/** The texts of the widget of `core_auto_start_stop`: the automatic stop, the feature and its accumulated error. */
-export const AUTO_START_STOP_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
-  "widget.auto_start_stop.title": { en: "Auto start and stop", fr: "Arrêt et démarrage automatiques", de: "Automatischer Start und Stopp" },
-  "widget.auto_start_stop.stopped": { en: "Automatic stop", fr: "Arrêt automatique", de: "Automatischer Stopp" },
-  "widget.auto_start_stop.running": { en: "No automatic stop", fr: "Pas d'arrêt automatique", de: "Kein automatischer Stopp" },
-  "widget.auto_start_stop.enabled": { en: "Enabled", fr: "Activée", de: "Aktiviert" },
-  "widget.auto_start_stop.disabled": { en: "Disabled", fr: "Désactivée", de: "Deaktiviert" },
-  "widget.auto_start_stop.error": { en: "Accumulated error", fr: "Erreur accumulée", de: "Kumulierter Fehler" },
-  "widget.auto_start_stop.threshold": { en: "threshold", fr: "seuil", de: "Schwelle" },
-  "widget.auto_start_stop.last_switch": { en: "Last switch", fr: "Dernier basculement", de: "Letzter Wechsel" },
-};
-
 /** The texts of the widget of `core_lock`: the lock. */
 export const LOCK_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.lock.title": { en: "Lock", fr: "Verrouillage", de: "Sperre" },
   "widget.lock.locked": { en: "Locked", fr: "Verrouillé", de: "Gesperrt" },
   "widget.lock.unlocked": { en: "Unlocked", fr: "Libre", de: "Entsperrt" },
-};
-
-/** The texts of the widget of `core_heating_failure`: the failures, their cause, the checks in progress and the paused detection. */
-export const FAILURE_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
-  "widget.failure.title": { en: "Heating failure", fr: "Panne de chauffage", de: "Heizungsausfall" },
-  "widget.failure.heating": { en: "Heating failure", fr: "Panne de chauffage", de: "Heizungsausfall" },
-  "widget.failure.cooling": { en: "Cooling failure", fr: "Panne de refroidissement", de: "Kühlungsausfall" },
-  "widget.failure.none": { en: "No failure", fr: "Aucune panne", de: "Kein Ausfall" },
-  "widget.failure.tracking.heating": { en: "Check of the heating", fr: "Vérification de la chauffe", de: "Prüfung der Heizung" },
-  "widget.failure.tracking.cooling": { en: "Check of the cooling", fr: "Vérification du refroidissement", de: "Prüfung der Kühlung" },
-  "widget.failure.progress": { en: "{elapsed} min elapsed, {remaining} min left", fr: "{elapsed} min écoulées, {remaining} min restantes", de: "{elapsed} Min. vergangen, noch {remaining} Min." },
-  "widget.failure.cause": { en: "Probable cause: {cause}", fr: "Cause probable : {cause}", de: "Wahrscheinliche Ursache: {cause}" },
-  "widget.failure.cause.not_identified": { en: "not identified", fr: "non identifiée", de: "nicht ermittelt" },
-  "widget.failure.cause.valve_stuck_closed": { en: "valve stuck closed", fr: "vanne bloquée fermée", de: "Ventil klemmt geschlossen" },
-  "widget.failure.cause.valve_stuck_open": { en: "valve stuck open", fr: "vanne bloquée ouverte", de: "Ventil klemmt offen" },
-  "widget.failure.more_info": { en: "More info", fr: "Plus d'infos", de: "Weitere Infos" },
-  "widget.failure.paused": { en: "Detection paused by the template", fr: "Détection suspendue par le modèle", de: "Erkennung durch die Vorlage pausiert" },
 };
 
 /** The texts of the widgets of details of `core`: the history of 24 hours and the equipment. */

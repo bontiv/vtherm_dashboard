@@ -6,7 +6,6 @@
 
 import { INSIGHT_COMMON, INSIGHT_SAFETY, INSIGHT_TPI, INSIGHT_WINDOW } from "./insight-texts.ts";
 import {
-  AUTO_START_STOP_WIDGET_TEXTS,
   AUTO_TPI_WIDGET_TEXTS,
   BOILER_DEMAND_WIDGET_TEXTS,
   BOILER_WIDGET_TEXTS,
@@ -14,7 +13,6 @@ import {
   CORE_GLOBAL_WIDGET_TEXTS,
   CORE_WIDGET_TEXTS,
   ENERGY_WIDGET_TEXTS,
-  FAILURE_WIDGET_TEXTS,
   HUMIDITY_WIDGET_TEXTS,
   LOCK_WIDGET_TEXTS,
   MOTION_WIDGET_TEXTS,
@@ -189,20 +187,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       de: "Verwendet die Abwesenheitstemperaturen, wenn niemand zu Hause ist.",
     },
   },
-  use_auto_start_stop_feature: {
-    hint: {
-      en: "Turns the device off when it is no longer needed, and on again when it is.",
-      fr: "Éteint l'appareil quand il n'est plus utile, et le rallume quand il le redevient.",
-      de: "Schaltet das Gerät aus, wenn es nicht mehr gebraucht wird, und wieder ein, wenn doch.",
-    },
-  },
-  use_heating_failure_detection_feature: {
-    hint: {
-      en: "Warns when the temperature does not follow the heating, as with a broken heater.",
-      fr: "Prévient quand la température ne suit pas le chauffage, comme avec un radiateur en panne.",
-      de: "Warnt, wenn die Temperatur der Heizung nicht folgt, wie bei einem defekten Heizkörper.",
-    },
-  },
   use_central_boiler_feature: {
     hint: {
       en: "Adds the control of a central boiler, started when a thermostat needs heat.",
@@ -321,13 +305,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       en: "After sending a new target or a new opening, the thermostat waits at least this time before sending another one, unless you change the target yourself. Some devices, such as thermostatic valves on battery or boilers, do not like frequent changes. 5 minutes is a good start; a longer time saves the battery but makes the regulation slower.",
       fr: "Après l'envoi d'une nouvelle consigne ou d'une nouvelle ouverture, le thermostat attend au moins ce temps avant d'en envoyer une autre, sauf si vous changez vous-même la consigne. Certains appareils, comme les têtes thermostatiques sur piles ou les chaudières, n'aiment pas les changements fréquents. 5 minutes est un bon départ ; un temps plus long ménage les piles mais rend la régulation plus lente.",
       de: "Nach dem Senden einer neuen Solltemperatur oder Öffnung wartet das Thermostat mindestens diese Zeit, bevor es eine weitere sendet, außer Sie ändern die Solltemperatur selbst. Manche Geräte, etwa batteriebetriebene Thermostatköpfe oder Heizkessel, mögen keine häufigen Änderungen. 5 Minuten sind ein guter Anfang; eine längere Zeit schont die Batterie, macht die Regelung aber langsamer.",
-    },
-  },
-  auto_fan_mode: {
-    hint: {
-      en: "Fan speed switched on when a large heating or cooling effort is needed.",
-      fr: "Vitesse de ventilation activée quand un gros effort de chauffage ou de refroidissement est nécessaire.",
-      de: "Lüfterstufe, die bei großem Heiz- oder Kühlbedarf eingeschaltet wird.",
     },
   },
   auto_regulation_use_device_temp: {
@@ -768,19 +745,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       de: "Sensor oder Person, der aktiv oder zu Hause ist, wenn jemand daheim ist.",
     },
   },
-  // Auto start and stop.
-  auto_start_stop_level: {
-    hint: {
-      en: "How quickly the device is stopped when not needed and started again; slower means fewer stops.",
-      fr: "Rapidité de l'arrêt de l'appareil quand il n'est pas utile et de son redémarrage ; plus lent veut dire moins d'arrêts.",
-      de: "Wie schnell das Gerät gestoppt wird, wenn es nicht gebraucht wird, und wieder startet; langsamer heißt seltener.",
-    },
-    info: {
-      en: "The thermostat stops the device when the room has been warm enough for some time, and starts it again when the temperature is about to fall under the target. Very slow allows about 60 minutes between a stop and a restart, slow about 30, medium 15 and fast 7. None turns the function off.",
-      fr: "Le thermostat arrête l'appareil quand la pièce est assez chaude depuis un moment, et le redémarre quand la température va passer sous la consigne. Très lent laisse environ 60 minutes entre un arrêt et un redémarrage, lent environ 30, moyen 15 et rapide 7. Aucun désactive la fonction.",
-      de: "Das Thermostat stoppt das Gerät, wenn der Raum eine Weile warm genug war, und startet es wieder, wenn die Temperatur gleich unter den Sollwert fällt. Sehr langsam lässt etwa 60 Minuten zwischen Stopp und Neustart, langsam etwa 30, mittel 15 und schnell 7. Keine schaltet die Funktion ab.",
-    },
-  },
   // Synchronization of the temperature.
   sync_with_calibration: {
     hint: {
@@ -920,69 +884,6 @@ export const FIELD_HELP: Readonly<Record<string, FieldHelp>> = {
       de: "Feuchtigkeitssensor; leer lassen, um den des Geräts des Raumsensors zu verwenden.",
     },
   },
-  // Heating failure detection.
-  use_heating_failure_detection_central_config: {
-    hint: {
-      en: "Uses the detection settings of the central configuration.",
-      fr: "Utilise les réglages de détection de la configuration centrale.",
-      de: "Verwendet die Erkennungseinstellungen der zentralen Konfiguration.",
-    },
-  },
-  heating_failure_threshold: {
-    hint: {
-      en: "Power above which the room must warm up; 0.9 is 90 %.",
-      fr: "Puissance au-dessus de laquelle la pièce doit se réchauffer ; 0,9 vaut 90 %.",
-      de: "Leistung, ab der sich der Raum erwärmen muss; 0,9 sind 90 %.",
-    },
-    info: {
-      en: "When the heater runs at least at this power, given between 0 and 1, the temperature must rise. If it has not risen by the tolerance after the detection delay, a heating failure is reported, as with a heater that is off or broken. 0.9, the default, only checks the cycles at 90 % or more.",
-      fr: "Quand le radiateur chauffe au moins à cette puissance, donnée entre 0 et 1, la température doit monter. Si elle n'a pas monté de la tolérance après le délai de détection, une panne de chauffage est signalée, comme avec un radiateur éteint ou en panne. 0,9, la valeur par défaut, ne vérifie que les cycles à 90 % ou plus.",
-      de: "Heizt das Gerät mindestens mit dieser Leistung, angegeben zwischen 0 und 1, muss die Temperatur steigen. Ist sie nach der Erkennungsverzögerung nicht um die Toleranz gestiegen, wird ein Heizungsausfall gemeldet, wie bei einem ausgeschalteten oder defekten Heizkörper. 0,9, der Standardwert, prüft nur Zyklen mit 90 % oder mehr.",
-    },
-  },
-  cooling_failure_threshold: {
-    hint: {
-      en: "Power at or under which the room must not warm up; 0 is 0 %.",
-      fr: "Puissance à ou sous laquelle la pièce ne doit pas se réchauffer ; 0 vaut 0 %.",
-      de: "Leistung, bei oder unter der sich der Raum nicht erwärmen darf; 0 sind 0 %.",
-    },
-    info: {
-      en: "When the heater runs at this power or less, given between 0 and 1, the temperature should not rise. If it rises by more than the tolerance during the detection delay, a failure is reported, as with a relay stuck on. 0, the default, only checks while the heater is fully off. Another heat source, such as the sun or a stove, can also trigger it: the detection template can pause the check then.",
-      fr: "Quand le radiateur chauffe à cette puissance ou moins, donnée entre 0 et 1, la température ne devrait pas monter. Si elle monte de plus que la tolérance pendant le délai de détection, une panne est signalée, comme avec un relais resté collé. 0, la valeur par défaut, ne vérifie que lorsque le radiateur est complètement éteint. Une autre source de chaleur, comme le soleil ou un poêle, peut aussi la déclencher : le modèle d'activation peut alors suspendre la vérification.",
-      de: "Heizt das Gerät mit dieser Leistung oder weniger, angegeben zwischen 0 und 1, sollte die Temperatur nicht steigen. Steigt sie während der Erkennungsverzögerung um mehr als die Toleranz, wird ein Ausfall gemeldet, wie bei einem klemmenden Relais. 0, der Standardwert, prüft nur, wenn das Gerät ganz aus ist. Auch eine andere Wärmequelle wie die Sonne oder ein Ofen kann ihn auslösen: Das Aktivierungs-Template kann die Prüfung dann aussetzen.",
-    },
-  },
-  heating_failure_detection_delay: {
-    hint: {
-      en: "Minutes to wait before checking that the temperature follows the heating.",
-      fr: "Minutes d'attente avant de vérifier que la température suit le chauffage.",
-      de: "Minuten Wartezeit, bevor geprüft wird, ob die Temperatur der Heizung folgt.",
-    },
-    info: {
-      en: "The check starts when the power crosses one of the two thresholds; after this delay, the temperature is compared with its value at the start. A heating with a lot of inertia, such as underfloor heating, needs a longer delay than the default 15 minutes.",
-      fr: "La vérification commence quand la puissance franchit l'un des deux seuils ; après ce délai, la température est comparée à sa valeur du début. Un chauffage à forte inertie, comme un plancher chauffant, demande un délai plus long que les 15 minutes par défaut.",
-      de: "Die Prüfung beginnt, wenn die Leistung eine der beiden Schwellen überschreitet; nach dieser Verzögerung wird die Temperatur mit ihrem Wert zu Beginn verglichen. Eine träge Heizung wie eine Fußbodenheizung braucht eine längere Verzögerung als die standardmäßigen 15 Minuten.",
-    },
-  },
-  temperature_change_tolerance: {
-    hint: {
-      en: "Smallest change of temperature that counts, in °, to ignore the noise of the sensor.",
-      fr: "Plus petit changement de température pris en compte, en °, pour ignorer le bruit du capteur.",
-      de: "Kleinste Temperaturänderung, die zählt, in °, um das Rauschen des Sensors zu ignorieren.",
-    },
-    info: {
-      en: "Over the detection delay, a change smaller than this value is ignored: a rise below it counts as no rise while the heater runs, and a rise above it reveals a failure while the heater is off. 0.5°, the default, filters out the small swings of most sensors; raise it for a sensor that jumps a lot.",
-      fr: "Sur le délai de détection, un changement plus petit que cette valeur est ignoré : une montée inférieure compte comme une absence de montée quand le radiateur chauffe, et une montée supérieure révèle une panne quand il est éteint. 0,5°, la valeur par défaut, filtre les petites variations de la plupart des capteurs ; augmentez-la pour un capteur qui saute beaucoup.",
-      de: "Über die Erkennungsverzögerung wird eine Änderung unter diesem Wert ignoriert: Ein kleinerer Anstieg gilt als kein Anstieg, wenn das Gerät heizt, und ein größerer verrät einen Ausfall, wenn es aus ist. 0,5°, der Standardwert, filtert die kleinen Schwankungen der meisten Sensoren; erhöhen Sie ihn für einen stark springenden Sensor.",
-    },
-  },
-  failure_detection_enable_template: {
-    hint: {
-      en: "Optional template that must be true for the detection to run, for example while a stove is off.",
-      fr: "Modèle facultatif qui doit être vrai pour que la détection fonctionne, par exemple quand un poêle est éteint.",
-      de: "Optionales Template, das wahr sein muss, damit die Erkennung läuft, z. B. solange ein Ofen aus ist.",
-    },
-  },
 };
 
 /** The regulation threshold of a valve is a percent of opening: the plugin of the valve regulation gives its own help. */
@@ -1036,21 +937,8 @@ function helpOf(keys: readonly string[], own: Readonly<Record<string, FieldHelp>
 }
 
 /** The texts of each plugin, by key. They come before the texts of Versatile Thermostat, so they can replace one. */
-/** The notice of a feature of the core that a plugin replaces: the sections of the automatic start and stop and of the heating failure detection. */
-const DEPRECATED_FEATURE: Text = {
-  en: "This feature of Versatile Thermostat is deprecated and will be removed in 2027. Use the corresponding plugin instead.",
-  fr: "Cette fonctionnalité de Versatile Thermostat est dépréciée et sera supprimée en 2027. Utilisez plutôt le plugin correspondant.",
-  de: "Diese Funktion von Versatile Thermostat ist veraltet und wird 2027 entfernt. Verwenden Sie stattdessen das entsprechende Plugin.",
-};
-
 export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>>>> = {
   core: {
-    // The notice of the tab of the underlyings of a thermostat over a climate. The name of the switch is the one of its entity.
-    "deprecated.notice": {
-      en: 'The switch "Follow underlying temp change" of Versatile Thermostat is deprecated and will be removed in 2027. Use the plugin "VTherm climate replication" instead.',
-      fr: "L'interrupteur « Follow underlying temp change » de Versatile Thermostat est déprécié et sera supprimé en 2027. Utilisez plutôt le plugin « VTherm climate replication ».",
-      de: "Der Schalter „Follow underlying temp change“ von Versatile Thermostat ist veraltet und wird 2027 entfernt. Verwenden Sie stattdessen das Plugin „VTherm climate replication“.",
-    },
     "label.power_unit": { en: "Power unit", fr: "Unité de puissance", de: "Leistungseinheit" },
     "top.dashboard": { en: "Dashboard", fr: "Tableau de bord", de: "Dashboard" },
     "top.thermostats": { en: "Thermostats", fr: "Thermostats", de: "Thermostate" },
@@ -1074,9 +962,9 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
       "name", "temperature_sensor_entity_id", "last_seen_temperature_sensor_entity_id", "external_temperature_sensor_entity_id", "temp_min",
       "temp_max", "step_temperature", "cycle_min", "device_power", "power_unit", "use_main_central_config", "use_central_mode",
       "used_by_controls_central_boiler", "use_window_feature", "use_motion_feature", "use_power_feature", "use_presence_feature",
-      "use_auto_start_stop_feature", "use_heating_failure_detection_feature", "use_central_boiler_feature", "sync_device_internal_temp",
+      "use_central_boiler_feature", "sync_device_internal_temp",
       "underlying_entity_ids", "proportional_function", "heater_keep_alive", "inverse_switch_command", "vswitch_on_command", "vswitch_off_command",
-      "ac_mode", "auto_regulation_mode", "auto_regulation_dtemp", "auto_regulation_periode_min", "auto_fan_mode", "auto_regulation_use_device_temp",
+      "ac_mode", "auto_regulation_mode", "auto_regulation_dtemp", "auto_regulation_periode_min", "auto_regulation_use_device_temp",
       "opening_threshold_degree", "min_opening_degrees", "max_opening_degrees", "max_closing_degree",
     ]),
     ...OPENING_LABELS,
@@ -1106,18 +994,6 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
     "label.opening_degree_entity_ids": { en: "Opening entity", fr: "Entité d'ouverture", de: "Öffnungs-Entität" },
     "label.closing_degree_entity_ids": { en: "Closing entity", fr: "Entité de fermeture", de: "Schließ-Entität" },
     "label.auto_regulation_dtemp": { en: "Regulation threshold", fr: "Seuil de régulation", de: "Regelschwelle" },
-  },
-  core_auto_start_stop: {
-    ...AUTO_START_STOP_WIDGET_TEXTS,
-    "deprecated.notice": DEPRECATED_FEATURE,
-    "label.auto_start_stop_level": { en: "Auto start and stop level", fr: "Niveau d'allumage/extinction auto", de: "Stufe für Auto-Ein/Aus" },
-    "feature_intro.use_auto_start_stop_feature": {
-      en: "Turns the device off when the room is warm enough and on again when it needs heat, to save energy.",
-      fr: "Éteint l'appareil quand la pièce est assez chaude et le rallume quand elle a besoin de chaleur, pour économiser de l'énergie.",
-      de: "Schaltet das Gerät aus, wenn der Raum warm genug ist, und wieder ein, wenn er Wärme braucht, um Energie zu sparen.",
-    },
-    "field.auto_start_stop_level": { en: "Auto start and stop level", fr: "Niveau d'allumage et d'extinction automatiques", de: "Stufe für automatisches Ein- und Ausschalten" },
-    ...helpOf(["auto_start_stop_level"]),
   },
   core_window: {
     ...WINDOW_WIDGET_TEXTS,
@@ -1195,19 +1071,6 @@ export const PLUGIN_TEXTS: Readonly<Record<string, Readonly<Record<string, Text>
     ]),
     ...BOILER_WIDGET_TEXTS,
     ...BOILER_DEMAND_WIDGET_TEXTS,
-  },
-  core_heating_failure: {
-    ...FAILURE_WIDGET_TEXTS,
-    "deprecated.notice": DEPRECATED_FEATURE,
-    "feature_intro.use_heating_failure_detection_feature": {
-      en: "Warns when the temperature does not rise while the thermostat heats, or rises while it does not, as a broken heater would.",
-      fr: "Prévient quand la température ne monte pas alors que le thermostat chauffe, ou monte alors qu'il ne chauffe pas, comme le ferait un radiateur en panne.",
-      de: "Warnt, wenn die Temperatur nicht steigt, obwohl das Thermostat heizt, oder steigt, obwohl es nicht heizt, wie bei einem defekten Heizkörper.",
-    },
-    ...helpOf([
-      "use_heating_failure_detection_central_config", "heating_failure_threshold", "cooling_failure_threshold", "heating_failure_detection_delay",
-      "temperature_change_tolerance", "failure_detection_enable_template",
-    ]),
   },
   core_presets: {
     ...helpOf(["use_presets_central_config"]),

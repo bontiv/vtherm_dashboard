@@ -41,7 +41,6 @@ const everything = {
   use_motion_feature: true,
   use_power_feature: true,
   use_presence_feature: true,
-  use_heating_failure_detection_feature: true,
 };
 
 describe("the native plugins", () => {
@@ -69,7 +68,7 @@ describe("the native plugins", () => {
     expect(groupsOf(host.resolved("thermostat_config"))).toEqual([
       [undefined, ["thermostat_overview"]],
       [CORE_MENU_GROUPS.settings, ["main", "type", "presets", "tpi", "valve_regulation", "advanced"]],
-      [CORE_MENU_GROUPS.features, ["window", "motion", "power", "presence", "auto_start_stop", "sync_device_internal_temp", "lock", "humidity", "heating_failure_detection"]],
+      [CORE_MENU_GROUPS.features, ["window", "motion", "power", "presence", "sync_device_internal_temp", "lock", "humidity"]],
     ]);
   });
 
@@ -78,13 +77,13 @@ describe("the native plugins", () => {
     expect(menuOf({ thermostat_type: "thermostat_over_switch", proportional_function: "tpi" })).toEqual([
       [undefined, ["thermostat_overview"]],
       [CORE_MENU_GROUPS.settings, ["main", "type", "presets", "tpi", "advanced"]],
-      [CORE_MENU_GROUPS.features, ["window", "motion", "power", "presence", "lock", "humidity", "heating_failure_detection"]],
+      [CORE_MENU_GROUPS.features, ["window", "motion", "power", "presence", "lock", "humidity"]],
     ]);
     expect(menuOf({ thermostat_type: "thermostat_over_valve", proportional_function: "tpi" })[1]).toEqual([CORE_MENU_GROUPS.settings, ["main", "type", "presets", "tpi", "advanced"]]);
     expect(menuOf({ thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_none" })).toEqual([
       [undefined, ["thermostat_overview"]],
       [CORE_MENU_GROUPS.settings, ["main", "type", "presets", "advanced"]],
-      [CORE_MENU_GROUPS.features, ["window", "motion", "power", "presence", "auto_start_stop", "sync_device_internal_temp", "lock", "humidity"]],
+      [CORE_MENU_GROUPS.features, ["window", "motion", "power", "presence", "sync_device_internal_temp", "lock", "humidity"]],
     ]);
     expect(menuOf(everything)[1]).toEqual([CORE_MENU_GROUPS.settings, ["main", "type", "presets", "tpi", "valve_regulation", "advanced"]]);
   });
@@ -96,7 +95,7 @@ describe("the native plugins", () => {
     expect(groupMenu(menu).map((section) => section.group)).toEqual([CORE_MENU_GROUPS.settings, CORE_MENU_GROUPS.features, "group.dashboard"]);
     expect(groupsOf(sections)).toEqual([
       [CORE_MENU_GROUPS.settings, ["create", "main", "presets", "tpi", "advanced"]],
-      [CORE_MENU_GROUPS.features, ["central_boiler", "window", "motion", "power", "presence", "lock", "heating_failure_detection"]],
+      [CORE_MENU_GROUPS.features, ["central_boiler", "window", "motion", "power", "presence", "lock"]],
     ]);
   });
 
@@ -104,7 +103,7 @@ describe("the native plugins", () => {
     const menu = host.menu(CORE_TOP_TABS.configuration);
     expect(groupsOf(menu)).toEqual([
       [CORE_MENU_GROUPS.settings, ["create", "main", "presets", "tpi", "advanced", "appearance"]],
-      [CORE_MENU_GROUPS.features, ["central_boiler", "window", "motion", "power", "presence", "lock", "heating_failure_detection"]],
+      [CORE_MENU_GROUPS.features, ["central_boiler", "window", "motion", "power", "presence", "lock"]],
       ["group.dashboard", ["plugins", "dev_plugins"]],
     ]);
     // A preference of the browser: a page of the tab, not a section of the central configuration, and listed with or without it.
@@ -173,7 +172,7 @@ function createThirdParty(): FakeHost {
 
 describe("the tabs that apply to a thermostat", () => {
   it("show every tab of a thermostat that uses everything", () => {
-    expect(visibleTabs(everything)).toEqual(["main", "type", "presets", "tpi", "valve_regulation", "advanced", "window", "motion", "power", "presence", "sync_device_internal_temp", "lock", "humidity", "heating_failure_detection"]);
+    expect(visibleTabs(everything)).toEqual(["main", "type", "presets", "tpi", "valve_regulation", "advanced", "window", "motion", "power", "presence", "sync_device_internal_temp", "lock", "humidity"]);
   });
 
   it("keep the tabs of the features of a thermostat over a switch in the menu while the features are off", () => {
@@ -189,7 +188,6 @@ describe("the tabs that apply to a thermostat", () => {
       "presence",
       "lock",
       "humidity",
-      "heating_failure_detection",
     ]);
   });
 
@@ -231,9 +229,7 @@ describe("the tabs that apply to a thermostat", () => {
       ["motion", "use_motion_feature"],
       ["power", "use_power_feature"],
       ["presence", "use_presence_feature"],
-      ["auto_start_stop", "use_auto_start_stop_feature"],
       ["sync_device_internal_temp", "sync_device_internal_temp"],
-      ["heating_failure_detection", "use_heating_failure_detection_feature"],
     ]);
   });
 
@@ -242,22 +238,9 @@ describe("the tabs that apply to a thermostat", () => {
     expect(visibleTabs({ thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_valve" })).toContain("tpi");
   });
 
-  it("show the valve regulation and hide the auto start and stop when a climate regulates with a valve", () => {
-    const valve = visibleTabs({ thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_valve", use_auto_start_stop_feature: true });
-    expect(valve).toContain("valve_regulation");
-    expect(valve).not.toContain("auto_start_stop");
-    const plain = visibleTabs({ thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_none", use_auto_start_stop_feature: true });
-    expect(plain).toContain("auto_start_stop");
-    expect(plain).not.toContain("valve_regulation");
-  });
-
-  it("never show the auto start and stop for a thermostat over a switch, even off", () => {
-    expect(visibleTabs({ thermostat_type: "thermostat_over_switch", use_auto_start_stop_feature: true })).not.toContain("auto_start_stop");
-    expect(visibleTabs({ thermostat_type: "thermostat_over_switch" })).not.toContain("auto_start_stop");
-  });
-
-  it("keep the auto start and stop of a climate without valve regulation in the menu while it is off", () => {
-    expect(visibleTabs({ thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_none" })).toContain("auto_start_stop");
+  it("show the valve regulation only when a climate regulates with a valve", () => {
+    expect(visibleTabs({ thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_valve" })).toContain("valve_regulation");
+    expect(visibleTabs({ thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_none" })).not.toContain("valve_regulation");
   });
 
   it("keep the synchronization of the temperature of a climate in the menu while it is off, and never show it for another type", () => {
@@ -271,10 +254,6 @@ describe("the tabs that apply to a thermostat", () => {
     expect(featureStepOf("sync_device_internal_temp", climate, "thermostat")).toBe("type");
     expect(featureStepOf("use_window_feature", climate, "thermostat")).toBe("features");
     expect(featureStepOf("use_central_boiler_feature", { thermostat_type: "thermostat_central_config" }, "central")).toBe("features");
-  });
-
-  it("never show the heating failure detection for a climate without valve regulation, whose features do not offer it", () => {
-    expect(visibleTabs({ thermostat_type: "thermostat_over_climate", auto_regulation_mode: "auto_regulation_none" })).not.toContain("heating_failure_detection");
   });
 });
 

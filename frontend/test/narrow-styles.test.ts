@@ -24,8 +24,6 @@ import { ValveWidget } from "../src/native/widgets/core_valve_regulation.ts";
 import { CentralModeWidget, OutdoorWidget, SummaryWidget } from "../src/native/widgets/core_overview.ts";
 import { BoilerPowerWidget, BoilerWidget } from "../src/native/widgets/core_central_boiler.ts";
 import { HousePowerWidget, OverpoweringWidget } from "../src/native/widgets/core_power.ts";
-import { AutoStartStopWidget } from "../src/native/widgets/core_auto_start_stop.ts";
-import { FailureWidget } from "../src/native/widgets/core_heating_failure.ts";
 import { LockWidget } from "../src/native/widgets/core_lock.ts";
 import { MotionWidget } from "../src/native/widgets/core_motion.ts";
 import { WindowWidget } from "../src/native/widgets/core_window.ts";
@@ -198,9 +196,7 @@ describe("the native widgets of the overview of a thermostat on a phone", () => 
       WindowWidget,
       MotionWidget,
       OverpoweringWidget,
-      AutoStartStopWidget,
       LockWidget,
-      FailureWidget,
       DevicesWidget,
       AutoTpiWidget,
       BoilerDemandWidget,

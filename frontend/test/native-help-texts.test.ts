@@ -44,10 +44,6 @@ const DIAGRAM_FIELDS = [
   "safety_min_on_percent",
   "safety_default_on_percent",
   "manual_override_duration_min",
-  "heating_failure_threshold",
-  "cooling_failure_threshold",
-  "heating_failure_detection_delay",
-  "temperature_change_tolerance",
   "underlying_entity_ids",
 ];
 

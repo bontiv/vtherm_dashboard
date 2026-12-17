@@ -28,13 +28,11 @@ export const FLOW_TABS = [
   "motion",
   "power",
   "presence",
-  "auto_start_stop",
   "valve_regulation",
   "sync_device_internal_temp",
   "advanced",
   "lock",
   "humidity",
-  "heating_failure_detection",
 ] as const;
 
 /** A tab of the flow. */
@@ -108,11 +106,7 @@ export interface Deprecation {
 }
 
 /** The add-ons of the catalog that replace the deprecated features of the core. */
-export const REPLACING_ADDONS = {
-  autoStartStop: "jmcollin78/vtherm_auto_start_stop",
-  heatingFailure: "jmcollin78/vtherm_heating_failure_detection",
-  climateReplication: "jmcollin78/vtherm_climate_replication",
-} as const;
+export const REPLACING_ADDONS: Record<string, string> = {};
 
 /** Why a tab is off: by its own values, or by the central values that it uses. */
 export type OffState = "off" | "inherited_off";
@@ -179,7 +173,6 @@ export const ADVANCED_FIELDS: ReadonlySet<string> = new Set([
   "heater_keep_alive",
   "vswitch_on_command",
   "vswitch_off_command",
-  "auto_fan_mode",
   "auto_regulation_use_device_temp",
   // TPI and Auto TPI.
   "minimal_activation_delay",
@@ -195,9 +188,6 @@ export const ADVANCED_FIELDS: ReadonlySet<string> = new Set([
   // Advanced.
   "safety_min_on_percent",
   "repair_incorrect_state",
-  // Heating failure detection.
-  "temperature_change_tolerance",
-  "failure_detection_enable_template",
   // Lock.
   "lock_code",
   "auto_relock_sec",
@@ -319,8 +309,6 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
       return { base: [type === SWITCH ? "build_step_thermostat_switch_schema" : type === VALVE ? "build_step_thermostat_valve_schema" : "STEP_THERMOSTAT_CLIMATE"] };
     },
     applies: (_values, kind) => kind === "thermostat",
-    // The switch "Follow underlying temp change" of a thermostat over a climate is replaced by the plugin of climate replication.
-    deprecation: (values, kind) => (kind === "thermostat" && thermostatTypeOf(values) === CLIMATE ? { addon: REPLACING_ADDONS.climateReplication } : undefined),
   },
   {
     plugin: "core_tpi",
@@ -388,14 +376,6 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
     applies: (values) => isOn(values, "use_presence_feature"),
   },
   {
-    plugin: "core_auto_start_stop",
-    tab: "auto_start_stop",
-    feature: "use_auto_start_stop_feature",
-    thermostat: fixed({ base: ["STEP_AUTO_START_STOP"] }),
-    applies: (values, kind) => kind === "thermostat" && thermostatTypeOf(values) === CLIMATE && !usesValveRegulation(values) && isOn(values, "use_auto_start_stop_feature"),
-    deprecation: () => ({ addon: REPLACING_ADDONS.autoStartStop }),
-  },
-  {
     plugin: "core_valve_regulation",
     tab: "valve_regulation",
     thermostat: fixed({ base: ["STEP_VALVE_REGULATION"] }),
@@ -438,15 +418,6 @@ export const TAB_DEFINITIONS: readonly TabDefinition[] = [
     thermostat: fixed({ base: ["STEP_HUMIDITY_DATA_SCHEMA"] }),
     applies: (_values, kind) => kind === "thermostat",
     off: (values) => (valueOf(values, "STEP_HUMIDITY_DATA_SCHEMA", "use_humidity_feature") === true ? undefined : "off"),
-  },
-  {
-    plugin: "core_heating_failure",
-    tab: "heating_failure_detection",
-    feature: "use_heating_failure_detection_feature",
-    thermostat: fixed({ base: ["STEP_HEATING_FAILURE_DETECTION_SCHEMA"], inherit: "use_heating_failure_detection_central_config", specific: ["STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA"] }),
-    central: fixed({ base: ["STEP_CENTRAL_HEATING_FAILURE_DETECTION_SCHEMA"] }),
-    applies: (values) => isOn(values, "use_heating_failure_detection_feature"),
-    deprecation: () => ({ addon: REPLACING_ADDONS.heatingFailure }),
   },
 ];
 
@@ -566,11 +537,9 @@ export const MENU_ORDER: readonly { readonly tab: FlowTab; readonly group: MenuG
   { tab: "motion", group: "features" },
   { tab: "power", group: "features" },
   { tab: "presence", group: "features" },
-  { tab: "auto_start_stop", group: "features" },
   { tab: "sync_device_internal_temp", group: "features" },
   { tab: "lock", group: "features" },
   { tab: "humidity", group: "features" },
-  { tab: "heating_failure_detection", group: "features" },
 ];
 
 /** The group of a tab in the menus. */

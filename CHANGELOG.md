@@ -8,26 +8,29 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.5.0-beta1]
+First beta of the 0.5.0 line, compatible with Versatile Thermostat 13.xx, with breaking changes due to core features being removed and
+replaced by dedicated plugins.
+
 ### Changed
-- **BREAKING**: Configuration editing now targets Versatile Thermostat `>=13.0,<14.0` (configuration version `2.6`) instead of
+- **BREAKING**: Configuration editing now targets Versatile Thermostat `>=13.0,<14.0` (V13.xx, configuration version `2.6`) instead of
   `>=10.6.6,<13.0`. Configurations of Versatile Thermostat 10.x, 11.x, and 12.x become read-only in this dashboard line (use
-  `vtherm_dashboard` 0.4.x to keep editing them), while Versatile Thermostat 13.x (including pre-releases) is editable.
-- **BREAKING**: Remove the native UI plugin `core_auto_start_stop` (its configuration tab `core_auto_start_stop.tab.main`, overview
-  widget `core_auto_start_stop.widget.auto_start_stop`, and config-flow step `auto_start_stop`), following Versatile Thermostat 13.0.0's
-  removal of the core auto-start/stop feature. Use the `jmcollin78/vtherm_auto_start_stop` plugin instead, which ships its own
-  configuration tab and overview widget. The HVAC reason icons and texts (`hvac_off_auto_start_stop`, `hvac_fan_only_auto_start_stop`,
-  `hvac_dry_auto_start_stop`) remain supported by `core.widget.mode` and `core.widget.alerts` for `vtherm_auto_start_stop`.
-- **BREAKING**: Remove the native UI plugin `core_heating_failure` (its thermostat and central configuration tabs
-  `core_heating_failure.tab.main` and `core_heating_failure.general.main`, its overview widget `core_heating_failure.widget.failure`,
-  its deprecation notice, and config-flow step `heating_failure_detection`), delegating heating failure detection to the
-  `jmcollin78/vtherm_heating_failure_detection` plugin. Active heating and cooling failure alerts from
-  `heating_failure_detection_manager` remain supported by `core.widget.summary`, and `"failure"` remains exported in `DIAGRAM_IDS` of
-  `@vtherm/dashboard-sdk`.
-- Remove the obsolete deprecation notice for the `"Follow underlying temp change"` switch from the **Underlyings** section of a
-  climate thermostat (`core.tab.type`), following Versatile Thermostat 13's removal of that core switch in favor of
-  `jmcollin78/vtherm_climate_replication`.
-- **BREAKING**: Remove the `auto_fan_mode` field from the **Underlyings** section of a climate thermostat (`core.tab.type`), following
-  Versatile Thermostat 13's removal of built-in auto-fan control in favor of `jmcollin78/vtherm_auto_fan_extended`.
+  `vtherm_dashboard` 0.4.x to keep editing them), while Versatile Thermostat 13.xx (including pre-releases) is editable.
+- **BREAKING**: Core features removed from Versatile Thermostat 13 are no longer built into the dashboard and are replaced by dedicated
+  plugins:
+  - Remove the native UI plugin `core_auto_start_stop` (its configuration tab `core_auto_start_stop.tab.main`, overview widget
+    `core_auto_start_stop.widget.auto_start_stop`, and config-flow step `auto_start_stop`). Install `jmcollin78/vtherm_auto_start_stop`
+    instead; the HVAC reason icons and texts (`hvac_off_auto_start_stop`, `hvac_fan_only_auto_start_stop`, `hvac_dry_auto_start_stop`)
+    remain supported by `core.widget.mode` and `core.widget.alerts`.
+  - Remove the native UI plugin `core_heating_failure` (its thermostat and central configuration tabs
+    `core_heating_failure.tab.main` and `core_heating_failure.general.main`, overview widget `core_heating_failure.widget.failure`,
+    deprecation notice, and config-flow step `heating_failure_detection`). Install `jmcollin78/vtherm_heating_failure_detection`
+    instead; active heating and cooling failure alerts from `heating_failure_detection_manager` remain supported by
+    `core.widget.summary`, and `"failure"` remains exported in `DIAGRAM_IDS` of `@vtherm/dashboard-sdk`.
+  - Remove the `auto_fan_mode` field from the **Underlyings** section of a climate thermostat (`core.tab.type`). Install
+    `jmcollin78/vtherm_auto_fan_extended` instead.
+  - Remove the obsolete deprecation notice for the `"Follow underlying temp change"` switch from the **Underlyings** section of a
+    climate thermostat (`core.tab.type`), replaced by `jmcollin78/vtherm_climate_replication`.
 
 ### Fixed
 - The **Equipment** widget of a thermostat over a switch no longer shows "Expected active, off" while its switches are off during the
@@ -36,6 +39,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - The dashboard no longer stays on "The plugins could not be loaded: Connection lost" after the tab comes back from the background
   (issue #66). It says that it is reconnecting to Home Assistant, loads the plugins again when the connection is ready and Home
   Assistant runs, and shows a **Retry** button when the load fails.
+
+### For contributors
+- The HACS action in CI runs every check, including `brands` (PR #69).
+- `external-refs.txt` targets Versatile Thermostat `13.0.0-alpha1`, and `frontend/test/diagrams.test.ts` exempts the legacy SDK
+  `failure` diagram from checking `feature_heating_failure_detection_manager.py` in Versatile Thermostat 13.
 
 ### For plugin authors
 - The native plugin `core_auto_start_stop` and its contributions (`core_auto_start_stop.tab.main` and

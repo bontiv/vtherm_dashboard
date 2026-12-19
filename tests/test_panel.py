@@ -47,6 +47,16 @@ async def test_frontend_module_is_served(setup_dashboard, hass_client) -> None:
     assert "vtherm-dashboard-panel" in await response.text()
 
 
+async def test_holm_fx_asset_is_served(setup_dashboard, hass_client) -> None:
+    """The HOLM FX card runtime is served from the integration static path."""
+    await setup_dashboard()
+
+    client = await hass_client()
+    response = await client.get(f"{STATIC_URL}/holm-fx-card.js")
+    assert response.status == 200
+    assert "holm-fx-card" in await response.text()
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
@@ -95,8 +105,8 @@ async def test_the_development_server_replaces_the_build(hass: HomeAssistant, tm
     assert panel_config.sidebar_title == "Versatile Thermostat"
     assert panel_config.config["_panel_custom"]["name"] == "vtherm-dashboard-panel"
     assert "loaded from the development server http://localhost:5198" in caplog.text
-    # The built files are not served: the folder may not exist.
-    assert not hass.data.get(f"{DOMAIN}_static_registered")
+    # The development module replaces the build, but the static HOLM FX asset is still served.
+    assert hass.data.get(f"{DOMAIN}_static_registered") is True
 
 
 async def test_the_panel_stays_for_administrators_with_the_development_server(hass: HomeAssistant, tmp_path, monkeypatch, hass_ws_client, hass_read_only_access_token) -> None:

@@ -49,7 +49,7 @@ import { NARROW_QUERY, narrowStyles } from "./components/narrow-styles.ts";
 import { fetchPluginList } from "./plugin-list.ts";
 import type { DevelopmentEntry } from "./plugin-list.ts";
 import { announceUpdate } from "./update-notice.ts";
-import { APPEARANCE_ATTRIBUTE, appearanceStyles, keepAppearance, readAppearance } from "./components/appearance.ts";
+import { APPEARANCE_ATTRIBUTE, appearanceStyles, keepAppearance, keepHvacAnimations, readAppearance, readHvacAnimations } from "./components/appearance.ts";
 import type { Appearance } from "./components/appearance.ts";
 
 /** The tag name of the panel. The integration registers the panel with this name. */
@@ -102,6 +102,7 @@ export class VThermDashboardPanel extends LitElement {
     saveNotice: { state: true },
     configRevision: { state: true },
     appearance: { type: String, reflect: true, attribute: APPEARANCE_ATTRIBUTE },
+    hvacAnimations: { type: Boolean, state: true },
   };
 
   static override styles = [
@@ -321,6 +322,9 @@ export class VThermDashboardPanel extends LitElement {
   /** The appearance of the dashboard: the palette of Versatile Thermostat, or the theme of Home Assistant. */
   declare appearance: Appearance;
 
+  /** Whether animated backgrounds are enabled on thermostat tiles in this browser. */
+  declare hvacAnimations: boolean;
+
   /** The configurations and their drafts, once the panel started. */
   session: ConfigSession | undefined;
 
@@ -373,6 +377,7 @@ export class VThermDashboardPanel extends LitElement {
     this.saveNotice = undefined;
     this.configRevision = 0;
     this.appearance = readAppearance();
+    this.hvacAnimations = readHvacAnimations();
     this.language = createLanguageController(
       () => [shell, diagramTexts, ...(this.loaded?.registry.translations() ?? [])],
       () => {
@@ -566,6 +571,15 @@ export class VThermDashboardPanel extends LitElement {
     }
     this.appearance = chosen;
     keepAppearance(chosen);
+  };
+
+  private readonly onHvacAnimationsSelect = (event: CustomEvent<boolean>): void => {
+    event.stopPropagation();
+    if (typeof event.detail !== "boolean") {
+      return;
+    }
+    this.hvacAnimations = event.detail;
+    keepHvacAnimations(event.detail);
   };
 
   private readonly onBeforeUnload = (event: BeforeUnloadEvent): void => {
@@ -1123,7 +1137,7 @@ export class VThermDashboardPanel extends LitElement {
     if (entry.hook !== "thermostat_config" && entry.hook !== "general_config") {
       const central = entry.id === CORE_OVERVIEW_ID ? this.centralContext() : undefined;
       // The page "Appearance" shows the appearance that the panel holds, and sends the choice back with an event.
-      const appearance = entry.id === APPEARANCE_PAGE_ID ? { appearance: this.appearance } : {};
+      const appearance = entry.id === APPEARANCE_PAGE_ID ? { appearance: this.appearance, hvacAnimations: this.hvacAnimations } : {};
       return { hass, narrow: this.compact, language: String(this.languageVersion), subpath: this.currentRoute.rest, ...(central === undefined ? {} : { central }), ...appearance };
     }
     const entryId = entry.hook === "thermostat_config" ? this.thermostatKey(thermostat) : this.centralKey();
@@ -1214,7 +1228,7 @@ export class VThermDashboardPanel extends LitElement {
 
   private renderBody(model: NavigationModel): TemplateResult {
     if (model.mode === "list") {
-      return html`<vtherm-thermostat-list .thermostats=${this.thermostats} .hass=${this.hass} .language=${String(this.languageVersion)}></vtherm-thermostat-list>`;
+      return html`<vtherm-thermostat-list .thermostats=${this.thermostats} .hass=${this.hass} .language=${String(this.languageVersion)} .hvacAnimations=${this.hvacAnimations}></vtherm-thermostat-list>`;
     }
     if (model.mode === "type") {
       return this.renderTypeChoice();
@@ -1356,7 +1370,11 @@ export class VThermDashboardPanel extends LitElement {
       ${this.renderLeaveDialog()}
       <div class="body">
         ${!this.compact && hasMenu ? html`<aside>${this.renderMenu(model)}</aside>` : undefined}
-        <main ?inert=${this.compact && hasMenu && this.drawerOpen} @vtherm-appearance-select=${this.onAppearanceSelect}>${this.renderBody(model)}</main>
+        <main
+          ?inert=${this.compact && hasMenu && this.drawerOpen}
+          @vtherm-appearance-select=${this.onAppearanceSelect}
+          @vtherm-hvac-animations-select=${this.onHvacAnimationsSelect}
+        >${this.renderBody(model)}</main>
         ${this.compact && hasMenu && this.drawerOpen
           ? html`<div class="drawer">
               ${this.renderMenu(model)}

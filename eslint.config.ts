@@ -25,7 +25,7 @@ export function externalIgnores(env: Readonly<Record<string, string | undefined>
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/coverage/**", "custom_components/**/www/**", "examples/**/www/**", ...externalIgnores(), "config/**", ".venv/**", "docs/reference/**"],
+    ignores: ["**/node_modules/**", "**/dist/**", "**/coverage/**", "custom_components/**/www/**", "frontend/public/holm-fx-card.js", "examples/**/www/**", ...externalIgnores(), "config/**", ".venv/**", "docs/reference/**"],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,

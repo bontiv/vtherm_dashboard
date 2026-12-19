@@ -27,16 +27,15 @@ async def async_register_panel(hass: HomeAssistant, dev_server: str | None = Non
     Raises:
         ConfigEntryError: The frontend has not been built, and no development server is given.
     """
+    if not hass.data.get(_STATIC_REGISTERED):
+        await hass.http.async_register_static_paths([StaticPathConfig(STATIC_URL, str(WWW_DIR), cache_headers=False)])
+        hass.data[_STATIC_REGISTERED] = True
+
     if dev_server is not None:
         module_url = f"{dev_server}/{DEV_PANEL_MODULE}"
     else:
         if not (WWW_DIR / FRONTEND_MODULE).is_file():
             raise ConfigEntryError(f"The frontend module {WWW_DIR / FRONTEND_MODULE} is missing. Build the frontend, or install a release archive")
-
-        # A static path cannot be removed, so it is registered once per Home Assistant run.
-        if not hass.data.get(_STATIC_REGISTERED):
-            await hass.http.async_register_static_paths([StaticPathConfig(STATIC_URL, str(WWW_DIR), cache_headers=False)])
-            hass.data[_STATIC_REGISTERED] = True
 
         integration = await async_get_integration(hass, DOMAIN)
         module_url = f"{STATIC_URL}/{FRONTEND_MODULE}?v={integration.version}"

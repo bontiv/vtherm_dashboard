@@ -298,6 +298,60 @@ describe("the tiles of the thermostats", () => {
     expect(css).toMatch(/\.name\s*\{[^}]*overflow-wrap: anywhere/);
   });
 
+  it("maps active HVAC actions to heating, cooling, and fan animations", async () => {
+    const heat: ThermostatInfo = { ...salon, id: "heat", name: "Heat", climateEntityId: "climate.heat" };
+    const preheat: ThermostatInfo = { ...salon, id: "preheat", name: "Preheat", climateEntityId: "climate.preheat" };
+    const cool: ThermostatInfo = { ...salon, id: "cool", name: "Cool", climateEntityId: "climate.cool" };
+    const fan: ThermostatInfo = { ...salon, id: "fan", name: "Fan", climateEntityId: "climate.fan" };
+    const fanOnly: ThermostatInfo = { ...salon, id: "fan-only", name: "Fan only", climateEntityId: "climate.fan-only" };
+    const list = await mountList(
+      [heat, preheat, cool, fan, fanOnly],
+      live({
+        "climate.heat": { state: "heat", attributes: { hvac_action: "heating" } },
+        "climate.preheat": { state: "heat", attributes: { hvac_action: "preheating" } },
+        "climate.cool": { state: "cool", attributes: { hvac_action: "cooling" } },
+        "climate.fan": { state: "fan", attributes: { hvac_action: "fan" } },
+        "climate.fan-only": { state: "fan_only", attributes: { hvac_action: "fan_only" } },
+      }),
+    );
+    expect(tile(list, "Heat").querySelector("holm-fx-card")?.getAttribute("data-ambiance")).toBe("flammes");
+    expect(tile(list, "Preheat").querySelector("holm-fx-card")?.getAttribute("data-ambiance")).toBe("flammes");
+    expect(tile(list, "Cool").querySelector("holm-fx-card")?.getAttribute("data-ambiance")).toBe("givre");
+    expect(tile(list, "Fan").querySelector("holm-fx-card")?.getAttribute("data-ambiance")).toBe("vent");
+    expect(tile(list, "Fan only").querySelector("holm-fx-card")?.getAttribute("data-ambiance")).toBe("vent");
+  });
+
+  it("does not animate idle, off, unavailable, unknown, or alert states", async () => {
+    const idle: ThermostatInfo = { ...salon, id: "idle", name: "Idle", climateEntityId: "climate.idle" };
+    const off: ThermostatInfo = { ...salon, id: "off", name: "Off", climateEntityId: "climate.off" };
+    const unavailable: ThermostatInfo = { ...salon, id: "unavailable", name: "Unavailable", climateEntityId: "climate.unavailable" };
+    const alert: ThermostatInfo = { ...salon, id: "alert", name: "Alert", climateEntityId: "climate.alert" };
+    const list = await mountList(
+      [idle, off, unavailable, alert],
+      live({
+        "climate.idle": { state: "heat", attributes: { hvac_action: "idle" } },
+        "climate.off": { state: "off", attributes: { hvac_action: "heating" } },
+        "climate.unavailable": { state: "unavailable", attributes: { hvac_action: "heating" } },
+        "climate.alert": { state: "heat", attributes: { hvac_action: "heating", heating_failure_detection_manager: { heating_failure_state: "on" } } },
+      }),
+    );
+    for (const name of ["Idle", "Off", "Unavailable", "Alert"]) {
+      const card = tile(list, name).querySelector("ha-card, div.tile-card");
+      expect(card?.querySelector("holm-fx-card")).toBeNull();
+    }
+  });
+
+  it("can disable active HVAC animations and keeps the reduced-motion CSS guard", async () => {
+    const list = await mountList([salon], live({ "climate.salon": heating }));
+    list.hvacAnimations = false;
+    await list.updateComplete;
+    expect(tile(list, "Salon").querySelector("holm-fx-card")).toBeNull();
+
+    const css = (VThermThermostatList.styles as unknown as { cssText?: string }[]).map((style) => style.cssText ?? "").join("\n");
+    expect(css).toMatch(/\.tile-card > holm-fx-card\s*\{[^}]*position: absolute[^}]*z-index: 0/);
+    expect(css).toMatch(/\.tile-card > \*\s*\{[^}]*z-index: 1/);
+  });
+
   it("carry the mode on the top border and the action in the background, on two separate channels", async () => {
     const list = await mountList([salon], live({ "climate.salon": heating }));
     const card = tile(list, "Salon").querySelector("ha-card, div.tile-card") as HTMLElement;

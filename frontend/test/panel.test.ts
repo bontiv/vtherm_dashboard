@@ -8,7 +8,7 @@ import manifest from "../../custom_components/vtherm_dashboard/manifest.json" wi
 import { cleanup, find, findAll, mountPanel, nativePlugins, page, plugin, serverAnswer, thermostats } from "./support/dashboard-harness.ts";
 import { settle } from "./support/dashboard-harness.ts";
 import type { TestPlugin } from "./support/dashboard-harness.ts";
-import { APPEARANCE_SELECT_EVENT } from "../src/components/appearance.ts";
+import { APPEARANCE_SELECT_EVENT, HVAC_ANIMATIONS_SELECT_EVENT, HVAC_ANIMATIONS_STORAGE_KEY, readHvacAnimations } from "../src/components/appearance.ts";
 import { defineCorePages } from "../src/native/core-pages.ts";
 import { APPEARANCE_PAGE_ID } from "../src/native/native-plugin.ts";
 import type { VThermDashboardPanel } from "../src/panel.ts";
@@ -411,7 +411,7 @@ describe("the Appearance page", () => {
     const { panel } = await mountPanel({ plugins: withAppearance(), path: PATH });
     expect(radios(panel).map((input) => input.value)).toEqual(["vtherm", "home-assistant"]);
     const root = pageOf(panel).shadowRoot as ShadowRoot;
-    expect(texts(findAll(root, "label"))).toEqual(["VTherm colors", "Home Assistant theme"]);
+    expect(texts(findAll(root, "label"))).toEqual(["VTherm colors", "Home Assistant theme", "Thermostat tile animations"]);
     expect(find(root, '[role="radiogroup"] legend')?.textContent?.trim()).toBe("Color theme");
     expect(find(root, ".help")?.textContent).toContain("this browser only");
   });
@@ -462,11 +462,47 @@ describe("the Appearance page", () => {
   });
 
   it("falls back to the VTherm palette when the browser refuses the storage", async () => {
-    vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+    const getItem = vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
       throw new Error("denied");
     });
     const { panel } = await mountPanel();
     expect(panel.getAttribute("appearance")).toBe("vtherm");
+    getItem.mockRestore();
+  });
+
+  it("defaults thermostat tile animations to enabled and persists disable and enable choices", async () => {
+    expect(readHvacAnimations()).toBe(true);
+    const { panel } = await mountPanel({ plugins: withAppearance(), path: PATH });
+    const control = find(pageOf(panel).shadowRoot as ShadowRoot, "#hvac-animations") as HTMLElement & { checked: boolean };
+    expect(control.checked).toBe(true);
+
+    control.checked = false;
+    control.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle(panel as never);
+    expect((panel as VThermDashboardPanel).hvacAnimations).toBe(false);
+    expect(window.localStorage.getItem(HVAC_ANIMATIONS_STORAGE_KEY)).toBe("false");
+
+    control.checked = true;
+    control.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle(panel as never);
+    expect((panel as VThermDashboardPanel).hvacAnimations).toBe(true);
+    expect(window.localStorage.getItem(HVAC_ANIMATIONS_STORAGE_KEY)).toBe("true");
+  });
+
+  it("loads an unknown thermostat tile animation value as enabled", async () => {
+    window.localStorage.setItem(HVAC_ANIMATIONS_STORAGE_KEY, "nonsense");
+    expect(readHvacAnimations()).toBe(true);
+  });
+
+  it("sends the thermostat tile animation choice as a typed event", async () => {
+    const { panel } = await mountPanel({ plugins: withAppearance(), path: PATH });
+    const received: boolean[] = [];
+    panel.addEventListener(HVAC_ANIMATIONS_SELECT_EVENT, (event) => received.push((event as CustomEvent<boolean>).detail), { capture: true });
+    const control = find(pageOf(panel).shadowRoot as ShadowRoot, "#hvac-animations") as HTMLElement & { checked: boolean };
+    control.checked = false;
+    control.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle(panel as never);
+    expect(received).toEqual([false]);
   });
 });
 

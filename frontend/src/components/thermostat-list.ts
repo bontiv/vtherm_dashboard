@@ -6,6 +6,8 @@ import { CORE_TOP_TABS } from "@vtherm/dashboard-sdk";
 import type { Hass } from "@vtherm/dashboard-sdk";
 import type { ThermostatInfo } from "../navigation.ts";
 import { t } from "../shell-translations.ts";
+import { thermostatAlertsOf } from "../thermostat-alerts.ts";
+import type { ThermostatAlertCode, ThermostatAlertSummary } from "../thermostat-alerts.ts";
 import { groupByArea, groupByFloor, hasFloor, hasNoArea } from "../thermostat-areas.ts";
 import type { AreaGroup, FloorGroup, HassAreas } from "../thermostat-areas.ts";
 import { followLink } from "./events.ts";
@@ -36,6 +38,17 @@ const GROUPING_LABELS = {
   area: "shell.thermostats.grouping.area",
   name: "shell.thermostats.grouping.name",
 } as const satisfies Record<Grouping, string>;
+
+/** The translated label of each canonical alert shown on a thermostat tile. */
+const ALERT_LABELS = {
+  safety_detected: "shell.thermostats.alert.safety_detected",
+  heating_failure: "shell.thermostats.alert.heating_failure",
+  cooling_failure: "shell.thermostats.alert.cooling_failure",
+  underlying_unavailable: "shell.thermostats.alert.underlying_unavailable",
+  overpowering_detected: "shell.thermostats.alert.overpowering_detected",
+  not_ready: "shell.thermostats.alert.not_ready",
+  inhibition: "shell.thermostats.alert.inhibition",
+} as const satisfies Record<ThermostatAlertCode, string>;
 
 /** A tile of the list: a thermostat, with the room it is in when the list shows it on the tile. */
 interface TileItem {
@@ -76,6 +89,8 @@ export interface TileState {
   readonly modeVisual: ModeVisual;
   /** The background of the tile: the `hvac_action`, folded into its tint. */
   readonly actionVisual: ActionVisual;
+  /** Active alerts of the thermostat, or undefined when none is active. */
+  readonly alerts: ThermostatAlertSummary | undefined;
 }
 
 /** The states of Home Assistant, as far as a tile reads them. */
@@ -146,6 +161,7 @@ export function tileState(states: States | undefined, entityId: string | null | 
     mode: entity.state,
     modeVisual: modeVisual(entity.state),
     actionVisual: actionVisual(entity.state, reported),
+    alerts: thermostatAlertsOf(entity),
   };
 }
 
@@ -383,9 +399,59 @@ export class VThermThermostatList extends LitElement {
     .tile-card.action-off {
       background-color: var(--vtherm-idle-surface);
     }
-    /* A thermostat that is off is muted, and a thermostat without a readable state is drawn as an alert. */
-    .tile-card.action-off {
+    /* A thermostat that is off is muted unless an alert is active; a thermostat without a readable state is drawn as unavailable. */
+    .tile-card.action-off:not(.alert-error):not(.alert-warning) {
       opacity: 0.82;
+    }
+    .tile-card.alert-error,
+    div.tile-card.alert-error {
+      border: 2px solid var(--vtherm-alert-error-border);
+      border-top: 3px solid var(--vtherm-alert-error-border);
+    }
+    .tile-card.alert-warning,
+    div.tile-card.alert-warning {
+      border: 2px solid var(--vtherm-alert-warning-border);
+      border-top: 3px solid var(--vtherm-alert-warning-border);
+    }
+    a.tile:hover .tile-card.alert-error {
+      border-color: var(--vtherm-alert-error-border);
+    }
+    a.tile:hover .tile-card.alert-warning {
+      border-color: var(--vtherm-alert-warning-border);
+    }
+    ul.tile-alerts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    li.tile-alert {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+      box-sizing: border-box;
+      padding: 2px 8px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: ${unsafeCSS(SURFACE_RADIUS)};
+      overflow-wrap: anywhere;
+    }
+    li.tile-alert ha-icon {
+      flex: 0 0 auto;
+      --mdc-icon-size: 16px;
+    }
+    li.tile-alert.severity-error {
+      color: var(--vtherm-alert-error-ink);
+      background-color: var(--vtherm-alert-error-surface);
+      border: 1px solid var(--vtherm-alert-error-border);
+    }
+    li.tile-alert.severity-warning {
+      color: var(--vtherm-alert-warning-ink);
+      background-color: var(--vtherm-alert-warning-surface);
+      border: 1px solid var(--vtherm-alert-warning-border);
     }
     .tile-card.state-unavailable {
       border-style: dashed;
@@ -484,15 +550,24 @@ export class VThermThermostatList extends LitElement {
       ${state.action === undefined
         ? undefined
         : html`<div class="action ${state.action}"><span class="dot ${state.action}" aria-hidden="true"></span>${t(`shell.thermostats.action.${state.action}`)}</div>`}
-      ${preset === undefined ? undefined : html`<div class="preset">${preset}</div>`}`;
+      ${preset === undefined ? undefined : html`<div class="preset">${preset}</div>`}
+      ${state.alerts === undefined
+        ? undefined
+        : html`<ul class="tile-alerts" role="alert" aria-label=${t("shell.thermostats.alert.list")}>
+            ${state.alerts.items.map(
+              (alert) =>
+                html`<li class="tile-alert severity-${alert.severity}" data-code=${alert.code}>${renderIcon(alert.icon)}<span>${t(ALERT_LABELS[alert.code])}</span></li>`,
+            )}
+          </ul>`}`;
   }
 
   /**
-   * The card of a tile: `ha-card`, or a plain card when it is not defined. Its classes carry the two channels of the tile: the mode on
-   * the top border, the action in the background. An unavailable tile keeps its alert class.
+   * The card of a tile: `ha-card`, or a plain card when it is not defined. Its classes carry the mode on the top border, the action in
+   * the background, and the highest active alert severity when an alert is present. An unavailable tile keeps its unavailable class.
    */
   private card(content: TemplateResult, state: TileState | undefined): TemplateResult {
-    const className = state === undefined ? "tile-card state-unavailable" : `tile-card mode-${state.modeVisual} action-${state.actionVisual}`;
+    const alertClass = state?.alerts === undefined ? "" : ` alert-${state.alerts.severity}`;
+    const className = state === undefined ? "tile-card state-unavailable" : `tile-card mode-${state.modeVisual} action-${state.actionVisual}${alertClass}`;
     return isDefined("ha-card") ? html`<ha-card class=${className}>${content}</ha-card>` : html`<div class=${className}>${content}</div>`;
   }
 

@@ -10,6 +10,7 @@ import type { TemplateResult } from "lit";
 import { MISSING, formatNumber, temperatureUnit, withUnit } from "../../components/overview/format.ts";
 import type { StateTone } from "../../components/overview/state-icon.ts";
 import type { WidgetCardStatus } from "../../components/overview/widget-card.ts";
+import { thermostatAlertsOf } from "../../thermostat-alerts.ts";
 import { WIDGET_IDS } from "./ids.ts";
 import { NativeWidget, defineWidget, existingThermostat, widgetStyles } from "./native-widget.ts";
 import { climateAttributes as read, isUnavailable, sensorOf } from "./runtime.ts";
@@ -122,11 +123,17 @@ export class ModeWidget extends NativeWidget {
   }
 }
 
-/** The messages that are alerts: drawn with the color of a warning. The others inform. */
-const WARNING_MESSAGES = new Set(["overpowering_detected", "safety_detected", "not_initialized", "underlying_unavailable", "hvac_off_safety_detection", "hvac_off_inhibition"]);
+/** The messages that are critical alerts: drawn with the color of an error. */
+const ERROR_MESSAGES = new Set(["safety_detected", "underlying_unavailable", "hvac_off_safety_detection", "heating_failure", "cooling_failure"]);
+/** The messages that are operational warnings: drawn with the color of a warning. The others inform. */
+const WARNING_MESSAGES = new Set(["overpowering_detected", "not_initialized", "not_ready", "inhibition", "hvac_off_inhibition"]);
 const MESSAGE_ICONS: Readonly<Record<string, string>> = {
   overpowering_detected: "mdi:flash-alert",
   safety_detected: "mdi:shield-alert",
+  heating_failure: "mdi:radiator-off",
+  cooling_failure: "mdi:snowflake-off",
+  not_ready: "mdi:progress-alert",
+  inhibition: "mdi:hand-back-left-off",
   target_temp_window_eco: "mdi:window-open-variant",
   target_temp_window_frost: "mdi:window-open-variant",
   target_temp_power: "mdi:flash-alert",
@@ -166,6 +173,12 @@ export class AlertsWidget extends NativeWidget {
   now: () => number = Date.now;
 
   private messageText(code: string): string {
+    if (code === "heating_failure" || code === "cooling_failure" || code === "not_ready") {
+      return this.text(`widget.alerts.${code}`);
+    }
+    if (code === "inhibition") {
+      return this.text("widget.alerts.inhibited");
+    }
     if (this.knows(`widget.alerts.message.${code}`)) {
       return this.text(`widget.alerts.message.${code}`);
     }
@@ -186,26 +199,38 @@ export class AlertsWidget extends NativeWidget {
   protected override render(): TemplateResult {
     const { climate } = this.runtime;
     const messages = read.messages(climate);
-    const notInitialized = read.notInitialized(climate);
-    const unavailable = read.unavailableUnderlyings(climate);
-    const inhibition = read.inhibition(climate);
-    const tooltipOf = (code: string) => (code === "not_initialized" ? notInitialized.join(", ") : code === "underlying_unavailable" ? unavailable.join(", ") : "");
+    const active = thermostatAlertsOf(climate);
+    const notInitialized = active?.notInitializedEquipment ?? read.notInitialized(climate);
+    const unavailable = active?.unavailableEquipment ?? read.unavailableUnderlyings(climate);
+    const tooltipOf = (code: string) =>
+      code === "not_initialized" || code === "not_ready"
+        ? notInitialized.join(", ")
+        : code === "underlying_unavailable"
+          ? unavailable.join(", ")
+          : code === "inhibition"
+            ? active?.inhibitionTooltip ?? ""
+            : "";
+    const toneOf = (code: string): StateTone => (ERROR_MESSAGES.has(code) ? "error" : WARNING_MESSAGES.has(code) ? "warning" : "normal");
     const alerts: { readonly code: string; readonly icon: string; readonly label: string; readonly tooltip: string; readonly tone: StateTone }[] = messages.map((code) => ({
       code,
       icon: MESSAGE_ICONS[code] ?? GENERIC_ICON,
       label: this.messageText(code),
       tooltip: tooltipOf(code),
-      tone: WARNING_MESSAGES.has(code) ? "warning" : "normal",
+      tone: toneOf(code),
     }));
-    // The lists of the equipment are shown even when Versatile Thermostat gives no message for them.
-    if (read.isReady(climate) === false && !messages.includes("not_initialized")) {
-      alerts.push({ code: "not_ready", icon: "mdi:progress-alert", label: this.text("widget.alerts.not_ready"), tooltip: notInitialized.join(", "), tone: "warning" });
-    }
-    if (unavailable.length > 0 && !messages.includes("underlying_unavailable")) {
-      alerts.push({ code: "underlying_unavailable", icon: MESSAGE_ICONS["underlying_unavailable"] as string, label: this.messageText("underlying_unavailable"), tooltip: unavailable.join(", "), tone: "warning" });
-    }
-    if (inhibition?.inhibited === true) {
-      alerts.push({ code: "inhibition", icon: "mdi:hand-back-left-off", label: this.text("widget.alerts.inhibited"), tooltip: [inhibition.commandGate, inhibition.lastErrorCode].filter((part) => part !== undefined).join(" · "), tone: "warning" });
+    // Append active alerts from the shared evaluator that are not already represented by an entry in `messages`.
+    for (const item of active?.items ?? []) {
+      if (item.code === "safety_detected" && !messages.includes("safety_detected")) {
+        alerts.push({ code: item.code, icon: item.icon, label: this.messageText("safety_detected"), tooltip: "", tone: item.severity });
+      } else if ((item.code === "heating_failure" || item.code === "cooling_failure") && !messages.includes(item.code)) {
+        alerts.push({ code: item.code, icon: item.icon, label: this.text(`widget.alerts.${item.code}`), tooltip: "", tone: item.severity });
+      } else if (item.code === "not_ready" && !messages.includes("not_initialized") && !messages.includes("not_ready")) {
+        alerts.push({ code: item.code, icon: item.icon, label: this.text("widget.alerts.not_ready"), tooltip: notInitialized.join(", "), tone: item.severity });
+      } else if (item.code === "underlying_unavailable" && !messages.includes("underlying_unavailable")) {
+        alerts.push({ code: item.code, icon: item.icon, label: this.messageText("underlying_unavailable"), tooltip: unavailable.join(", "), tone: item.severity });
+      } else if (item.code === "inhibition" && !messages.includes("inhibition")) {
+        alerts.push({ code: item.code, icon: item.icon, label: this.text("widget.alerts.inhibited"), tooltip: active?.inhibitionTooltip ?? "", tone: item.severity });
+      }
     }
     const delay = read.safetyDelayMin(climate);
     return html`<vtherm-widget-card .heading=${this.text("widget.alerts.title")} .status=${statusOf(climate)} .text=${this.text}>

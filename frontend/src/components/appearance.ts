@@ -71,6 +71,8 @@ export function keepAppearance(appearance: Appearance, storage: Pick<Storage, "s
  * - `--vtherm-heating-ink`, `--vtherm-cooling-ink`, `--vtherm-idle-ink`, `--vtherm-off-ink`: the same state as a graphic mark (dot, border) that must reach 3:1 on the tinted card.
  * - `--vtherm-heating-surface`, `--vtherm-cooling-surface`, `--vtherm-idle-surface`: the tint of the tile of a thermostat.
  * - `--vtherm-mode-heat`, `--vtherm-mode-cool`, `--vtherm-mode-active`, `--vtherm-mode-off`: the top border of a thermostat tile, which carries the `hvac_mode`.
+ * - `--vtherm-alert-error-border`, `--vtherm-alert-error-surface`, `--vtherm-alert-error-ink`: critical alert border, badge tint and icon/text ink on thermostat tiles.
+ * - `--vtherm-alert-warning-border`, `--vtherm-alert-warning-surface`, `--vtherm-alert-warning-ink`: warning alert border, badge tint and icon/text ink on thermostat tiles.
  * - `--vtherm-block-1` to `--vtherm-block-5`: the pastel tints of the rotation of the widget blocks; their `-ink` variant draws the 3 px top border of a block.
  */
 export const appearanceStyles = css`
@@ -102,6 +104,13 @@ export const appearanceStyles = css`
     --vtherm-mode-cool: var(--vtherm-cooling-ink);
     --vtherm-mode-active: var(--vtherm-idle-ink);
     --vtherm-mode-off: var(--vtherm-off-ink);
+    /* Alert severity tokens for thermostat tiles: derived from the theme error/warning colors for legibility in light and dark themes. */
+    --vtherm-alert-error-border: var(--error-color);
+    --vtherm-alert-error-surface: color-mix(in srgb, var(--error-color) 14%, var(--card-background-color));
+    --vtherm-alert-error-ink: color-mix(in srgb, var(--error-color) 75%, var(--primary-text-color));
+    --vtherm-alert-warning-border: var(--warning-color);
+    --vtherm-alert-warning-surface: color-mix(in srgb, var(--warning-color) 14%, var(--card-background-color));
+    --vtherm-alert-warning-ink: color-mix(in srgb, var(--warning-color) 75%, var(--primary-text-color));
     /* The five pastel tints of the widget block rotation, each with the legible mark that draws the 3 px top border of a block. */
     --vtherm-block-1: #5f9df7;
     --vtherm-block-2: #00b8a9;
@@ -130,6 +139,12 @@ export const appearanceStyles = css`
       --vtherm-mode-cool: var(--primary-color);
       --vtherm-mode-active: var(--secondary-text-color);
       --vtherm-mode-off: var(--secondary-text-color);
+      --vtherm-alert-error-border: var(--error-color);
+      --vtherm-alert-error-surface: var(--secondary-background-color);
+      --vtherm-alert-error-ink: var(--error-color);
+      --vtherm-alert-warning-border: var(--warning-color);
+      --vtherm-alert-warning-surface: var(--secondary-background-color);
+      --vtherm-alert-warning-ink: var(--warning-color);
       --vtherm-block-1-ink: var(--primary-color);
       --vtherm-block-2-ink: var(--success-color);
       --vtherm-block-3-ink: var(--warning-color);
@@ -162,6 +177,12 @@ export const appearanceStyles = css`
     --vtherm-mode-cool: var(--state-climate-cool-color, var(--primary-color));
     --vtherm-mode-active: var(--success-color);
     --vtherm-mode-off: var(--secondary-text-color);
+    --vtherm-alert-error-border: var(--error-color);
+    --vtherm-alert-error-surface: var(--secondary-background-color);
+    --vtherm-alert-error-ink: var(--error-color);
+    --vtherm-alert-warning-border: var(--warning-color);
+    --vtherm-alert-warning-surface: var(--secondary-background-color);
+    --vtherm-alert-warning-ink: var(--warning-color);
     /* The five tints of the rotation come from the theme too, so the appearance keeps its family of distinct blocks. */
     --vtherm-block-1: var(--primary-color);
     --vtherm-block-2: var(--success-color);

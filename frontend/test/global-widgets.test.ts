@@ -328,6 +328,25 @@ describe("the widget Summary of the thermostats", () => {
     expect(text).not.toContain("Hall");
   });
 
+  it("synchronizes safety fallback, cooling failure, not ready, and inhibition with severity classes", async () => {
+    const hass = homeHass();
+    addThermostat(hass, "parent", { name: "Chambre parent", state: "off", attributes: { safety_manager: { safety_state: "on" } } });
+    addThermostat(hass, "clara", { name: "Chambre Clara", state: "off", attributes: { heating_failure_detection_manager: { cooling_failure_state: "on" } } });
+    addThermostat(hass, "office", { name: "Bureau", attributes: { is_ready: false } });
+    addThermostat(hass, "stove", { name: "Poêle", specific: { inhibition: { inhibited: true } } });
+    const element = await render(IDS.summary, hass, undefined, "fr");
+    const items = deepFindAll<HTMLElement>(element, "li.alert");
+    expect(items).toHaveLength(4);
+    expect(items[0]?.classList.contains("severity-error")).toBe(true);
+    expect(items[0]?.textContent).toContain("Mode sécurité actif");
+    expect(items[1]?.classList.contains("severity-error")).toBe(true);
+    expect(items[1]?.textContent).toContain("Panne de refroidissement");
+    expect(items[2]?.classList.contains("severity-warning")).toBe(true);
+    expect(items[2]?.textContent).toContain("Thermostat pas prêt");
+    expect(items[3]?.classList.contains("severity-warning")).toBe(true);
+    expect(items[3]?.textContent).toContain("Contrôle retiré par un plugin");
+  });
+
   it("says No alert with a check mark when no thermostat is in alert", async () => {
     const element = await render(IDS.summary, home(1, 1, 0), undefined, "fr");
     expect(stateIcon(element, ".none")).toMatchObject({ icon: "mdi:check-circle-outline", label: "Aucune alerte" });

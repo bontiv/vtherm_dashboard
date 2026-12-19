@@ -50,9 +50,11 @@ The tab you are in is underlined.
 ## The list of the thermostats
 
 The Thermostats tab shows each thermostat as a tile, live: the icon of its type, its name, the temperature of the room and the
-setpoint (`19.5 °C → 21 °C`), what it does now (heating, cooling, idle or off, with a dot of the color of the action) and its preset.
-When its climate entity is unavailable, the tile says so and still opens the thermostat. The last tile, **New thermostat**, opens the
-creation of a thermostat. The tiles wrap to the width of the screen: one column on a phone.
+setpoint (`19.5 °C → 21 °C`), what it does now (heating, cooling, idle or off, with a dot of the color of the action), its preset,
+and any active alerts (safety mode, heating or cooling failure, unavailable equipment, load shedding, thermostat not ready, or
+control withdrawn by a plugin) with their icons and labels. When its climate entity is unavailable, the tile says so and still opens
+the thermostat. The last tile, **New thermostat**, opens the creation of a thermostat. The tiles wrap to the width of the screen:
+one column on a phone.
 
 Above the list, **By floor**, **By area** and **By name** let you choose the order. The list opens **By floor**, and the dashboard
 remembers your choice in this browser.
@@ -155,8 +157,9 @@ The values come from the `climate` entity of the thermostat and from the sensors
 - **Mode and action**: the mode (heating, cooling, off…) and what the thermostat does now (heating now, idle…), with the reason of an
   off or of a mode that was not asked for (window open, sleep mode, central mode…). The sleep mode and the central mode that applies are
   shown only when they apply. A reason that the dashboard does not know yet is shown as Versatile Thermostat writes it.
-- **Alerts**: the messages of Versatile Thermostat (load shedding, safety mode, setpoint changed by a feature…), a thermostat that is not
-  ready, the equipment that is unavailable (point at the alert to read the list), and a plugin that took the control. Then the age of the
+- **Alerts**: the messages of Versatile Thermostat (load shedding, safety mode, setpoint changed by a feature…), heating or cooling
+  failures, a thermostat that is not ready, unavailable equipment (point at the alert to read the list), and a plugin that took control.
+  Active alerts match the thermostat tile and the global Thermostats summary; informational messages remain in this card. Then the age of the
   last measure of the room and of the outside: it turns to the color of a warning, with a clock icon, when it is older than the safety
   delay of the thermostat; without a safety delay, it stays neutral. With nothing to report, the card says "No alert".
 - **Heating**: for a thermostat that uses TPI, the heating share asked for, and the times on and off of the cycle when Versatile Thermostat
@@ -218,8 +221,9 @@ configuration, the page says that there is nothing to show yet.
 - **Presence**: present, absent or unknown, read on the presence sensor of the central configuration as Versatile Thermostat reads it
   (`on` or `home` is present, `off` or `not_home` is absent). An unknown sensor is never shown as absent.
 - **Thermostats**: on one column, a bar that counts the thermostats that heat, are idle, are off and are unavailable (a thermostat
-  that cools adds its own part), with each number written; then the thermostats in alert (safety mode, load shedding, equipment
-  unavailable, failure of the heating or of the cooling), each with the reason and a link to its overview. With none, "No alert". An
+  that cools adds its own part), with each number written; then the thermostats in alert (safety mode, load shedding, unavailable
+  equipment, heating or cooling failure, not ready, or control withdrawn by a plugin), each with the reasons and a link to its overview.
+  The alert icon reflects the highest severity. With none, "No alert". An
   unavailable thermostat is counted as unavailable, not as off.
 - **Central boiler**: whether the boiler is on, the number of active devices on a gauge whose marker is the activation threshold, the
   thermostats that call the boiler (each with a link to its overview; a device that no thermostat claims is shown by its name), an
@@ -319,7 +323,18 @@ top border of the card carries the **mode**, and the background carries what the
 Because the two channels are separate, a thermostat that is set to heat but has reached its setpoint keeps an orange border and a
 plain card: the border says what it will do, the background says that it is doing nothing for now.
 
-The color never carries the state alone: the action text and the alert icon stay in the tile. The border and the dot use a deeper
+When a thermostat has an active alert, the whole border of its tile highlights the highest active severity and any muted `off` opacity
+is removed, while the tile lists each active alert with its icon and label:
+
+| Alert severity | Border color | Active alerts covered                                                              |
+| -------------- | ------------ | ---------------------------------------------------------------------------------- |
+| Critical       | Error (red)  | Safety mode active, heating failure, cooling failure, unavailable equipment        |
+| Warning        | Warning      | Load shedding active, thermostat not ready, control withdrawn by a plugin          |
+
+If both a critical alert and a warning are active at the same time, the tile border uses the error color and every active alert is
+listed with its own severity tone. Informational messages (such as an open window lowering the setpoint) do not highlight the tile.
+
+The color never carries the state alone: the action text, the alert badges and the alert icons stay in the tile. The border and the dot use a deeper
 shade of the state color, mixed toward the text color of your theme, so they stay visible on the pale tint of a light theme as well
 as on the deep tint of a dark theme.
 

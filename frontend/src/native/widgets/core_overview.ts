@@ -11,6 +11,7 @@ import { followLink } from "../../components/events.ts";
 import { renderIcon } from "../../components/icon.ts";
 import type { BarSegment, SegmentTone } from "../../components/overview/bar.ts";
 import { MISSING, formatEntityValue, localeOf, temperatureUnit } from "../../components/overview/format.ts";
+import type { AlertSeverity, ThermostatAlertCode } from "../../thermostat-alerts.ts";
 import "./history-curve.ts";
 import { GLOBAL_WIDGET_IDS } from "./ids.ts";
 import { NativeWidget, defineWidget, widgetStyles } from "./native-widget.ts";
@@ -72,6 +73,17 @@ const ACTIVITIES: readonly { readonly activity: ThermostatActivity; readonly ton
   { activity: "unavailable", tone: "error", always: true },
 ];
 
+/** Translation key in the `core` catalog for each canonical alert listed in the global summary. */
+const SUMMARY_ALERT_KEYS: Readonly<Record<ThermostatAlertCode, string>> = {
+  safety_detected: "widget.alerts.message.safety_detected",
+  heating_failure: "widget.summary.heating_failure",
+  cooling_failure: "widget.summary.cooling_failure",
+  underlying_unavailable: "widget.alerts.message.underlying_unavailable",
+  overpowering_detected: "widget.alerts.message.overpowering_detected",
+  not_ready: "widget.alerts.not_ready",
+  inhibition: "widget.alerts.inhibited",
+};
+
 /**
  * The summary of the thermostats: how many heat, are idle, are off or are unavailable, on a segmented bar, and the thermostats in alert
  * with a link to their overview. It draws no chart, and draws again only when the `climate` entity of a thermostat changes.
@@ -99,6 +111,9 @@ export class SummaryWidget extends NativeWidget {
         flex: none;
         color: var(--warning-color);
       }
+      li.severity-error .icon {
+        color: var(--error-color);
+      }
       a {
         color: var(--primary-color);
       }
@@ -111,29 +126,19 @@ export class SummaryWidget extends NativeWidget {
 
   /** Why a thermostat is in alert, in words. */
   private reasons(alert: ThermostatAlert): string {
-    const parts = alert.messages.map((code) => (this.knows(`widget.alerts.message.${code}`) ? this.text(`widget.alerts.message.${code}`) : code));
-    if (alert.heatingFailure) {
-      parts.push(this.text("widget.summary.heating_failure"));
-    }
-    if (alert.coolingFailure) {
-      parts.push(this.text("widget.summary.cooling_failure"));
-    }
-    if (alert.unavailableEquipment.length > 0 && !alert.messages.includes("underlying_unavailable")) {
-      parts.push(this.text("widget.alerts.message.underlying_unavailable"));
-    }
-    return parts.join(" · ");
+    return alert.items.map((item) => this.text(SUMMARY_ALERT_KEYS[item.code])).join(" · ");
   }
 
   protected override render(): TemplateResult {
     const thermostats = thermostatsOf(this.hass);
     const counts: Record<ThermostatActivity, number> = { heating: 0, cooling: 0, idle: 0, off: 0, unavailable: 0 };
-    const alerts: { readonly name: string; readonly path: string; readonly reasons: string }[] = [];
+    const alerts: { readonly name: string; readonly path: string; readonly reasons: string; readonly severity: AlertSeverity }[] = [];
     for (const thermostat of thermostats) {
       const state = this.hass?.states[thermostat.climateId];
       counts[activityOf(state)] += 1;
       const alert = alertOf(state);
       if (alert !== undefined) {
-        alerts.push({ name: nameOf(this.hass, thermostat.climateId), path: thermostatPath(thermostat.entryId), reasons: this.reasons(alert) });
+        alerts.push({ name: nameOf(this.hass, thermostat.climateId), path: thermostatPath(thermostat.entryId), reasons: this.reasons(alert), severity: alert.severity });
       }
     }
     const segments: BarSegment[] = ACTIVITIES.filter((part) => part.always || counts[part.activity] > 0).map((part) => ({
@@ -150,7 +155,7 @@ export class SummaryWidget extends NativeWidget {
           : html`<ul class="alerts" aria-label=${this.text("widget.summary.alerts")}>
               ${alerts.map(
                 (alert) =>
-                  html`<li class="alert">
+                  html`<li class="alert severity-${alert.severity}">
                     <span class="icon" role="img" aria-label=${this.text("widget.summary.in_alert")}>${renderIcon("mdi:alert")}</span>
                     <a href=${alert.path} title=${alert.reasons} @click=${(event: MouseEvent) => followLink(this, event, alert.path)}>${alert.name}</a>
                     <span class="note">${alert.reasons}</span>

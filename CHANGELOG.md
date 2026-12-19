@@ -8,6 +8,18 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.5.1-beta1]
+The first beta of the 0.5.1 line adds animated thermostat states and synchronized thermostat alert highlighting.
+
+### Changed
+- Thermostat tiles now animate their HVAC and status changes, with a subtle ambient visual effect for the current heating or cooling
+  state and smoother transitions between states.
+- Thermostat alerts are highlighted consistently across the overview widgets and the thermostat list, and selecting or inspecting
+  an alert keeps the corresponding thermostat and widget synchronized.
+
+### For plugin authors
+- Nothing changes for plugins.
+
 ## [0.5.0-beta1]
 First beta of the 0.5.0 line, compatible with Versatile Thermostat 13.xx, with breaking changes due to core features being removed and
 replaced by dedicated plugins.

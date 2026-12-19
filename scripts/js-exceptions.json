@@ -1,4 +1,9 @@
 {
   "description": "JavaScript files (.js, .mjs, .cjs) that are allowed in the sources, each with its justification. Prefer TypeScript.",
-  "exceptions": []
+  "exceptions": [
+    {
+      "path": "frontend/public/holm-fx-card.js",
+      "reason": "Third-party MIT-licensed HOLM FX runtime distributed verbatim and loaded as a Home Assistant custom element."
+    }
+  ]
 }

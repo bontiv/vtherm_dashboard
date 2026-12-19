@@ -56,6 +56,12 @@ control withdrawn by a plugin) with their icons and labels. When its climate ent
 the thermostat. The last tile, **New thermostat**, opens the creation of a thermostat. The tiles wrap to the width of the screen:
 one column on a phone.
 
+When the thermostat is heating, cooling, or running in fan-only mode, its tile can show a restrained animated background. The
+animation is enabled by default and can be turned off in **Configuration > Appearance > Thermostat tile animations**. The choice is
+kept in this browser only. The dashboard does not animate idle, off, unavailable, or alert tiles, and does not animate tiles when the
+browser or device requests reduced motion. The tile effects use the bundled HOLM FX card: flames for heating, frost for cooling,
+and wind for fan-only operation.
+
 Above the list, **By floor**, **By area** and **By name** let you choose the order. The list opens **By floor**, and the dashboard
 remembers your choice in this browser.
 

@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import shutil
 from collections.abc import Mapping
 from types import SimpleNamespace
 
@@ -75,6 +76,8 @@ def auto_enable_custom_integrations(enable_custom_integrations):  # pylint: disa
 def frontend_module_fixture(tmp_path, monkeypatch):
     """Provide a built frontend module in a temporary www folder."""
     (tmp_path / panel.FRONTEND_MODULE).write_text("customElements.define('vtherm-dashboard-panel', class extends HTMLElement {});\n", encoding="utf-8")
+    holm_fx = os.path.join(os.path.dirname(__file__), "..", "frontend", "public", "holm-fx-card.js")
+    shutil.copyfile(holm_fx, tmp_path / "holm-fx-card.js")
     monkeypatch.setattr(panel, "WWW_DIR", tmp_path)
     return tmp_path
 

@@ -9,7 +9,7 @@ import { requestCentralCreation } from "../components/events.ts";
 import { t } from "../shell-translations.ts";
 import { narrowStyles } from "../components/narrow-styles.ts";
 import { isDefined } from "../components/ha.ts";
-import { APPEARANCES, APPEARANCE_CONTROL_LABEL, APPEARANCE_SELECT_EVENT, DEFAULT_APPEARANCE, appearanceKey } from "../components/appearance.ts";
+import { APPEARANCES, APPEARANCE_CONTROL_LABEL, APPEARANCE_SELECT_EVENT, DEFAULT_APPEARANCE, DEFAULT_HVAC_ANIMATIONS, HVAC_ANIMATIONS_SELECT_EVENT, appearanceKey } from "../components/appearance.ts";
 import type { Appearance } from "../components/appearance.ts";
 
 /**
@@ -155,7 +155,7 @@ export class CoreCreateCentralPage extends LitElement {
  * and repaints the dashboard.
  */
 export class CoreAppearancePage extends LitElement {
-  static override properties = { hass: { attribute: false }, appearance: { type: String }, language: { type: String } };
+  static override properties = { hass: { attribute: false }, appearance: { type: String }, hvacAnimations: { type: Boolean }, language: { type: String } };
   static override styles = [
     narrowStyles,
     css`
@@ -201,15 +201,28 @@ export class CoreAppearancePage extends LitElement {
         height: 10px;
         border-radius: 50%;
       }
+      .animations {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      .animations label {
+        min-width: 0;
+      }
     `,
   ];
   declare hass: Hass | undefined;
   /** The appearance of the dashboard, which the panel gives. */
   declare appearance: Appearance;
+  /** Whether animated backgrounds are enabled on thermostat tiles. */
+  declare hvacAnimations: boolean;
   declare language: string;
   constructor() {
     super();
     this.appearance = DEFAULT_APPEARANCE;
+    this.hvacAnimations = DEFAULT_HVAC_ANIMATIONS;
     this.language = "";
   }
 
@@ -218,6 +231,13 @@ export class CoreAppearancePage extends LitElement {
       return;
     }
     this.dispatchEvent(new CustomEvent<string>(APPEARANCE_SELECT_EVENT, { detail: chosen, bubbles: true, composed: true }));
+  }
+
+  private selectHvacAnimations(enabled: unknown): void {
+    if (typeof enabled !== "boolean" || enabled === this.hvacAnimations) {
+      return;
+    }
+    this.dispatchEvent(new CustomEvent<boolean>(HVAC_ANIMATIONS_SELECT_EVENT, { detail: enabled, bubbles: true, composed: true }));
   }
 
   private renderChoice(label: string): TemplateResult {
@@ -252,8 +272,17 @@ export class CoreAppearancePage extends LitElement {
 
   protected override render(): TemplateResult {
     const label = t(APPEARANCE_CONTROL_LABEL);
+    const animationLabel = t("shell.appearance.animations");
+    const toggle = (event: Event) => this.selectHvacAnimations((event.target as HTMLInputElement).checked);
     return html`<p class="help">${t("shell.appearance.help")}</p>
       ${this.renderChoice(label)}
+      <div class="animations">
+        <label for="hvac-animations">${animationLabel}</label>
+        ${isDefined("ha-switch")
+          ? html`<ha-switch id="hvac-animations" .checked=${this.hvacAnimations} aria-label=${animationLabel} @change=${toggle}></ha-switch>`
+          : html`<input id="hvac-animations" type="checkbox" .checked=${this.hvacAnimations} @change=${toggle} />`}
+      </div>
+      <p class="help">${t("shell.appearance.animations_help")}</p>
       <p class="active" role="status">
         <span class="palette" aria-hidden="true">
           <span style="background-color: var(--vtherm-accent)"></span>

@@ -17,6 +17,23 @@ import { isDefined, renderAlert } from "./ha.ts";
 import { renderIcon } from "./icon.ts";
 import { FOCUS_OUTLINE, SURFACE_BACKGROUND, SURFACE_BORDER, SURFACE_RADIUS } from "./surface-styles.ts";
 
+const HOLM_FX_URL = "/vtherm_dashboard_static/holm-fx-card.js?v=1.4.0";
+let holmFxLoading: Promise<void> | undefined;
+
+/** Load the locally served HOLM FX custom element once. */
+function ensureHolmFx(): Promise<void> {
+  if (customElements.get("holm-fx-card") !== undefined) {
+    return Promise.resolve();
+  }
+  if (holmFxLoading === undefined) {
+    holmFxLoading = import(/* @vite-ignore */ HOLM_FX_URL).then(() => undefined).catch((error: unknown) => {
+      holmFxLoading = undefined;
+      throw error;
+    });
+  }
+  return holmFxLoading;
+}
+
 /** How the list orders the thermostats: grouped by floor or by area of Home Assistant, or by name. */
 export type Grouping = "floor" | "area" | "name";
 
@@ -82,6 +99,8 @@ export interface TileState {
   readonly target: number | undefined;
   /** `heating`, `cooling`, `idle` or `off`. */
   readonly action: (typeof ACTIONS)[number] | undefined;
+  /** The active HVAC effect, derived separately from the human-readable action. */
+  readonly animation: "heating" | "cooling" | "fan" | undefined;
   readonly preset: string | undefined;
   /** The mode of the climate entity, such as `heat`, `cool` or `off`. */
   readonly mode: string | undefined;
@@ -128,13 +147,30 @@ function actionVisual(mode: string, action: unknown): ActionVisual {
   if (mode === "off") {
     return "off";
   }
-  if (action === "heating") {
+  if (action === "heating" || action === "preheating") {
     return "heating";
   }
   if (action === "cooling") {
     return "cooling";
   }
   return "neutral";
+}
+
+/** Map live HVAC actions to the restrained background effects. */
+function animationVisual(mode: string, action: unknown): "heating" | "cooling" | "fan" | undefined {
+  if (mode === "off") {
+    return undefined;
+  }
+  if (action === "heating" || action === "preheating") {
+    return "heating";
+  }
+  if (action === "cooling") {
+    return "cooling";
+  }
+  if (action === "fan" || action === "fan_only") {
+    return "fan";
+  }
+  return undefined;
 }
 
 /**
@@ -157,6 +193,7 @@ export function tileState(states: States | undefined, entityId: string | null | 
     current: numberOf(attributes["current_temperature"]),
     target: numberOf(attributes["temperature"]),
     action,
+    animation: animationVisual(entity.state, reported),
     preset,
     mode: entity.state,
     modeVisual: modeVisual(entity.state),
@@ -200,6 +237,7 @@ export class VThermThermostatList extends LitElement {
     thermostats: { attribute: false },
     hass: { attribute: false },
     grouping: { state: true },
+    hvacAnimations: { type: Boolean },
   };
 
   static override styles = [
@@ -290,10 +328,32 @@ export class VThermThermostatList extends LitElement {
       height: 100%;
       box-sizing: border-box;
       padding: 16px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
       transition: border-color 0.15s ease;
       border-top-width: 3px;
       border-top-style: solid;
       border-top-color: var(--vtherm-mode-off);
+    }
+    .tile-card > * {
+      position: relative;
+      z-index: 1;
+    }
+    .tile-card > holm-fx-card {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tile-card.hvac-animation-heating::before,
+      .tile-card.hvac-animation-cooling::before,
+      .tile-card.hvac-animation-fan::before {
+        animation: none;
+      }
     }
     a.tile:hover .tile-card {
       /* The left, right and bottom borders take the accent of the hover. The top border keeps the color of the mode, which stays
@@ -487,12 +547,50 @@ export class VThermThermostatList extends LitElement {
   /** How the list orders the thermostats. */
   declare grouping: Grouping;
 
+  /** Whether active HVAC action effects are enabled for thermostat tiles. */
+  declare hvacAnimations: boolean;
+
   constructor() {
     super();
     this.language = "";
     this.thermostats = [];
     this.hass = undefined;
     this.grouping = readGrouping();
+    this.hvacAnimations = true;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    void ensureHolmFx().then(() => this.requestUpdate()).catch(() => undefined);
+  }
+
+  protected override updated(): void {
+    const cards = this.shadowRoot?.querySelectorAll<HTMLElement & { hass: Hass | undefined; setConfig?: (config: Record<string, unknown>) => void }>("holm-fx-card") ?? [];
+    cards.forEach((card) => {
+      if (typeof card.setConfig !== "function") {
+        return;
+      }
+      card.hass = this.hass;
+      const ambiance = card.dataset["ambiance"];
+      const entity = card.dataset["entity"];
+      if (ambiance === undefined || entity === undefined) {
+        return;
+      }
+      const states = ambiance === "flammes" ? ["heating", "preheating"] : ambiance === "givre" ? ["cooling"] : ["fan", "fan_only"];
+      card.setConfig({
+        ambiance,
+        height: "100%",
+        entity,
+        attribute: "hvac_action",
+        state: states,
+        inactive: "masque",
+        background: "transparent",
+        overlay: 0,
+        opacity: 0.55,
+        frame: false,
+        max_fps: 15,
+      });
+    });
   }
 
   private choose(grouping: Grouping): void {
@@ -565,10 +663,16 @@ export class VThermThermostatList extends LitElement {
    * The card of a tile: `ha-card`, or a plain card when it is not defined. Its classes carry the mode on the top border, the action in
    * the background, and the highest active alert severity when an alert is present. An unavailable tile keeps its unavailable class.
    */
-  private card(content: TemplateResult, state: TileState | undefined): TemplateResult {
+  private card(content: TemplateResult, state: TileState | undefined, climateEntityId: string | null | undefined): TemplateResult {
     const alertClass = state?.alerts === undefined ? "" : ` alert-${state.alerts.severity}`;
-    const className = state === undefined ? "tile-card state-unavailable" : `tile-card mode-${state.modeVisual} action-${state.actionVisual}${alertClass}`;
-    return isDefined("ha-card") ? html`<ha-card class=${className}>${content}</ha-card>` : html`<div class=${className}>${content}</div>`;
+    const animationClass = "";
+    const className = state === undefined ? "tile-card state-unavailable" : `tile-card mode-${state.modeVisual} action-${state.actionVisual}${alertClass}${animationClass}`;
+    const ambiance = state?.animation === "heating" ? "flammes" : state?.animation === "cooling" ? "givre" : state?.animation === "fan" ? "vent" : undefined;
+    const fx =
+      this.hvacAnimations && state?.alerts === undefined && ambiance !== undefined && climateEntityId !== undefined
+        ? html`<holm-fx-card class="holm-fx" data-ambiance=${ambiance} data-entity=${climateEntityId}></holm-fx-card>`
+        : undefined;
+    return isDefined("ha-card") ? html`<ha-card class=${className}>${fx}${content}</ha-card>` : html`<div class=${className}>${fx}${content}</div>`;
   }
 
   /**
@@ -590,13 +694,14 @@ export class VThermThermostatList extends LitElement {
                 <div class="type">${t(`shell.thermostats.type.${thermostat.type}`)}</div>
                 ${this.renderState(state)}`,
               state,
+              thermostat.climateEntityId,
             )}
           </a>
         </li>`;
       })}
       ${withNew
         ? html`<li>
-            <a class="tile new" href=${newPath} @click=${(event: MouseEvent) => followLink(this, event, newPath)}>${this.card(html`${renderIcon("mdi:plus")}<span>${t("shell.thermostats.new")}</span>`, undefined)}</a>
+            <a class="tile new" href=${newPath} @click=${(event: MouseEvent) => followLink(this, event, newPath)}>${this.card(html`${renderIcon("mdi:plus")}<span>${t("shell.thermostats.new")}</span>`, undefined, undefined)}</a>
           </li>`
         : undefined}
     </ul>`;

@@ -26,6 +26,12 @@ export const APPEARANCE_STORAGE_KEY = "vtherm_dashboard.appearance";
 /** The appearances, in the order of the control. */
 export const APPEARANCES: readonly Appearance[] = [DEFAULT_APPEARANCE, "home-assistant"];
 
+/** The key of the browser storage that enables animations in thermostat tiles. */
+export const HVAC_ANIMATIONS_STORAGE_KEY = "vtherm_dashboard.thermostat_tile_animations";
+
+/** Animations are enabled unless the user explicitly disabled them in this browser. */
+export const DEFAULT_HVAC_ANIMATIONS = true;
+
 const isAppearance = (value: unknown): value is Appearance => value === "vtherm" || value === "home-assistant";
 
 /**
@@ -54,6 +60,25 @@ export function keepAppearance(appearance: Appearance, storage: Pick<Storage, "s
     storage.setItem(APPEARANCE_STORAGE_KEY, appearance);
   } catch {
     // fallback: the choice lasts as long as the page when the browser refuses the storage.
+  }
+}
+
+/** Read the thermostat tile animation preference, falling back to enabled for missing or invalid values. */
+export function readHvacAnimations(storage: Pick<Storage, "getItem"> = window.localStorage): boolean {
+  try {
+    const stored = storage.getItem(HVAC_ANIMATIONS_STORAGE_KEY);
+    return stored === "false" ? false : DEFAULT_HVAC_ANIMATIONS;
+  } catch {
+    return DEFAULT_HVAC_ANIMATIONS;
+  }
+}
+
+/** Keep the thermostat tile animation preference in this browser. */
+export function keepHvacAnimations(enabled: boolean, storage: Pick<Storage, "setItem"> = window.localStorage): void {
+  try {
+    storage.setItem(HVAC_ANIMATIONS_STORAGE_KEY, enabled ? "true" : "false");
+  } catch {
+    // The preference remains effective for the page even if browser storage refuses writes.
   }
 }
 
@@ -199,6 +224,9 @@ export const appearanceStyles = css`
 
 /** The event that the page "Appearance" sends to the panel with the appearance chosen by the user, as its `detail`. */
 export const APPEARANCE_SELECT_EVENT = "vtherm-appearance-select";
+
+/** The event sent by the Appearance page when the thermostat tile animation preference changes. */
+export const HVAC_ANIMATIONS_SELECT_EVENT = "vtherm-hvac-animations-select";
 
 /** The key of the translated accessible name of the choice of the appearance. */
 export const APPEARANCE_CONTROL_LABEL = "shell.appearance.control";

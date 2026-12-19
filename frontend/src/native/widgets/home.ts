@@ -9,6 +9,8 @@ import { CORE_TOP_TABS, VTHERM_DOMAIN, getEntryEntities } from "@vtherm/dashboar
 import type { CentralContext, EntryEntities, Hass, HassState } from "@vtherm/dashboard-sdk";
 
 import { buildPath } from "../../router.ts";
+import { thermostatAlertsOf } from "../../thermostat-alerts.ts";
+import type { ThermostatAlertSummary } from "../../thermostat-alerts.ts";
 import { THERMOSTAT_OVERVIEW_ID } from "../native-plugin.ts";
 import { isUnavailable, numberOf } from "./runtime.ts";
 
@@ -108,26 +110,12 @@ export function activityOf(state: HassState | undefined): ThermostatActivity {
   return action === "heating" || action === "preheating" ? "heating" : action === "cooling" ? "cooling" : "idle";
 }
 
-/** The messages of Versatile Thermostat that put a thermostat in the list of alerts of the summary. */
-export const ALERT_MESSAGES: readonly string[] = ["safety_detected", "overpowering_detected", "underlying_unavailable"];
-
-/** Why a thermostat is in alert: the codes of its messages, a failure of the heating or of the cooling, its unavailable equipment. */
-export interface ThermostatAlert {
-  readonly messages: readonly string[];
-  readonly heatingFailure: boolean;
-  readonly coolingFailure: boolean;
-  readonly unavailableEquipment: readonly string[];
-}
+/** Why a thermostat is in alert: its active alerts, maximum severity, and supporting equipment details. */
+export type ThermostatAlert = ThermostatAlertSummary;
 
 /** Why a thermostat is in alert, or undefined when it is not. */
 export function alertOf(state: HassState | undefined): ThermostatAlert | undefined {
-  const specific = specificOf(state);
-  const failure = attributesOf(state)["heating_failure_detection_manager"];
-  const messages = listOf(specific["messages"]).filter((message) => ALERT_MESSAGES.includes(message));
-  const heatingFailure = isRecord(failure) && failure["heating_failure_state"] === "on";
-  const coolingFailure = isRecord(failure) && failure["cooling_failure_state"] === "on";
-  const unavailableEquipment = listOf(specific["unavailable_underlying_entities"]);
-  return messages.length > 0 || heatingFailure || coolingFailure || unavailableEquipment.length > 0 ? { messages, heatingFailure, coolingFailure, unavailableEquipment } : undefined;
+  return thermostatAlertsOf(state);
 }
 
 /** The equipment of a thermostat that is active now, as Versatile Thermostat counts it for the central boiler. */

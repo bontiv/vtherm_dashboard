@@ -49,6 +49,8 @@ export const CORE_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
 
   "widget.alerts.title": { en: "Alerts", fr: "Alertes", de: "Warnungen" },
   "widget.alerts.none": { en: "No alert", fr: "Aucune alerte", de: "Keine Warnung" },
+  "widget.alerts.heating_failure": { en: "Heating failure", fr: "Panne de chauffage", de: "Heizungsausfall" },
+  "widget.alerts.cooling_failure": { en: "Cooling failure", fr: "Panne de refroidissement", de: "Kühlungsausfall" },
   "widget.alerts.not_ready": { en: "Thermostat not ready", fr: "Thermostat pas prêt", de: "Thermostat nicht bereit" },
   "widget.alerts.inhibited": { en: "Control withdrawn by a plugin", fr: "Contrôle retiré par un plugin", de: "Steuerung durch ein Plugin entzogen" },
   "widget.alerts.room_measure": { en: "Room measure", fr: "Mesure intérieure", de: "Innenmessung" },

@@ -260,16 +260,66 @@ describe("the widget Alerts", () => {
     expect(deepFindAll(element, ".measure.room")[0]?.classList.contains("old")).toBe(false);
   });
 
-  it("lists the unavailable equipment in the tooltip of its alert", async () => {
+  it("lists the unavailable equipment in the tooltip of its alert with error tone", async () => {
     const element = await render(WIDGET_IDS.alerts, withSpecific({ messages: ["underlying_unavailable"], unavailable_underlying_entities: ["switch.radiateur_salon"] }));
-    const alert = deepFindAll<HTMLElement & { tooltip: string }>(element, "vtherm-state-icon.alert")[0];
+    const alert = deepFindAll<HTMLElement & { tooltip: string; tone: string }>(element, "vtherm-state-icon.alert")[0];
     expect(alert?.tooltip).toBe("switch.radiateur_salon");
+    expect(alert?.tone).toBe("error");
+  });
+
+  it("shows safety mode from safety_manager as error without duplicating safety_detected", async () => {
+    const fallback = await render(WIDGET_IDS.alerts, withSpecific({}, { safety_manager: { safety_state: "on", safety_delay_min: 60 } }), "fr");
+    const fallbackAlerts = deepFindAll<HTMLElement & { label: string; tone: string; icon: string }>(fallback, "vtherm-state-icon.alert");
+    expect(fallbackAlerts).toHaveLength(1);
+    expect(fallbackAlerts[0]).toMatchObject({ label: "Mode sécurité actif", tone: "error", icon: "mdi:shield-alert" });
+
+    const both = await render(WIDGET_IDS.alerts, withSpecific({ messages: ["safety_detected"] }, { safety_manager: { safety_state: "on", safety_delay_min: 60 } }), "fr");
+    expect(deepFindAll(both, "vtherm-state-icon.alert")).toHaveLength(1);
+  });
+
+  it("shows heating and cooling failure alerts from heating_failure_detection_manager with error tone", async () => {
+    const heating = await render(
+      WIDGET_IDS.alerts,
+      withSpecific({}, { heating_failure_detection_manager: { heating_failure_state: "on", cooling_failure_state: "off" } }),
+      "fr",
+    );
+    const heatingAlerts = deepFindAll<HTMLElement & { label: string; tone: string; icon: string }>(heating, "vtherm-state-icon.alert");
+    expect(heatingAlerts).toHaveLength(1);
+    expect(heatingAlerts[0]).toMatchObject({ label: "Panne de chauffage", tone: "error", icon: "mdi:radiator-off" });
+    expect(deepFindAll(heating, "vtherm-state-icon.none")).toHaveLength(0);
+
+    const cooling = await render(
+      WIDGET_IDS.alerts,
+      withSpecific({}, { heating_failure_detection_manager: { heating_failure_state: "off", cooling_failure_state: "on" } }),
+      "fr",
+    );
+    const coolingAlerts = deepFindAll<HTMLElement & { label: string; tone: string; icon: string }>(cooling, "vtherm-state-icon.alert");
+    expect(coolingAlerts).toHaveLength(1);
+    expect(coolingAlerts[0]).toMatchObject({ label: "Panne de refroidissement", tone: "error", icon: "mdi:snowflake-off" });
+    expect(deepFindAll(cooling, "vtherm-state-icon.none")).toHaveLength(0);
   });
 
   it("says that the thermostat is not ready, and shows the inhibition", async () => {
     const element = await render(WIDGET_IDS.alerts, withSpecific({ not_initialized_entities: ["switch.a"], inhibition: { inhibited: true, command_gate: "closed" } }, { is_ready: false }));
     const codes = deepFindAll<HTMLElement>(element, "vtherm-state-icon.alert").map((alert) => alert.dataset["code"]);
     expect(codes).toEqual(["not_ready", "inhibition"]);
+  });
+
+  it("does not duplicate translated failure, not-ready, or inhibition messages already reported by attributes", async () => {
+    const element = await render(
+      WIDGET_IDS.alerts,
+      withSpecific(
+        { messages: ["heating_failure", "cooling_failure", "not_ready", "inhibition"], inhibition: { inhibited: true, command_gate: "closed" } },
+        { is_ready: false, heating_failure_detection_manager: { heating_failure_state: "on", cooling_failure_state: "on" } },
+      ),
+      "fr",
+    );
+    const alerts = deepFindAll<HTMLElement & { label: string; tone: string; icon: string; tooltip: string }>(element, "vtherm-state-icon.alert");
+    expect(alerts).toHaveLength(4);
+    expect(alerts[0]).toMatchObject({ label: "Panne de chauffage", tone: "error", icon: "mdi:radiator-off" });
+    expect(alerts[1]).toMatchObject({ label: "Panne de refroidissement", tone: "error", icon: "mdi:snowflake-off" });
+    expect(alerts[2]?.tone).toBe("warning");
+    expect(alerts[3]).toMatchObject({ tone: "warning", tooltip: "closed" });
   });
 
   it("says that there is no alert, with a check mark and the two ages", async () => {

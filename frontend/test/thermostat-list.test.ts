@@ -345,4 +345,105 @@ describe("the tiles of the thermostats", () => {
     expect(css).toMatch(/a\.tile\.new \.tile-card\s*\{[^}]*border-top: 3px dashed var\(--primary-color\)/);
     expect(shadow(list).querySelector("a.tile.new ha-card, a.tile.new div.tile-card")).not.toBeNull();
   });
+
+  it("highlights a thermostat in safety mode with an error border and alert badge even when off", async () => {
+    const list = await mountList(
+      [salon],
+      live({
+        "climate.salon": {
+          state: "off",
+          attributes: {
+            current_temperature: 19.9,
+            temperature: 19,
+            preset_mode: "safety",
+            safety_manager: { safety_state: "on" },
+            specific_states: { messages: ["safety_detected", "hvac_off_safety_detection"] },
+          },
+        },
+      }),
+    );
+    const salonTile = tile(list, "Salon");
+    const card = salonTile.querySelector("ha-card, div.tile-card") as HTMLElement;
+    expect(card.classList.contains("action-off")).toBe(true);
+    expect(card.classList.contains("alert-error")).toBe(true);
+    const alertsList = salonTile.querySelector("ul.tile-alerts");
+    expect(alertsList?.getAttribute("role")).toBe("alert");
+    const items = [...salonTile.querySelectorAll<HTMLElement>("li.tile-alert")];
+    expect(items).toHaveLength(1);
+    expect(items[0]?.dataset["code"]).toBe("safety_detected");
+    expect(items[0]?.classList.contains("severity-error")).toBe(true);
+    expect(items[0]?.textContent?.trim()).toBe("Safety mode active");
+    expect((items[0]?.querySelector("ha-icon") as HTMLElement & { icon: string }).icon).toBe("mdi:shield-alert");
+    const css = (VThermThermostatList.styles as unknown as { cssText?: string }[]).map((style) => style.cssText ?? "").join("\n");
+    expect(css).toContain(".tile-card.action-off:not(.alert-error):not(.alert-warning)");
+  });
+
+  it("highlights heating failure, cooling failure, and unavailable equipment as error alerts", async () => {
+    const bath: ThermostatInfo = { ...salon, id: "bath", name: "Bath", climateEntityId: "climate.bath" };
+    const clara: ThermostatInfo = { ...salon, id: "clara", name: "Clara", climateEntityId: "climate.clara" };
+    const list = await mountList(
+      [salon, bath, clara],
+      live({
+        "climate.salon": { state: "heat", attributes: { heating_failure_detection_manager: { heating_failure_state: "on" } } },
+        "climate.bath": { state: "off", attributes: { heating_failure_detection_manager: { cooling_failure_state: "on" } } },
+        "climate.clara": { state: "heat", attributes: { specific_states: { unavailable_underlying_entities: ["switch.clara"] } } },
+      }),
+    );
+    expect(tile(list, "Salon").querySelector(".tile-card")?.classList.contains("alert-error")).toBe(true);
+    expect(tile(list, "Salon").querySelector('li.tile-alert[data-code="heating_failure"]')?.textContent?.trim()).toBe("Heating failure");
+    expect(tile(list, "Bath").querySelector(".tile-card")?.classList.contains("alert-error")).toBe(true);
+    expect(tile(list, "Bath").querySelector('li.tile-alert[data-code="cooling_failure"]')?.textContent?.trim()).toBe("Cooling failure");
+    expect(tile(list, "Clara").querySelector(".tile-card")?.classList.contains("alert-error")).toBe(true);
+    expect(tile(list, "Clara").querySelector('li.tile-alert[data-code="underlying_unavailable"]')?.textContent?.trim()).toBe("Equipment unavailable");
+  });
+
+  it("uses a warning border for warning-only alerts and promotes to error on mixed severities", async () => {
+    const mixed: ThermostatInfo = { ...salon, id: "mixed", name: "Mixed", climateEntityId: "climate.mixed" };
+    const list = await mountList(
+      [salon, mixed],
+      live({
+        "climate.salon": { state: "heat", attributes: { is_ready: false, specific_states: { messages: ["overpowering_detected"], inhibition: { inhibited: true } } } },
+        "climate.mixed": {
+          state: "heat",
+          attributes: {
+            heating_failure_detection_manager: { heating_failure_state: "on" },
+            specific_states: { messages: ["overpowering_detected"] },
+          },
+        },
+      }),
+    );
+    const warnCard = tile(list, "Salon").querySelector(".tile-card") as HTMLElement;
+    expect(warnCard.classList.contains("alert-warning")).toBe(true);
+    expect(warnCard.classList.contains("alert-error")).toBe(false);
+    expect([...tile(list, "Salon").querySelectorAll<HTMLElement>("li.tile-alert")].map((item) => item.dataset["code"])).toEqual([
+      "overpowering_detected",
+      "not_ready",
+      "inhibition",
+    ]);
+
+    const mixedCard = tile(list, "Mixed").querySelector(".tile-card") as HTMLElement;
+    expect(mixedCard.classList.contains("alert-error")).toBe(true);
+    expect([...tile(list, "Mixed").querySelectorAll<HTMLElement>("li.tile-alert")].map((item) => [item.dataset["code"], item.classList.contains("severity-error")])).toEqual([
+      ["heating_failure", true],
+      ["overpowering_detected", false],
+    ]);
+  });
+
+  it("ignores informational messages on tiles and wraps alert badges on narrow screens", async () => {
+    const list = await mountList(
+      [salon],
+      live({
+        "climate.salon": {
+          ...heating,
+          attributes: { ...heating.attributes, specific_states: { messages: ["target_temp_window_eco", "target_temp_activity_detected"] } },
+        },
+      }),
+    );
+    const salonTile = tile(list, "Salon");
+    expect(salonTile.querySelector(".tile-card")?.classList.contains("alert-error")).toBe(false);
+    expect(salonTile.querySelector(".tile-card")?.classList.contains("alert-warning")).toBe(false);
+    expect(salonTile.querySelector("ul.tile-alerts")).toBeNull();
+    const css = (VThermThermostatList.styles as unknown as { cssText?: string }[]).map((style) => style.cssText ?? "").join("\n");
+    expect(css).toMatch(/li\.tile-alert\s*\{[^}]*overflow-wrap: anywhere/);
+  });
 });

@@ -262,3 +262,21 @@ readonly [`PlacedEntry`](../../index/interfaces/PlacedEntry.md)[]
 #### Returns
 
 [`PlacedEntry`](../../index/interfaces/PlacedEntry.md)[]
+
+***
+
+### widgetLineage()
+
+> **widgetLineage**(`hook`): readonly [`PlacementLineage`](../../index/interfaces/PlacementLineage.md)[]
+
+Every resolved slot of a widget hook, including removed and replaced contributions.
+
+#### Parameters
+
+##### hook
+
+`"global_widget"` \| `"thermostat_widget"`
+
+#### Returns
+
+readonly [`PlacementLineage`](../../index/interfaces/PlacementLineage.md)[]

@@ -105,6 +105,25 @@ Gives the context that the condition of an entry reads.
 
 ***
 
+### widgetLineage()
+
+> **widgetLineage**(`hook`): readonly [`PlacementLineage`](PlacementLineage.md)[]
+
+The resolved slots of a widget hook, including hidden, removed and replaced contributions.
+This is presentation metadata; it does not change the entries returned by `widgets`.
+
+#### Parameters
+
+##### hook
+
+`"global_widget"` \| `"thermostat_widget"`
+
+#### Returns
+
+readonly [`PlacementLineage`](PlacementLineage.md)[]
+
+***
+
 ### widgets()
 
 > **widgets**(`hook`): readonly [`PlacedEntry`](PlacedEntry.md)[]

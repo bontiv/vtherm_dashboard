@@ -74,7 +74,6 @@ export function nativeCardHeading(card: NativeCardId, language: string): string 
 export function buildNativeWidgetPresentation(lineage: readonly PlacementLineage[], visibleEntries: readonly PlacedEntry[]): WidgetPresentationItem[] {
   const visibleIds = new Set(visibleEntries.map((entry) => entry.id));
   const slotById = new Map(lineage.map((slot) => [slot.entry.id, slot]));
-  const indexById = new Map(lineage.map((slot, index) => [slot.entry.id, index]));
   const anchors = new Map<NativeCardId, number>();
   const fragments = new Map<NativeCardId, { entry: PlacedEntry; kind: NativeWidgetFragment }[]>();
 

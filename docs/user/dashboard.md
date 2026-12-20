@@ -240,7 +240,7 @@ says that there is nothing to show yet.
 - **Outdoor temperature**: the outdoor sensor of the central configuration, with its unit, and its curve over the last 24 hours. When the
   history cannot be read, the card shows the value and "History unavailable".
 
-The two curves are read only once their card is on the screen, and kept a few minutes. None of these cards changes the central mode or
+The two curves are read only once their card is on the screen, and kept a few minutes. Apart from the central-mode selector, none of these cards changes the central mode or
 the presence.
 
 ## No thermostat, no plugin

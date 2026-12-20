@@ -1,6 +1,6 @@
 /**
  * The widgets of the plugin `core` on the Overview page: the central mode, the summary of the thermostats and the outdoor temperature.
- * They read the central configuration and the `climate` entities of the thermostats; they draw no command.
+ * They read the central configuration and the `climate` entities of the thermostats; the central-mode selector can change its value.
  */
 
 import type { AnyTranslations, Contribution, VisibilityContext } from "@vtherm/dashboard-sdk";

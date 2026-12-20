@@ -77,7 +77,7 @@ The other native plugins have no widget in the overview of a thermostat.
 
 ### The widgets of the Overview page
 Four native plugins add widgets to the Overview page (`global_widget`). They read the central configuration (`central`) and the entities
-of the central device with `getEntryEntities(hass, central.entryId)`; none draws a command. Their order, from the placements, is:
+of the central device with `getEntryEntities(hass, central.entryId)`; the central-mode widget also provides a selector. Their order, from the placements, is:
 
 | Order | Widget                                    | Plugin                | Placement                     | Size              | Shown when                                                                                                |
 | ----- | ----------------------------------------- | --------------------- | ----------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |

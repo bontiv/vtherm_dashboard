@@ -6,6 +6,7 @@ export const WIDGET_IDS = {
   temperature: "core.widget.temperature",
   mode: "core.widget.mode",
   alerts: "core.widget.alerts",
+  thermostatPresence: "core_presence.widget.thermostat_presence",
   heating: "core_tpi.widget.heating",
   valve: "core_valve_regulation.widget.valve",
   preset: "core_presets.widget.preset",

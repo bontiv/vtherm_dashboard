@@ -32,21 +32,28 @@ export class SafetyWidget extends NativeWidget {
   protected override render(): TemplateResult {
     const runtime = this.runtime;
     const { state } = sensorOf(this.hass, runtime, "safety_state");
+    if (this.presentation === "status" && state?.state === "unknown") {
+      return html``;
+    }
     if (isUnavailable(state)) {
+      if (this.presentation === "status") {
+        return html`<vtherm-state-icon class="state unavailable" .icon=${"mdi:help-circle-outline"} .label=${this.text("widget.unavailable")}></vtherm-state-icon>`;
+      }
       return html`<vtherm-widget-card .heading=${this.text("widget.safety.title")} .status=${"unavailable"} .text=${this.text}></vtherm-widget-card>`;
     }
     const active = state?.state === "on";
     const share = active ? read.powerPercent(runtime.climate) : undefined;
-    return html`<vtherm-widget-card .heading=${this.text("widget.safety.title")} .text=${this.text}>
-      <div class="lines">
+    const content = html`
         ${active
           ? html`<vtherm-state-icon class="state" .icon=${"mdi:shield-alert"} .label=${this.text("widget.safety.active")} tone="warning"></vtherm-state-icon>`
           : html`<vtherm-state-icon class="state" .icon=${"mdi:shield-check"} .label=${this.text("widget.safety.normal")} tone="success"></vtherm-state-icon>`}
         ${share === undefined
           ? undefined
           : html`<vtherm-bar class="share" .hass=${this.hass} .label=${this.text("widget.safety.imposed")} .value=${share} .max=${100} .unit=${"%"} tone="warning" .text=${this.text}></vtherm-bar>`}
-      </div>
-    </vtherm-widget-card>`;
+      `;
+    return this.presentation === "status"
+      ? html`<div class="lines">${content}</div>`
+      : html`<vtherm-widget-card .heading=${this.text("widget.safety.title")} .text=${this.text}><div class="lines">${content}</div></vtherm-widget-card>`;
   }
 }
 

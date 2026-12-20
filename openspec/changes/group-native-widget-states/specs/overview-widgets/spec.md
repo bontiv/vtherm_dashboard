@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Carte commune des états natifs
-Chaque page Overview et chaque vue d'ensemble d'un thermostat SHALL regrouper ses états natifs simples applicables dans une seule carte. Chaque état SHALL avoir son libellé et sa valeur dans une liste verticale unique, quelle que soit la largeur de l'écran. Les widgets tiers SHALL rester des cartes indépendantes.
+Chaque page Overview et chaque vue d'ensemble d'un thermostat SHALL regrouper ses états natifs simples applicables dans une seule carte. Chaque ligne globale SHALL présenter une icône, un titre et une valeur dans une liste verticale unique, quelle que soit la largeur de l'écran. Les widgets tiers SHALL rester des cartes indépendantes.
 
 #### Scenario: États globaux
 - **WHEN** le mode central et la présence globale sont disponibles
@@ -22,18 +22,31 @@ Chaque page Overview et chaque vue d'ensemble d'un thermostat SHALL regrouper se
 - **THEN** aucune carte d'états vide n'est affichée
 
 ### Requirement: États de la carte globale
-La carte d'états globale SHALL montrer, lorsqu'ils sont applicables, le mode central, la présence globale et l'état de la chaudière centrale, sans commande. Les détails complémentaires de la chaudière SHALL rester accessibles.
+La carte d'états globale SHALL montrer, lorsqu'ils sont applicables, le mode central, la présence globale et l'état allumé/éteint de la chaudière centrale. Chaque ligne SHALL présenter une icône, un titre et une valeur. Les détails de chaudière SHALL rester dans un widget autonome.
+
+#### Scenario: Mode central modifiable
+- **WHEN** l'entité `select` du mode central publie ses options
+- **THEN** la ligne affiche le titre « Mode central », sa valeur actuelle et un sélecteur contenant ces options
+- **AND** choisir une option appelle `select.select_option` avec cette entité et l'option choisie
+
+#### Scenario: Mode central indisponible
+- **WHEN** l'entité du mode central est absente ou indisponible
+- **THEN** aucun sélecteur actif n'est affiché et la valeur est signalée comme indisponible
 
 #### Scenario: Chaudière active
 - **WHEN** la chaudière centrale est activée et son état est allumé
-- **THEN** la carte montre qu'elle est en marche et aucun bouton ne la commande
+- **THEN** la carte montre seulement sa ligne allumée/éteinte; la jauge et les équipements actifs ne sont pas dans cette carte
+
+#### Scenario: Détails de chaudière
+- **WHEN** la chaudière centrale est activée et ses données de comptage sont disponibles
+- **THEN** un widget autonome montre sa disponibilité, son délai, la jauge des équipements actifs et la liste des demandeurs
 
 #### Scenario: Chaudière désactivée
 - **WHEN** la fonction chaudière centrale est désactivée
-- **THEN** sa ligne n'est pas affichée
+- **THEN** sa ligne et son widget de détails ne sont pas affichés
 
 ### Requirement: États de la carte du thermostat
-La carte d'états du thermostat SHALL inclure les dates des dernières mesures intérieure et extérieure, la présence locale, les états de délestage, de mouvement, de fenêtre, de sécurité et de verrouillage, la demande de chaudière, le mode central appliqué, la veille, la dérogation, l'inhibition et la ventilation, lorsque leurs sources et fonctionnalités sont applicables.
+La carte d'états du thermostat SHALL inclure les mesures intérieure et extérieure, la présence locale, les états de délestage, de mouvement, de fenêtre, de sécurité et de verrouillage, la demande de chaudière, la veille, la dérogation et l'inhibition, lorsque leurs sources sont applicables. Les âges de mesure SHALL avoir une icône, un titre et une valeur. Le mode central appliqué et le mode de ventilateur SHALL être dans Mode et action; l'action HVAC de ventilation reste dans les deux cartes.
 
 #### Scenario: Fonctions configurées
 - **WHEN** la présence, le mouvement, la fenêtre et le verrouillage sont configurés et leurs états disponibles
@@ -49,10 +62,10 @@ La carte d'états du thermostat SHALL inclure les dates des dernières mesures i
 
 #### Scenario: Ventilation
 - **WHEN** un mode de ventilateur et une action HVAC de ventilation sont disponibles
-- **THEN** la carte montre les deux informations et la carte Mode et action garde aussi l'action HVAC
+- **THEN** Mode et action montre le mode de ventilateur et l'action HVAC, et la carte d'états garde aussi l'action HVAC
 
 ### Requirement: Visibilité et disponibilité des lignes d'état
-Chaque ligne SHALL respecter indépendamment la configuration effective et la disponibilité de sa source. Un état connu SHALL être affiché actif ou inactif ; une donnée absente, inconnue ou indisponible SHALL NOT être présentée comme inactive.
+Chaque ligne SHALL respecter indépendamment la configuration effective et la disponibilité de sa source. Dans la carte d'états du thermostat, une valeur `unknown` SHALL masquer sa ligne; une valeur `unavailable` SHALL rester signalée comme indisponible. Aucune valeur inconnue ou indisponible SHALL être présentée comme inactive.
 
 #### Scenario: État actif et inactif
 - **WHEN** la veille publiée passe de vrai à faux
@@ -64,7 +77,7 @@ Chaque ligne SHALL respecter indépendamment la configuration effective et la di
 
 #### Scenario: État inconnu
 - **WHEN** la présence locale est configurée mais sa source indique `unknown`
-- **THEN** la ligne indique un état inconnu ou indisponible, et non « Absent »
+- **THEN** sa ligne est absente, et elle n'est pas présentée comme « Absent »
 
 #### Scenario: Date indisponible
 - **WHEN** une date de dernière mesure est absente
@@ -79,7 +92,7 @@ Le regroupement SHALL déplacer les informations sans perdre leurs détails, con
 
 #### Scenario: Fenêtre et sécurité
 - **WHEN** une fenêtre ouverte a un effet et que la sécurité impose une part de chauffe
-- **THEN** l'effet de fenêtre et la part de chauffe imposée restent accessibles avec leurs libellés et alertes
+- **THEN** l'action configurée de la fenêtre et la part de chauffe imposée restent accessibles avec leurs libellés et alertes
 
 #### Scenario: Chaudière avec demandeurs
 - **WHEN** la chaudière a des demandeurs, une activation différée ou une alerte de disponibilité
@@ -141,7 +154,7 @@ Le conteneur SHALL garder l'ordre résolu des placements comme ordre du DOM, de 
 - **THEN** il passe à la rangée suivante et les widgets suivants ne le dépassent pas
 
 ### Requirement: Widget Mode et action
-La carte Mode et action SHALL montrer le mode et l'action HVAC, la raison du mode ou de l'arrêt, le preset et le preset temporisé, ainsi que la puissance TPI demandée et les durées ON/OFF du cycle lorsque disponibles. La veille et le mode central appliqué sont dans la carte d'états. Aucun bouton ne SHALL être dessiné.
+La carte Mode et action SHALL montrer le mode et l'action HVAC, la raison du mode ou de l'arrêt, le mode central appliqué, le mode de ventilateur courant, le preset et le preset temporisé, ainsi que la puissance TPI demandée et les durées ON/OFF du cycle lorsque disponibles. La veille et les autres états simples restent dans la carte d'états. Aucun bouton ni sélecteur SHALL être dessiné dans cette carte.
 
 #### Scenario: Chauffe en cours
 - **WHEN** le mode est `heat` et l'action `heating`
@@ -158,6 +171,10 @@ La carte Mode et action SHALL montrer le mode et l'action HVAC, la raison du mod
 #### Scenario: Preset et chauffe
 - **WHEN** le preset est `eco`, la puissance TPI est 62 %, et les durées ON et OFF sont 186 s et 114 s
 - **THEN** la même carte affiche « Éco », la puissance et les deux durées
+
+#### Scenario: Mode central appliqué et ventilateur
+- **WHEN** le thermostat publie un mode central appliqué et un `fan_mode`
+- **THEN** Mode et action affiche ces deux valeurs sous forme de lignes distinctes
 
 #### Scenario: Aucune commande
 - **WHEN** la carte est affichée
@@ -387,15 +404,20 @@ Les cartes de base SHALL avoir leurs titres et libellés en anglais, français e
 - **THEN** les cartes sont en une colonne et aucun texte n'est coupé
 
 ### Requirement: Widget Mode central
-La ligne de mode central SHALL montrer le mode actuel (`Auto`, `Stopped`, `Heat only`, `Cool only`, `Frost protection`) par une icône et un libellé traduit, sans sélecteur. Elle SHALL être masquée quand l'entité du mode central n'existe pas.
+La ligne de mode central globale SHALL montrer le mode actuel par une icône, le titre « Mode central » et un sélecteur dont les options viennent de l'entité `select`. Un changement appelle `select.select_option`; l'interface reflète l'état publié et signale les erreurs. La ligne est masquée sans entité, et non interactive si l'entité est indisponible ou sans option.
 
 #### Scenario: Mode affiché
 - **WHEN** le mode central est `Frost protection`
-- **THEN** la ligne affiche l'icône hors-gel et le libellé « Hors-gel » en français
+- **THEN** la ligne affiche l'icône hors-gel, le titre « Mode central » et « Hors-gel » sélectionné en français
+
+#### Scenario: Changement du mode central
+- **WHEN** l'utilisateur choisit `Heat only`
+- **THEN** le dashboard appelle `select.select_option` pour l'entité centrale avec l'option `Heat only`
+- **AND** la valeur affichée ne change qu'à réception de l'état mis à jour par Home Assistant
 
 #### Scenario: Valeur inconnue
 - **WHEN** l'état de l'entité est une option que le dashboard ne connaît pas
-- **THEN** la ligne affiche l'option telle quelle avec une icône générique
+- **THEN** le sélecteur conserve l'option publiée et l'icône générique
 
 #### Scenario: Sans configuration centrale
 - **WHEN** aucune configuration centrale n'existe
@@ -403,22 +425,22 @@ La ligne de mode central SHALL montrer le mode actuel (`Auto`, `Stopped`, `Heat 
 
 #### Scenario: Entité indisponible
 - **WHEN** l'entité du mode central est `unavailable`
-- **THEN** la ligne affiche « — » avec la mention « indisponible »
+- **THEN** la ligne affiche « indisponible » et ne propose pas de sélection active
 
 ### Requirement: Widget Chaudière centrale
-La carte d'états SHALL montrer si la chaudière est appelée (`central_boiler_state`). Le nombre d'équipements actifs sur une jauge avec seuil, la liste des demandeurs et leurs liens, l'activation différée et l'alerte de chaudière non prête SHALL rester accessibles. Ces informations SHALL être masquées si la fonction est éteinte ou le capteur absent.
+La carte d'états SHALL montrer uniquement si la chaudière est allumée ou éteinte (`central_boiler_state`). Un widget autonome SHALL montrer la disponibilité, l'activation différée, le nombre d'équipements actifs sur une jauge avec seuil, ainsi que la liste des demandeurs et leurs liens. Le widget autonome SHALL être masqué si la fonction est éteinte ou ses sources absentes.
 
 #### Scenario: Chaudière appelée
 - **WHEN** la chaudière est allumée, avec 3 demandeurs pour un seuil de 2
-- **THEN** l'icône de chaudière allumée, la jauge à « 3 » avec le repère 2 et les trois noms sont affichés
+- **THEN** la carte d'états affiche la ligne « Chaudière : allumée » et le widget autonome affiche la jauge à « 3 », le repère 2 et les trois noms
 
 #### Scenario: Activation différée
 - **WHEN** `activation_scheduled` est vrai avec `delayed_activation_sec` à 30
-- **THEN** un sablier et « activation dans 30 s » sont affichés
+- **THEN** le widget autonome affiche un sablier et « activation dans 30 s », sans ajouter cette ligne à la carte d'états
 
 #### Scenario: Chaudière non prête
 - **WHEN** `is_central_boiler_ready` est faux
-- **THEN** une alerte « Chaudière non prête » est affichée
+- **THEN** le widget autonome affiche une alerte « Chaudière non prête »
 
 #### Scenario: Fonction éteinte
 - **WHEN** la chaudière centrale n'est pas activée dans la configuration centrale
@@ -455,23 +477,31 @@ Les cartes globales SHALL avoir leurs titres et libellés en anglais, français 
 - **THEN** les cartes sont en une colonne, et la liste des thermostats en alerte passe à la ligne sans débordement
 
 ### Requirement: Widget Fenêtre
-La ligne de fenêtre SHALL montrer le capteur ouvert ou fermé (`window_state`). La détection automatique (`window_auto_state`), le contournement actif et l'effet en cours SHALL rester accessibles quand ils s'appliquent. Aucune commande ni estimation de délai restant ne SHALL être affichée ; les informations SHALL être masquées quand la détection est éteinte.
+Les lignes de fenêtre SHALL refléter l'état publié, avec repli sur l'entité si l'état du manager manque, et l'action effective `window_action`. La détection automatique utilise l'icône de fenêtre et le titre « Température ». `unknown` est omis; `unavailable` reste explicite. L'effet n'est jamais « Aucun », le contournement est distinct, et aucune commande ni estimation de délai n'est affichée. Les lignes sont masquées si leur fonction est désactivée.
 
 #### Scenario: Fenêtre ouverte avec arrêt
-- **WHEN** `window_state` est allumé et que la raison du mode est `hvac_off_window_detection`
-- **THEN** l'icône de fenêtre ouverte, « Ouverte » et l'effet « Arrêt » sont affichés
+- **WHEN** `window_state` est allumé et `window_action` vaut `window_turn_off`
+- **THEN** la ligne de fenêtre indique « Ouverte » et « Effet : Arrêt », que l'action soit déjà appliquée ou non
 
 #### Scenario: Effet ventilation
-- **WHEN** la raison du mode est `hvac_off_window_detection` et que le thermostat est en mode `fan_only`
+- **WHEN** `window_action` vaut `window_fan_only`
 - **THEN** l'effet « Ventilation » est affiché
 
 #### Scenario: Effet hors-gel
-- **WHEN** `messages` contient `target_temp_window_frost`
+- **WHEN** `window_action` vaut `window_frost_temp`
 - **THEN** l'effet « Hors-gel » est affiché
+
+#### Scenario: Détection automatique
+- **WHEN** `is_window_auto_configured` est vrai et `window_auto_state` est connu
+- **THEN** une ligne avec une icône de fenêtre, le titre « Température » et l'état de la détection est affichée
+
+#### Scenario: Action configurée héritée
+- **WHEN** le thermostat hérite de `window_action: window_turn_off` de la configuration centrale
+- **THEN** le champ « Effet » affiche « Arrêt »
 
 #### Scenario: Contournement actif
 - **WHEN** `window_bypass_state` est allumé alors que la fenêtre est ouverte
-- **THEN** « Contournement actif » et l'effet « Aucun » sont affichés
+- **THEN** « Contournement actif » et l'action configurée restent affichés
 
 #### Scenario: Détection automatique non configurée
 - **WHEN** `is_window_auto_configured` est faux
@@ -483,7 +513,7 @@ La ligne de fenêtre SHALL montrer le capteur ouvert ou fermé (`window_state`).
 
 #### Scenario: Capteur inconnu
 - **WHEN** `window_state` vaut `unknown`
-- **THEN** la ligne affiche « Inconnu » et l'effet « Aucun » reste accessible
+- **THEN** la ligne de fenêtre est omise et aucun état inconnu n'est affiché
 
 ### Requirement: Widget Mouvement
 La ligne de mouvement SHALL montrer par une icône et un texte le mouvement détecté (`motion_state`). L'étiquette « preset d'activité en vigueur » SHALL rester accessible quand le message `target_temp_activity_detected` est actif. Ces informations SHALL être masquées quand la détection de mouvement est éteinte.
@@ -546,7 +576,7 @@ Les informations des fonctions SHALL avoir leurs libellés en anglais, français
 - **THEN** les états des fonctions restent lisibles sans texte coupé
 
 ### Requirement: Widget Équipements
-Les équipements SHALL rester accessibles avec leur nom, état et activité, ainsi que l'alerte applicable « attendu actif, éteint ». Le mode de ventilation (`fan_mode`) SHALL apparaître dans la carte d'états quand il existe. Aucune alerte « attendu actif, éteint » ne SHALL être affichée pour un thermostat `over_switch`.
+Les équipements SHALL rester accessibles avec leur nom, état et activité, ainsi que l'alerte applicable « attendu actif, éteint ». Le mode de ventilation (`fan_mode`) SHALL apparaître dans Mode et action quand il existe. Aucune alerte « attendu actif, éteint » ne SHALL être affichée pour un thermostat `over_switch`.
 
 #### Scenario: Deux équipements
 - **WHEN** un thermostat a deux interrupteurs, l'un allumé et l'autre éteint
@@ -566,7 +596,7 @@ Les équipements SHALL rester accessibles avec leur nom, état et activité, ain
 
 #### Scenario: Ventilation
 - **WHEN** le thermostat `over_climate` a un `fan_mode` égal à `auto`
-- **THEN** la carte d'états affiche l'icône de ventilation et « Auto »
+- **THEN** Mode et action affiche l'icône de ventilation et « Auto »
 
 ### Requirement: Widget Demande à la chaudière
 La ligne de demande à la chaudière SHALL montrer par une icône et un texte si ce thermostat demande la chaudière centrale. Elle SHALL être masquée quand le thermostat n'est pas rattaché à la chaudière centrale.

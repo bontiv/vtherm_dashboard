@@ -65,10 +65,13 @@ function specificOf(climate: HassState | undefined): Attributes {
 
 /** The state of the inhibition of the thermostat, published only once an inhibition plugin used it. */
 export interface Inhibition {
-  readonly inhibited: boolean;
+  readonly inhibited: boolean | undefined;
   readonly commandGate: string | undefined;
   readonly lastErrorCode: string | undefined;
 }
+
+/** The thermostat's presence, as published by its presence manager. */
+export type PresenceState = "on" | "off" | "unknown" | "unavailable";
 
 /** A preset with a timer, or a manual override, from `timed_preset_manager`. */
 export interface TimedPreset {
@@ -116,7 +119,7 @@ export const climateAttributes = {
   lastExtTemperatureDate: (climate: HassState | undefined) => textOf(specificOf(climate)["last_ext_temperature_datetime"]),
   inhibition: (climate: HassState | undefined): Inhibition | undefined => {
     const inhibition = specificOf(climate)["inhibition"];
-    return isRecord(inhibition) ? { inhibited: inhibition["inhibited"] === true, commandGate: textOf(inhibition["command_gate"]), lastErrorCode: textOf(inhibition["last_error_code"]) } : undefined;
+    return isRecord(inhibition) ? { inhibited: boolOf(inhibition["inhibited"]), commandGate: textOf(inhibition["command_gate"]), lastErrorCode: textOf(inhibition["last_error_code"]) } : undefined;
   },
   /** The heating share that the algorithm asks for, from 0 to 100. */
   powerPercent: (climate: HassState | undefined) => numberOf(attributesOf(climate)["power_percent"]),
@@ -167,11 +170,12 @@ export const climateAttributes = {
   },
 } as const;
 
-/** A state of a feature as Versatile Thermostat publishes it: `on`, `off`, or anything else, which is unknown. */
-export type FeatureState = "on" | "off" | "unknown";
+/** A state of a feature as Versatile Thermostat or Home Assistant publishes it. */
+export type FeatureState = "on" | "off" | "unknown" | "unavailable";
 
-/** The state of a feature: `on` and `off` as they are, anything else unknown. */
-export const featureStateOf = (value: unknown): FeatureState => (value === "on" || value === true ? "on" : value === "off" || value === false ? "off" : "unknown");
+/** The state of a feature, preserving an unavailable source instead of presenting it as unknown or off. */
+export const featureStateOf = (value: unknown): FeatureState =>
+  value === "on" || value === true ? "on" : value === "off" || value === false ? "off" : value === "unavailable" || value === undefined ? "unavailable" : "unknown";
 
 /** The attributes of a manager of a feature, published at the root of the `climate` entity, or undefined when it is not published. */
 function managerOf(climate: HassState | undefined, name: string): Attributes | undefined {
@@ -194,6 +198,14 @@ export interface WindowAttributes {
  * published only when its feature is configured: its reader then gives undefined.
  */
 export const featureAttributes = {
+  /** The state of the configured presence manager, not the binary sensor that it creates. */
+  presence: (climate: HassState | undefined): PresenceState => {
+    if (attributesOf(climate)["is_presence_configured"] !== true) {
+      return "unavailable";
+    }
+    const state = managerOf(climate, "presence_manager")?.["presence_state"];
+    return state === "on" || state === "off" || state === "unknown" || state === "unavailable" ? state : "unknown";
+  },
   window: (climate: HassState | undefined): WindowAttributes | undefined => {
     const manager = managerOf(climate, "window_manager");
     if (manager === undefined) {
@@ -202,7 +214,7 @@ export const featureAttributes = {
     const hasSensor = textOf(manager["window_sensor_entity_id"]) !== undefined;
     const autoConfigured = attributesOf(climate)["is_window_auto_configured"] === true;
     return {
-      sensor: hasSensor ? featureStateOf(manager["window_state"]) : undefined,
+      sensor: hasSensor && manager["window_state"] !== undefined ? featureStateOf(manager["window_state"]) : undefined,
       auto: autoConfigured ? featureStateOf(manager["window_auto_state"]) : undefined,
       bypass: manager["is_window_bypass"] === true,
     };
@@ -221,34 +233,6 @@ export const featureAttributes = {
     return boolOf(locked);
   },
 } as const;
-
-/** What an open window does to the thermostat now. */
-export type WindowEffect = "off" | "eco" | "frost" | "fan_only" | "none";
-
-/**
- * The effect of an open window, read from the codes that Versatile Thermostat publishes (`state_manager.py`): the messages of the eco
- * and frost setpoints, the reason of an off, and the reason of the mode for the fan. A bypass cancels every effect.
- */
-export function windowEffectOf(climate: HassState | undefined, bypass: boolean): WindowEffect {
-  if (bypass) {
-    return "none";
-  }
-  const messages = climateAttributes.messages(climate);
-  if (messages.includes("target_temp_window_frost")) {
-    return "frost";
-  }
-  if (messages.includes("target_temp_window_eco")) {
-    return "eco";
-  }
-  if (climateAttributes.offReason(climate) === "hvac_off_window_detection") {
-    return "off";
-  }
-  if (climateAttributes.modeReason(climate) === "hvac_off_window_detection") {
-    const mode = climateAttributes.hvacMode(climate);
-    return mode === "fan_only" ? "fan_only" : mode === "off" ? "off" : "none";
-  }
-  return "none";
-}
 
 /** What a thermostat says about its equipment: whether one is active, whether one should be, and how many are. */
 export interface DeviceActivity {

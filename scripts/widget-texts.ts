@@ -9,6 +9,7 @@ import type { Text } from "./native-texts.ts";
 
 /** The texts of the widgets of `core`: the temperature, the mode and the action, and the alerts. */
 export const CORE_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
+  "widget.status.title": { en: "Status", fr: "État", de: "Status" },
   "widget.temperature.title": { en: "Temperature", fr: "Température", de: "Temperatur" },
   "widget.temperature.room": { en: "Room temperature", fr: "Température de la pièce", de: "Raumtemperatur" },
   "widget.temperature.setpoint": { en: "setpoint", fr: "consigne", de: "Sollwert" },
@@ -31,6 +32,8 @@ export const CORE_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.mode.action.idle": { en: "Idle", fr: "Au repos", de: "Leerlauf" },
   "widget.mode.action.off": { en: "Stopped", fr: "Arrêté", de: "Gestoppt" },
   "widget.mode.sleeping": { en: "Sleep mode", fr: "En veille", de: "Schlafmodus" },
+  "widget.inhibition.active": { en: "Control withdrawn by a plugin", fr: "Contrôle retiré par un plugin", de: "Steuerung durch ein Plugin entzogen" },
+  "widget.inhibition.inactive": { en: "Control available", fr: "Contrôle disponible", de: "Steuerung verfügbar" },
   "widget.mode.central": { en: "Central mode: {mode}", fr: "Mode central : {mode}", de: "Zentraler Modus: {mode}" },
   "widget.mode.central_mode.Auto": { en: "Auto", fr: "Auto", de: "Auto" },
   "widget.mode.central_mode.Stopped": { en: "Stopped", fr: "Arrêté", de: "Gestoppt" },
@@ -114,6 +117,11 @@ export const SAFETY_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
 /** The texts of the widgets of `core` on the Overview page: the central mode, the summary of the thermostats and the outdoor temperature. */
 export const CORE_GLOBAL_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.central_mode.title": { en: "Central mode", fr: "Mode central", de: "Zentraler Modus" },
+  "widget.central_mode.error": {
+    en: "Could not set the central mode: {message}",
+    fr: "Impossible de changer le mode central : {message}",
+    de: "Der zentrale Modus konnte nicht geändert werden: {message}",
+  },
 
   "widget.summary.title": { en: "Thermostats", fr: "Thermostats", de: "Thermostate" },
   "widget.summary.count": { en: "{count} thermostats", fr: "{count} thermostats", de: "{count} Thermostate" },
@@ -136,6 +144,13 @@ export const BOILER_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.boiler.title": { en: "Central boiler", fr: "Chaudière centrale", de: "Zentraler Heizkessel" },
   "widget.boiler.on": { en: "Boiler on", fr: "Chaudière allumée", de: "Heizkessel an" },
   "widget.boiler.off": { en: "Boiler off", fr: "Chaudière éteinte", de: "Heizkessel aus" },
+  "widget.boiler.unknown": { en: "Boiler state unknown", fr: "État de la chaudière inconnu", de: "Status des Heizkessels unbekannt" },
+  "widget.boiler.unavailable": { en: "Boiler unavailable", fr: "Chaudière indisponible", de: "Heizkessel nicht verfügbar" },
+  "widget.boiler.status": { en: "Boiler: {state}", fr: "Chaudière : {state}", de: "Heizkessel: {state}" },
+  "widget.boiler.state.on": { en: "on", fr: "allumée", de: "an" },
+  "widget.boiler.state.off": { en: "off", fr: "éteinte", de: "aus" },
+  "widget.boiler.state.unknown": { en: "unknown", fr: "inconnue", de: "unbekannt" },
+  "widget.boiler.state.unavailable": { en: "unavailable", fr: "indisponible", de: "nicht verfügbar" },
   "widget.boiler.not_ready": { en: "Boiler not ready", fr: "Chaudière non prête", de: "Heizkessel nicht bereit" },
   "widget.boiler.scheduled": { en: "Activation in {seconds} s", fr: "Activation dans {seconds} s", de: "Aktivierung in {seconds} s" },
   "widget.boiler.devices": { en: "Active devices", fr: "Équipements actifs", de: "Aktive Geräte" },
@@ -161,6 +176,8 @@ export const POWER_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
 /** The texts of the widget of `core_presence`: the presence at home. */
 export const PRESENCE_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.presence.title": { en: "Presence", fr: "Présence", de: "Anwesenheit" },
+  "widget.presence.status": { en: "Presence: {value}", fr: "Présence : {value}", de: "Anwesenheit: {value}" },
+  "widget.thermostat_presence.title": { en: "Thermostat presence", fr: "Présence du thermostat", de: "Thermostat-Anwesenheit" },
   "widget.presence.present": { en: "Present", fr: "Présent", de: "Anwesend" },
   "widget.presence.absent": { en: "Absent", fr: "Absent", de: "Abwesend" },
   "widget.presence.unknown": { en: "Unknown", fr: "Inconnu", de: "Unbekannt" },
@@ -172,16 +189,12 @@ export const WINDOW_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.window.open": { en: "Open", fr: "Ouverte", de: "Offen" },
   "widget.window.closed": { en: "Closed", fr: "Fermée", de: "Geschlossen" },
   "widget.window.unknown": { en: "Unknown", fr: "Inconnu", de: "Unbekannt" },
-  "widget.window.auto_open": { en: "Drop of temperature: open", fr: "Chute de température : ouverte", de: "Temperaturabfall: offen" },
-  "widget.window.auto_closed": { en: "No drop of temperature", fr: "Aucune chute de température", de: "Kein Temperaturabfall" },
-  "widget.window.auto_unknown": { en: "Automatic detection: unknown", fr: "Détection automatique : inconnue", de: "Automatische Erkennung: unbekannt" },
+  "widget.window.auto_open": { en: "Detected", fr: "Détectée", de: "Erkannt" },
+  "widget.window.auto_closed": { en: "Not detected", fr: "Non détectée", de: "Nicht erkannt" },
+  "widget.window.auto_unknown": { en: "Unknown", fr: "Inconnue", de: "Unbekannt" },
+  "widget.window.auto.label": { en: "Temperature: {value}", fr: "Température : {value}", de: "Temperatur: {value}" },
   "widget.window.bypass": { en: "Bypass active", fr: "Contournement actif", de: "Umgehung aktiv" },
   "widget.window.effect": { en: "Effect", fr: "Effet", de: "Wirkung" },
-  "widget.window.effect.off": { en: "Off", fr: "Arrêt", de: "Aus" },
-  "widget.window.effect.eco": { en: "Eco", fr: "Éco", de: "Eco" },
-  "widget.window.effect.frost": { en: "Frost protection", fr: "Hors-gel", de: "Frostschutz" },
-  "widget.window.effect.fan_only": { en: "Fan only", fr: "Ventilation", de: "Nur Lüfter" },
-  "widget.window.effect.none": { en: "None", fr: "Aucun", de: "Keine" },
 };
 
 /** The texts of the widget of `core_motion`: the motion and the preset of activity. */

@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 /** The seven widgets of the native plugins in the overview of a thermostat: their declarations, their order, and what each one shows. */
-import type { AnyTranslations, PlacedEntry, UiPluginDefinition } from "@vtherm/dashboard-sdk";
+import type { AnyTranslations, Hass, PlacedEntry, UiPluginDefinition } from "@vtherm/dashboard-sdk";
 import type { FakeHass, FakeHost } from "@vtherm/dashboard-sdk/testing";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { VThermWidgets } from "../src/components/widgets.ts";
 import { DETAIL_WIDGET_IDS, FEATURE_WIDGET_IDS, WIDGET_IDS } from "../src/native/widgets/ids.ts";
 import { NATIVE_LOAD_ORDER, nativeHost } from "./support/native-host.ts";
 import { CLIMATE, ENTRY, climateAttributes, deepFindAll, deepText, sensorId, vthermHass } from "./support/vtherm-runtime.ts";
@@ -57,12 +58,27 @@ async function render(id: string, hass: FakeHass, language = "en"): Promise<HTML
   return element;
 }
 
+async function asPresentation(element: HTMLElement, presentation: string): Promise<HTMLElement> {
+  const widget = element as HTMLElement & { presentation: string; updateComplete: Promise<unknown> };
+  widget.presentation = presentation;
+  await widget.updateComplete;
+  for (const child of deepFindAll<HTMLElement & { updateComplete?: Promise<unknown> }>(element, "*")) {
+    await child.updateComplete;
+  }
+  return element;
+}
+
+function withState(hass: Hass, entityId: string, state: string): Hass {
+  return { ...hass, states: { ...hass.states, [entityId]: { entity_id: entityId, state, attributes: {} } } } as Hass;
+}
+
 const meterName = (element: HTMLElement, selector = "vtherm-gauge"): string | null => deepFindAll(deepFindAll(element, selector)[0] as HTMLElement, "[role=meter]")[0]?.getAttribute("aria-label") ?? null;
 
 describe("the widgets of the native plugins", () => {
   it("are declared by their plugins, each with a placement and a visibility condition", () => {
     const widgets = (id: string) => (definitions.get(id)?.contributions.thermostat_widget ?? []) as readonly { id: string; placement?: unknown; visible?: unknown; size?: unknown }[];
     expect(widgets("core").map((widget) => widget.id).filter(notDetail)).toEqual([WIDGET_IDS.temperature, WIDGET_IDS.mode, WIDGET_IDS.alerts]);
+    expect(widgets("core_presence").map((widget) => widget.id)).toEqual([WIDGET_IDS.thermostatPresence]);
     expect(widgets("core_tpi").map((widget) => widget.id).filter(notDetail)).toEqual([WIDGET_IDS.heating]);
     expect(widgets("core_valve_regulation").map((widget) => widget.id)).toEqual([WIDGET_IDS.valve]);
     expect(widgets("core_presets").map((widget) => widget.id)).toEqual([WIDGET_IDS.preset]);
@@ -81,7 +97,7 @@ describe("the widgets of the native plugins", () => {
 
   it("are not declared by the plugins that have no widget", () => {
     expect(definitions.get("core_complements")?.contributions.thermostat_widget).toBeUndefined();
-    const withWidgets = ["core", "core_tpi", "core_valve_regulation", "core_presets", "core_advanced", "core_window", "core_motion", "core_power", "core_lock", "core_humidity", "core_sync_temp", "core_central_boiler"];
+    const withWidgets = ["core", "core_presence", "core_tpi", "core_valve_regulation", "core_presets", "core_advanced", "core_window", "core_motion", "core_power", "core_lock", "core_humidity", "core_sync_temp", "core_central_boiler"];
     const others = NATIVE_LOAD_ORDER.filter((id) => !withWidgets.includes(id));
     expect(others.filter((id) => definitions.get(id)?.contributions.thermostat_widget !== undefined)).toEqual([]);
   });
@@ -89,18 +105,18 @@ describe("the widgets of the native plugins", () => {
   it("can be removed by a third-party plugin, the others keeping their place", async () => {
     const { host: other } = await nativeHost();
     other.registerPlugin({ id: "quiet", translations: definitions.get("core")?.translations as AnyTranslations, contributions: { thermostat_widget: [{ id: "quiet.remove", placement: { remove: WIDGET_IDS.alerts } }] } });
-    expect(resolvedIds(other)).toEqual([WIDGET_IDS.temperature, WIDGET_IDS.mode, WIDGET_IDS.heating, WIDGET_IDS.valve, WIDGET_IDS.preset, WIDGET_IDS.safety, ...FEATURES]);
+    expect(resolvedIds(other)).toEqual([WIDGET_IDS.temperature, WIDGET_IDS.mode, WIDGET_IDS.thermostatPresence, WIDGET_IDS.heating, WIDGET_IDS.valve, WIDGET_IDS.preset, WIDGET_IDS.safety, ...FEATURES]);
   });
 });
 
 describe("the layout of the overview of a thermostat", () => {
-  it("orders the cards of a thermostat over a switch: temperature, mode, alerts, heating, preset, safety", () => {
+  it("orders the cards of a thermostat over a switch when presence is disabled", () => {
     expect(shown(vthermHass("over_switch"))).toEqual([WIDGET_IDS.temperature, WIDGET_IDS.mode, WIDGET_IDS.alerts, WIDGET_IDS.heating, WIDGET_IDS.preset, WIDGET_IDS.safety]);
   });
 
   it("keeps the order of the cards around the hidden valve, and shows it in its place for a thermostat over a valve", () => {
     expect(resolvedIds(host)).toEqual([...Object.values(WIDGET_IDS), ...FEATURES]);
-    expect(shown(vthermHass("over_valve"))).toEqual(Object.values(WIDGET_IDS));
+    expect(shown(vthermHass("over_valve"))).toEqual(Object.values(WIDGET_IDS).filter((id) => id !== WIDGET_IDS.thermostatPresence));
   });
 
   it("puts a widget of a third-party plugin placed after the mode right after it", async () => {
@@ -121,6 +137,70 @@ describe("the layout of the overview of a thermostat", () => {
     expect(shown(hass, { proportional_function: "tpi", use_advanced_central_config: false }, { safety_delay_min: 60 })).not.toContain(WIDGET_IDS.safety);
   });
 
+  it("shows local presence only when the effective feature configuration enables it", () => {
+    const hass = vthermHass("over_switch", {
+      is_presence_configured: true,
+      presence_manager: { presence_state: "on" },
+    });
+    expect(shown(hass, { proportional_function: "tpi", use_presence_feature: true })).toContain(WIDGET_IDS.thermostatPresence);
+    expect(shown(hass, { proportional_function: "tpi", use_presence_feature: false })).not.toContain(WIDGET_IDS.thermostatPresence);
+  });
+
+  it("reads local presence from the manager and keeps unknown distinct from a stale binary sensor", async () => {
+    const states = [
+      { manager: { presence_state: "on" }, label: "Present" },
+      { manager: { presence_state: "off" }, label: "Absent" },
+      { manager: { presence_state: "unknown" }, label: "Unknown" },
+      { manager: { presence_state: "unavailable" }, label: "unavailable" },
+      { manager: undefined, label: "unavailable" },
+    ] as const;
+    for (const { manager, label } of states) {
+      const hass = vthermHass("over_switch", {
+        is_presence_configured: manager !== undefined,
+        ...(manager === undefined ? {} : { presence_manager: manager }),
+      });
+      hass.setState("binary_sensor.salon_presence_state", "off");
+      hass.setState("binary_sensor.home_presence", "off");
+      const widget = await render(WIDGET_IDS.thermostatPresence, hass);
+      expect(deepText(widget)).toContain(label);
+    }
+
+    const unavailable = vthermHass("over_switch", { is_presence_configured: true, presence_manager: { presence_state: "on" } });
+    unavailable.setState(CLIMATE, "unavailable", climateAttributes());
+    expect(deepText(await render(WIDGET_IDS.thermostatPresence, unavailable))).toContain("unavailable");
+  });
+
+  it("omits unknown local presence only from Status and keeps unavailable explicit", async () => {
+    const unknown = vthermHass("over_switch", { is_presence_configured: true, presence_manager: { presence_state: "unknown" } });
+    const standalone = await render(WIDGET_IDS.thermostatPresence, unknown);
+    expect(deepText(standalone)).toContain("Unknown");
+    const status = await asPresentation(standalone, "status");
+    expect(deepFindAll(status, "vtherm-state-icon")).toHaveLength(0);
+
+    const unavailable = vthermHass("over_switch", { is_presence_configured: true, presence_manager: { presence_state: "unavailable" } });
+    const unavailableStatus = await asPresentation(await render(WIDGET_IDS.thermostatPresence, unavailable), "status");
+    expect(deepFindAll<HTMLElement & { label: string }>(unavailableStatus, "vtherm-state-icon")[0]?.label).toBe("unavailable");
+  });
+
+  it("redraws local presence when its language changes, not for an unrelated entity", async () => {
+    const hass = vthermHass("over_switch", { is_presence_configured: true, presence_manager: { presence_state: "on" } });
+    const widget = (await render(WIDGET_IDS.thermostatPresence, hass)) as HTMLElement & { hass: Hass; updateComplete: Promise<unknown>; render: () => unknown };
+    const renderSpy = vi.spyOn(widget, "render");
+    await (definitions.get("core_presence")?.translations as AnyTranslations).setLanguage("de");
+    widget.hass = { ...widget.hass, language: "de" };
+    await widget.updateComplete;
+    for (const child of deepFindAll<HTMLElement & { updateComplete?: Promise<unknown> }>(widget, "*")) {
+      await child.updateComplete;
+    }
+    expect(renderSpy).toHaveBeenCalledTimes(1);
+    expect(deepText(widget)).toContain("Anwesend");
+
+    renderSpy.mockClear();
+    widget.hass = withState(widget.hass, "sensor.unrelated", "1");
+    await widget.updateComplete;
+    expect(renderSpy).not.toHaveBeenCalled();
+  });
+
   it("gives the values of the thermostat and of the central configuration to the visibility conditions of its widgets", async () => {
     const page = document.createElement("core-thermostat-overview-page") as HTMLElement & Record<string, unknown> & { updateComplete: Promise<unknown> };
     Object.assign(page, { hass: vthermHass(), thermostatId: ENTRY, values: { thermostat_type: "thermostat_over_switch", use_advanced_central_config: true }, centralValues: { safety_delay_min: 60 } });
@@ -134,6 +214,116 @@ describe("the layout of the overview of a thermostat", () => {
 
   it("shows no card for a thermostat being created", () => {
     expect(host.visible(host.resolved("thermostat_widget"), { ...contextOf(vthermHass()), thermostatId: "new" })).toEqual([]);
+  });
+
+  it("renders one mode/action card and one vertically ordered status card at narrow and wide widths", async () => {
+    let measure: ((width: number) => void) | undefined;
+    class FakeResizeObserver {
+      constructor(callback: (records: { contentRect: { width: number } }[]) => void) {
+        measure = (width) => callback([{ contentRect: { width } }]);
+      }
+      observe(): void {}
+      disconnect(): void {
+        measure = undefined;
+      }
+    }
+    const renderGrid = async (narrow: boolean, width: number): Promise<HTMLElement & { shadowRoot: ShadowRoot }> => {
+      const hass = vthermHass("over_switch", { is_presence_configured: true, presence_manager: { presence_state: "on" } });
+      hass.setState(sensorId("safety_state"), "on");
+      const climate = hass.states[CLIMATE];
+      hass.setState(CLIMATE, climate?.state ?? "heat", {
+        ...(climate?.attributes ?? {}),
+        hvac_action: "fan",
+        fan_mode: "auto",
+        preset_mode: "custom_preset_with_a_deliberately_long_label_for_wrapping",
+        timed_preset_manager: {
+          is_active: true,
+          preset: "eco",
+          original_preset: "comfort",
+          end_time: null,
+          remaining_time_min: 12,
+          is_manual_override: true,
+          resume_preset: "comfort",
+          resume_end_time: null,
+        },
+        specific_states: {
+          ...((climate?.attributes?.["specific_states"] as Record<string, unknown> | undefined) ?? {}),
+          last_central_mode: "Heat only",
+          is_sleeping: true,
+          inhibition: { inhibited: true, command_gate: "closed", last_error_code: "blocked" },
+        },
+      });
+      const values = { thermostat_type: "thermostat_over_switch", proportional_function: "tpi", use_presence_feature: true, use_window_feature: true, use_motion_feature: true, use_power_feature: true };
+      const entries = host.visible(host.resolved("thermostat_widget"), contextOf(hass, values));
+      const grid = document.createElement("vtherm-widgets") as HTMLElement & Record<string, unknown> & { shadowRoot: ShadowRoot; updateComplete: Promise<unknown> };
+      Object.assign(grid, {
+        entries,
+        lineage: host.widgetLineage("thermostat_widget"),
+        hass,
+        thermostatId: ENTRY,
+        thermostatType: "over_switch",
+        values,
+        centralValues: {},
+        narrow,
+        language: "en",
+      });
+      document.body.append(grid);
+      await grid.updateComplete;
+      measure?.(width);
+      await grid.updateComplete;
+      for (let round = 0; round < 3; round += 1) {
+        for (const child of deepFindAll<HTMLElement & { updateComplete?: Promise<unknown> }>(grid, "*")) {
+          await child.updateComplete;
+        }
+      }
+      return grid;
+    };
+
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    const wide = await renderGrid(false, 1440 - 32);
+    const wideCards = [...wide.shadowRoot.querySelectorAll<HTMLElement>(".widget")];
+    const wideIds = wideCards.map((card) => card.dataset["widget"]);
+    expect(wideIds).toContain("native:mode-action");
+    expect(wideIds).toContain("native:thermostat-status");
+    expect(wideIds).not.toContain(WIDGET_IDS.mode);
+    expect(wideIds).not.toContain(WIDGET_IDS.heating);
+    expect(wideCards.find((card) => card.dataset["widget"] === "native:mode-action")?.style.gridColumn).toBe("span 1");
+    expect(wideCards.find((card) => card.dataset["widget"] === "native:thermostat-status")?.style.gridColumn).toBe("span 1");
+    expect(wideIds.indexOf("native:mode-action")).toBeLessThan(wideIds.indexOf("native:thermostat-status"));
+    for (const id of ["native:mode-action", "native:thermostat-status"]) {
+      const card = wideCards.find((candidate) => candidate.dataset["widget"] === id) as HTMLElement;
+      expect(deepFindAll(card, "vtherm-widget-card")).toHaveLength(0);
+    }
+    expect(deepText(wideCards.find((card) => card.dataset["widget"] === "native:mode-action") as HTMLElement)).toContain("custom_preset_with_a_deliberately_long_label_for_wrapping");
+    const statusCard = wideCards.find((card) => card.dataset["widget"] === "native:thermostat-status") as HTMLElement;
+    expect(deepFindAll(statusCard, "vtherm-state-icon.thermostat-presence")).toHaveLength(1);
+    expect(deepFindAll(statusCard, "vtherm-age")).toHaveLength(2);
+    expect(deepFindAll(statusCard, "vtherm-state-icon.measure-label")).toHaveLength(2);
+    expect(deepText(statusCard)).toContain("Present");
+    expect(deepFindAll(statusCard, ".central, vtherm-state-icon.fan")).toHaveLength(0);
+    expect(deepFindAll(statusCard, "vtherm-state-icon.ventilation-action")).toHaveLength(1);
+    for (const selector of [".state", ".sleeping", ".inhibition", ".override"]) {
+      expect(deepFindAll(statusCard, selector).length, selector).toBeGreaterThan(0);
+    }
+    expect(deepFindAll(statusCard, "vtherm-state-icon").length).toBeGreaterThanOrEqual(8);
+    const presenceIcon = deepFindAll(statusCard, "vtherm-state-icon.thermostat-presence")[0] as HTMLElement;
+    expect(deepFindAll(presenceIcon, '[role="status"]')[0]?.textContent).toContain("Present");
+    const age = deepFindAll<HTMLElement>(statusCard, "time")[0];
+    expect(age?.getAttribute("aria-label")).not.toBe("");
+    expect(age?.getAttribute("tabindex")).toBe("0");
+    const modeCard = wideCards.find((card) => card.dataset["widget"] === "native:mode-action") as HTMLElement;
+    expect(deepFindAll(modeCard, "vtherm-state-icon.action")).toHaveLength(1);
+    expect(deepFindAll(modeCard, "vtherm-state-icon.central, vtherm-state-icon.fan")).toHaveLength(2);
+    expect(deepFindAll(modeCard, "vtherm-bar.power, vtherm-bar.cycle, vtherm-state-icon.preset")).toHaveLength(3);
+
+    document.body.innerHTML = "";
+    const narrow = await renderGrid(true, 360 - 32);
+    const narrowCards = [...narrow.shadowRoot.querySelectorAll<HTMLElement>(".widget")];
+    for (const id of ["native:mode-action", "native:thermostat-status"]) {
+      const card = narrowCards.find((candidate) => candidate.dataset["widget"] === id);
+      expect(card?.style.gridColumn, id).toBe("span 1");
+    }
+    expect((VThermWidgets.styles as readonly { cssText?: string }[]).map((style) => style.cssText ?? "").join("\n")).toContain("overflow-wrap: anywhere");
   });
 });
 
@@ -212,6 +402,44 @@ describe("the widget Mode and action", () => {
     expect(deepFindAll(await render(WIDGET_IDS.mode, vthermHass()), ".sleeping, .central")).toHaveLength(0);
     expect(deepFindAll(element, "button, select, ha-select, ha-button, input")).toHaveLength(0);
   });
+
+  it("puts the central mode and fan mode in Mode and action, while keeping status-only details separate", async () => {
+    const attributes = climateAttributes();
+    Object.assign(attributes["specific_states"] as object, {
+      is_sleeping: true,
+      last_central_mode: "Heat only",
+      inhibition: { inhibited: true, command_gate: "closed", last_error_code: "blocked" },
+    });
+    const activeWidget = await render(WIDGET_IDS.mode, vthermHass("over_climate", { ...attributes, fan_mode: "auto", hvac_action: "fan" }));
+    const active = await asPresentation(activeWidget, "status");
+    expect(deepFindAll(active, ".sleeping")).toHaveLength(1);
+    expect(deepFindAll(active, ".central, .fan")).toHaveLength(0);
+    expect(deepFindAll<HTMLElement & { label: string; tone: string; tooltip: string }>(active, "vtherm-state-icon.inhibition")[0]).toMatchObject({
+      label: "Control withdrawn by a plugin",
+      tone: "warning",
+      tooltip: "closed · blocked",
+    });
+    expect(deepFindAll<HTMLElement & { label: string }>(active, "vtherm-state-icon.ventilation-action")[0]?.label).toBe("Fan");
+    const modeAction = await asPresentation(await render(WIDGET_IDS.mode, vthermHass("over_climate", { ...attributes, fan_mode: "auto", hvac_action: "fan" })), "mode-action");
+    expect(deepText(modeAction)).toContain("Central mode: Heat only");
+    expect(deepFindAll<HTMLElement & { label: string }>(modeAction, "vtherm-state-icon.fan")[0]?.label).toBe("Fan: Auto");
+
+    const inactiveAttributes = climateAttributes();
+    Object.assign(inactiveAttributes["specific_states"] as object, { is_sleeping: false, inhibition: { inhibited: false } });
+    const inactive = await asPresentation(await render(WIDGET_IDS.mode, vthermHass("over_climate", { ...inactiveAttributes, fan_mode: "off" })), "status");
+    expect(deepFindAll(inactive, ".sleeping, .central, .fan, .ventilation-action")).toHaveLength(0);
+    expect(deepFindAll<HTMLElement & { label: string; tone: string }>(inactive, "vtherm-state-icon.inhibition")[0]).toMatchObject({ label: "Control available", tone: "success" });
+    const inactiveModeAction = await asPresentation(await render(WIDGET_IDS.mode, vthermHass("over_climate", { ...inactiveAttributes, fan_mode: "off" })), "mode-action");
+    expect(deepFindAll<HTMLElement & { label: string }>(inactiveModeAction, "vtherm-state-icon.fan")[0]?.label).toBe("Fan: Off");
+
+    const absent = await asPresentation(await render(WIDGET_IDS.mode, vthermHass()), "status");
+    expect(deepFindAll(absent, ".sleeping, .central, .inhibition, .fan, .ventilation-action")).toHaveLength(0);
+
+    const unavailableHass = vthermHass("over_climate", { ...attributes, fan_mode: "auto", hvac_action: "fan" });
+    unavailableHass.setState(CLIMATE, "unavailable", { ...attributes, fan_mode: "auto", hvac_action: "fan" });
+    const unavailable = await asPresentation(await render(WIDGET_IDS.mode, unavailableHass), "status");
+    expect(deepFindAll(unavailable, ".sleeping, .central, .inhibition, .fan, .ventilation-action")).toHaveLength(0);
+  });
 });
 
 describe("the widget Alerts", () => {
@@ -234,9 +462,48 @@ describe("the widget Alerts", () => {
     const element = await render(WIDGET_IDS.alerts, withSpecific({ last_temperature_datetime: old }, { safety_manager: { safety_delay_min: 5 } }), "fr");
     const room = deepFindAll(element, ".measure.room")[0] as HTMLElement;
     expect(room.classList.contains("old")).toBe(true);
+    expect(deepFindAll<HTMLElement & { icon: string; label: string; tone: string }>(room, "vtherm-state-icon.measure-label")[0]).toMatchObject({
+      icon: "mdi:clock-alert-outline",
+      label: "Mesure intérieure : ancienne",
+      tone: "warning",
+    });
     expect(deepText(room)).toContain("il y a 12 minutes");
     expect(deepFindAll(room, "time")[0]?.getAttribute("title")).toContain(String(new Date().getFullYear()));
     expect(deepFindAll(element, ".measure.outdoor")[0]?.classList.contains("old")).toBe(false);
+  });
+
+  it("keeps a recent measure neutral and shows its relative age", async () => {
+    const recent = new Date(Date.now() - 2 * 60_000).toISOString();
+    const element = await render(WIDGET_IDS.alerts, withSpecific({ last_temperature_datetime: recent }, { safety_manager: { safety_delay_min: 5 } }), "fr");
+    const room = deepFindAll(element, ".measure.room")[0] as HTMLElement;
+    expect(room.classList.contains("old")).toBe(false);
+    expect(deepFindAll<HTMLElement & { icon: string; label: string }>(room, "vtherm-state-icon.measure-label")[0]).toMatchObject({
+      icon: "mdi:home-thermometer",
+      label: "Mesure intérieure",
+    });
+    expect(deepText(room)).toContain("il y a 2 minutes");
+    const outdoor = deepFindAll(element, ".measure.outdoor")[0] as HTMLElement;
+    expect(deepFindAll<HTMLElement & { icon: string; label: string }>(outdoor, "vtherm-state-icon.measure-label")[0]).toMatchObject({
+      icon: "mdi:sun-thermometer",
+      label: "Mesure extérieure",
+    });
+  });
+
+  it("shows a missing date without a stale warning and keeps age details out of the Alerts card", async () => {
+    const hass = withSpecific({});
+    const climate = hass.states[CLIMATE];
+    const specific = { ...(climate?.attributes["specific_states"] as Record<string, unknown>) };
+    delete specific["last_temperature_datetime"];
+    delete specific["last_ext_temperature_datetime"];
+    hass.setState(CLIMATE, climate?.state ?? "heat", { ...(climate?.attributes ?? {}), specific_states: specific });
+    const element = await render(WIDGET_IDS.alerts, hass);
+    expect(deepFindAll(element, ".measure.old")).toHaveLength(0);
+    expect(deepText(deepFindAll(element, ".measure.room")[0] as HTMLElement)).toContain("—");
+
+    (element as HTMLElement & { presentation: string; updateComplete: Promise<unknown> }).presentation = "details";
+    await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    expect(deepFindAll(element, "vtherm-age, .measure")).toHaveLength(0);
+    expect(deepFindAll(element, "vtherm-state-icon.none")).toHaveLength(1);
   });
 
   it("uses the delay that Versatile Thermostat applies, whether it is the own one or the central one", async () => {
@@ -413,6 +680,37 @@ describe("the widget Preset", () => {
     expect(text).toContain("reprise : Confort");
   });
 
+  it("keeps the override and its resumption details in the status fragment", async () => {
+    const active = await asPresentation(await render(WIDGET_IDS.preset, withTimed({ is_manual_override: true, resume_preset: "comfort" }), "fr"), "status");
+    expect(deepFindAll(active, ".override")).toHaveLength(1);
+    expect(deepText(active)).toContain("reprise : Confort");
+    expect(deepFindAll(active, ".preset, .timed")).toHaveLength(0);
+
+    const inactive = await asPresentation(await render(WIDGET_IDS.preset, withTimed({ is_manual_override: false }), "fr"), "status");
+    expect(deepFindAll(inactive, ".override, .resume")).toHaveLength(0);
+
+    const unavailableHass = withTimed({ is_manual_override: true, resume_preset: "comfort" });
+    unavailableHass.setState(CLIMATE, "unavailable", {});
+    expect(deepFindAll(await asPresentation(await render(WIDGET_IDS.preset, unavailableHass), "status"), ".override, .resume")).toHaveLength(0);
+  });
+
+  it("reports an unavailable preset and TPI share instead of a stale preset or zero", async () => {
+    const hass = vthermHass("over_switch", {
+      preset_mode: "comfort",
+      power_percent: 62,
+      timed_preset_manager: { is_active: true, preset: "boost", remaining_time_min: 25, is_manual_override: true, resume_preset: "eco" },
+    });
+    hass.setState(CLIMATE, "unavailable", { preset_mode: "comfort", power_percent: 62 });
+    const preset = await asPresentation(await render(WIDGET_IDS.preset, hass), "mode-action");
+    expect(deepFindAll<HTMLElement & { label: string }>(preset, "vtherm-state-icon.preset")[0]?.label).toBe("unavailable");
+    expect(deepFindAll(preset, ".timed, .override, .resume")).toHaveLength(0);
+    expect(deepText(preset)).not.toContain("No preset");
+
+    const heating = await asPresentation(await render(WIDGET_IDS.heating, hass), "mode-action");
+    expect(meterName(heating, "vtherm-bar.power")).toBe("Heating share: unavailable");
+    expect(deepFindAll(heating, "vtherm-widget-card")).toHaveLength(0);
+  });
+
   it("says that there is no preset", async () => {
     expect(deepText(await render(WIDGET_IDS.preset, vthermHass("over_switch", { preset_mode: "none" }), "fr"))).toContain("Aucun preset");
   });
@@ -448,16 +746,28 @@ describe("the widget Safety", () => {
     expect(deepText(element)).toContain("indisponible");
     expect(deepFindAll(element, "vtherm-state-icon")).toHaveLength(0);
   });
+
+  it("omits an unknown safety state from Status but keeps an unavailable one", async () => {
+    const unknown = vthermHass();
+    unknown.setState(sensorId("safety_state"), "unknown");
+    const unknownStatus = await asPresentation(await render(WIDGET_IDS.safety, unknown), "status");
+    expect(deepFindAll(unknownStatus, "vtherm-state-icon")).toHaveLength(0);
+
+    const unavailable = vthermHass();
+    unavailable.setState(sensorId("safety_state"), "unavailable");
+    const unavailableStatus = await asPresentation(await render(WIDGET_IDS.safety, unavailable), "status");
+    expect(deepFindAll<HTMLElement & { label: string }>(unavailableStatus, "vtherm-state-icon")[0]?.label).toBe("unavailable");
+  });
 });
 
 describe("the languages of the widgets", () => {
-  it("shows the titles of the seven widgets in German", async () => {
+  it("shows the titles of the thermostat widgets in German", async () => {
     const hass = vthermHass("over_valve");
     const titles: string[] = [];
     for (const id of Object.values(WIDGET_IDS)) {
       titles.push(deepFindAll(await render(id, hass, "de"), "h3")[0]?.textContent ?? "");
     }
-    expect(titles).toEqual(["Temperatur", "Modus und Aktion", "Warnungen", "Heizung", "Ventil", "Voreinstellung", "Sicherheit"]);
+    expect(titles).toEqual(["Temperatur", "Modus und Aktion", "Warnungen", "Thermostat-Anwesenheit", "Heizung", "Ventil", "Voreinstellung", "Sicherheit"]);
   });
 
   it("shows the texts in English for a language that is not supported", async () => {

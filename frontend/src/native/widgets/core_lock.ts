@@ -19,16 +19,17 @@ export class LockWidget extends NativeWidget {
     const { climate } = this.runtime;
     const locked = featureAttributes.isLocked(climate);
     const unavailable = climate === undefined || isUnavailable(climate) || locked === undefined;
-    return html`<vtherm-widget-card .heading=${this.text("widget.lock.title")} .status=${unavailable ? "unavailable" : "ready"} .text=${this.text}>
-      <div class="lines">
-        <vtherm-state-icon
+    const content = unavailable
+      ? html`<vtherm-state-icon class="lock unavailable" .icon=${"mdi:help-circle-outline"} .label=${this.text("widget.unavailable")}></vtherm-state-icon>`
+      : html`<vtherm-state-icon
           class="lock ${locked === true ? "locked" : "unlocked"}"
           .icon=${locked === true ? "mdi:lock" : "mdi:lock-open-variant"}
           .label=${this.text(locked === true ? "widget.lock.locked" : "widget.lock.unlocked")}
           tone=${locked === true ? "active" : "normal"}
-        ></vtherm-state-icon>
-      </div>
-    </vtherm-widget-card>`;
+        ></vtherm-state-icon>`;
+    return this.presentation === "status"
+      ? html`<div class="lines">${content}</div>`
+      : html`<vtherm-widget-card .heading=${this.text("widget.lock.title")} .status=${unavailable ? "unavailable" : "ready"} .text=${this.text}><div class="lines">${content}</div></vtherm-widget-card>`;
   }
 }
 

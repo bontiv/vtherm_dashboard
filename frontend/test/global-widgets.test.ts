@@ -154,7 +154,11 @@ describe("the layout of the Overview page", () => {
   /** Show the Overview page with the native plugins in the page. */
   async function overviewPage(hass: Hass, central?: CentralContext): Promise<HTMLElement> {
     (globalThis as { VThermUiPluginRegistry?: unknown }).VThermUiPluginRegistry = {
-      engine: { widgets: (hook: "global_widget") => host.resolved(hook), visible: (entries: readonly PlacedEntry[], context: () => object) => host.visible(entries, context() as never) },
+      engine: {
+        widgets: (hook: "global_widget") => host.resolved(hook),
+        widgetLineage: (hook: "global_widget") => host.widgetLineage(hook),
+        visible: (entries: readonly PlacedEntry[], context: () => object) => host.visible(entries, context() as never),
+      },
     };
     const page = document.createElement("core-overview-page") as HTMLElement & { hass: Hass; central: CentralContext | undefined; updateComplete: Promise<unknown> };
     Object.assign(page, { hass, central });
@@ -162,6 +166,61 @@ describe("the layout of the Overview page", () => {
     await settle(page);
     return page;
   }
+
+  it("renders titled global state rows and a central-mode selector", async () => {
+    const { hass, central } = fullHome();
+    setBoiler(hass, { on: true, scheduled: true, delaySec: 30 });
+    const climate = hass.states[climateOf("salon")];
+    hass.setState(climateOf("salon"), climate?.state ?? "heat", {
+      ...(climate?.attributes ?? {}),
+      specific_states: { ...((climate?.attributes["specific_states"] as Record<string, unknown> | undefined) ?? {}), device_actives: ["switch.salon"] },
+      configuration: { is_used_by_central_boiler: true },
+    });
+    hass.setState(CENTRAL.devices, "1", { active_device_ids: ["switch.salon"] });
+    const page = await overviewPage(hass, central);
+    const cards = deepFindAll(page, '.widget[data-widget="native:global-status"]');
+    expect(cards).toHaveLength(1);
+    expect(stateIcon(page, ".central-mode")?.label).toBe("Central mode");
+    expect(deepFindAll<HTMLSelectElement>(page, ".central-mode-row select")[0]?.value).toBe("Auto");
+    expect(stateIcon(page, ".presence")?.label).toBe("Presence: Present");
+    expect(stateIcon(page, ".boiler")?.label).toBe("Boiler: on");
+    const boilerDetails = deepFindAll(page, `[data-widget="${IDS.boiler}"]`)[0] as HTMLElement;
+    expect(stateIcon(boilerDetails, ".scheduled")?.label).toBe("Activation in 30 s");
+    expect(meterName(boilerDetails)).toBe("1 on a range of 0 to 4, threshold 2");
+    expect(deepFindAll(cards[0] as HTMLElement, ".scheduled, vtherm-gauge, .requesters")).toHaveLength(0);
+    expect(deepFindAll(page, `[data-widget="${IDS.centralMode}"], [data-widget="${IDS.presence}"]`)).toHaveLength(0);
+    expect(deepFindAll(cards[0] as HTMLElement, "button, select, ha-select, ha-button, input")).toHaveLength(1);
+    expect(deepFindAll(cards[0] as HTMLElement, "a")).toHaveLength(0);
+    expect(deepFindAll(boilerDetails, ".requesters a")).toHaveLength(1);
+  });
+
+  it("keeps unknown and unavailable boiler states distinct from off, and hides the row when disabled", async () => {
+    const { hass, central } = fullHome();
+    hass.setState(CENTRAL.presence, "unknown", {});
+    hass.setState(CENTRAL.boiler, "unknown", {});
+    const unknownPage = await overviewPage(hass, central);
+    expect(stateIcon(unknownPage, ".presence")?.label).toBe("Presence: Unknown");
+    expect(stateIcon(unknownPage, ".boiler")?.label).toBe("Boiler: unknown");
+
+    hass.setState(CENTRAL.boiler, "unavailable", {});
+    const unavailablePage = await overviewPage(hass, central);
+    expect(stateIcon(unavailablePage, ".boiler")?.label).toBe("Boiler: unavailable");
+
+    const disabled = { ...central, values: { ...central.values, use_central_boiler_feature: false } };
+    const disabledPage = await overviewPage(hass, disabled);
+    expect(deepFindAll(disabledPage, "vtherm-state-icon.boiler")).toHaveLength(0);
+    expect(stateIcon(disabledPage, ".central-mode")?.label).toBe("Central mode");
+  });
+
+  it("keeps boiler readiness and threshold details in its autonomous card", async () => {
+    const { hass, central } = fullHome();
+    setBoiler(hass, { on: true, ready: false });
+    const page = await overviewPage(hass, central);
+    const card = deepFindAll(page, `[data-widget="${IDS.boiler}"]`)[0] as HTMLElement;
+    expect(stateIcon(card, ".not-ready")?.label).toBe("Boiler not ready");
+    expect(meterName(card)).toBe("0 on a range of 0 to 4, threshold 2");
+    expect(deepFindAll(card, ".boiler")).toHaveLength(0);
+  });
 
   it("shows a message instead of a blank page when there is no thermostat and no central configuration", async () => {
     const page = await overviewPage(homeHass());
@@ -188,43 +247,43 @@ describe("the layout of the Overview page", () => {
     disconnect(): void {}
   }
 
-  /** The cards of the grid of the Overview page at a width, by widget. */
+  /** The cards of the native grid of the Overview page at a width, by contribution or shared card. */
   async function grid(width: number, narrow: boolean): Promise<Map<string, HTMLElement>> {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     const { hass, central } = fullHome();
     const entries = host.visible(host.resolved("global_widget"), { hass, central });
     const element = document.createElement("vtherm-widgets") as HTMLElement & Record<string, unknown> & { updateComplete: Promise<unknown> };
-    Object.assign(element, { entries, hass, central, narrow });
+    Object.assign(element, { entries, lineage: host.widgetLineage("global_widget"), hass, central, narrow });
     document.body.append(element);
     await element.updateComplete;
     measure?.(width);
     await element.updateComplete;
     const cards = [...(element.shadowRoot as ShadowRoot).querySelectorAll<HTMLElement>(".widget")];
-    return new Map(entries.map((entry, index) => [entry.id, cards[index] as HTMLElement]));
+    return new Map(cards.map((card) => [card.dataset["widget"] ?? "", card]));
   }
 
-  it("gives one column to the summary at 1440 px, after the central mode and the presence, and two columns and two rows to the outdoor temperature", async () => {
+  it("groups global states in one column at wide widths and keeps the remaining card sizes", async () => {
     const cards = await grid(1440 - 32, false);
     expect(cards.get(IDS.summary)?.style.gridColumn).toBe("span 1");
-    expect(cards.get(IDS.presence)?.style.gridColumn).toBe("span 1");
+    expect(cards.get("native:global-status")?.style.gridColumn).toBe("span 1");
     expect(cards.get(IDS.outdoor)?.style.gridColumn).toBe("span 2");
     expect(cards.get(IDS.outdoor)?.style.gridRow).toBe("span 2");
     expect(cards.get(IDS.boilerPower)?.style.gridColumn).toBe("span 2");
     expect(cards.get(IDS.boilerPower)?.style.gridRow).toBe("span 2");
     expect(cards.get(IDS.boiler)?.style.gridColumn).toBe("span 1");
     expect(cards.get(IDS.boiler)?.style.gridRow).toBe("span 2");
-    for (const id of [IDS.centralMode, IDS.presence, IDS.summary, IDS.housePower]) {
+    for (const id of [IDS.summary, IDS.housePower, "native:global-status"]) {
       expect(cards.get(id)?.style.gridColumn, id).toBe("span 1");
       expect(cards.get(id)?.style.gridRow, id).toBe("span 1");
     }
   });
 
-  it("puts every card on one column at 375 px, the boiler keeping its two rows", async () => {
-    const cards = await grid(375 - 32, true);
-    for (const id of [IDS.outdoor, IDS.boilerPower, IDS.boiler, IDS.housePower]) {
+  it("puts the shared status card and all remaining cards on one column at 360 px", async () => {
+    const cards = await grid(360 - 32, true);
+    for (const id of [IDS.outdoor, IDS.boilerPower, IDS.housePower, "native:global-status"]) {
       expect(cards.get(id)?.style.gridColumn, id).toBe("span 1");
     }
-    expect(cards.get(IDS.boiler)?.style.gridRow).toBe("span 2");
+    expect(cards.get(IDS.boiler)?.style.gridColumn).toBe("span 1");
   });
 });
 
@@ -233,14 +292,17 @@ describe("the widget Central mode", () => {
     const hass = homeHass();
     const central = addCentral(hass, { mode: "Frost protection" });
     const element = await render(IDS.centralMode, hass, central, "fr");
-    expect(stateIcon(element, ".central-mode")).toMatchObject({ icon: "mdi:snowflake-thermometer", label: "Hors-gel" });
-    expect(textOf(element)).toContain("Mode central");
+    expect(stateIcon(element, ".central-mode")).toMatchObject({ icon: "mdi:snowflake-thermometer", label: "Mode central" });
+    expect(deepFindAll<HTMLSelectElement>(element, ".central-mode-row select")[0]?.value).toBe("Frost protection");
+    expect(textOf(deepFindAll(element, ".central-mode-row select")[0] as HTMLElement)).toContain("Hors-gel");
   });
 
   it("shows an option that the dashboard does not know as it is, with a generic icon", async () => {
     const hass = homeHass();
     const central = addCentral(hass, { mode: "Eco boost" });
-    expect(stateIcon(await render(IDS.centralMode, hass, central), ".central-mode")).toMatchObject({ icon: "mdi:help-circle-outline", label: "Eco boost" });
+    const element = await render(IDS.centralMode, hass, central);
+    expect(stateIcon(element, ".central-mode")).toMatchObject({ icon: "mdi:help-circle-outline", label: "Central mode" });
+    expect(deepFindAll<HTMLSelectElement>(element, ".central-mode-row select")[0]?.value).toBe("Eco boost");
   });
 
   it("is hidden without a central configuration", () => {
@@ -249,21 +311,54 @@ describe("the widget Central mode", () => {
     expect(shown(hass)).not.toContain(IDS.centralMode);
   });
 
-  it("shows — and unavailable when its entity is unavailable", async () => {
+  it("shows the title and unavailable value without an active selector", async () => {
     const hass = homeHass();
     const central = addCentral(hass);
     hass.setState(CENTRAL.mode, "unavailable", {});
-    const text = textOf(await render(IDS.centralMode, hass, central, "fr"));
-    expect(text).toContain("—");
+    const element = await render(IDS.centralMode, hass, central, "fr");
+    const text = textOf(element);
     expect(text).toContain("indisponible");
+    expect(deepFindAll(element, "select")).toHaveLength(0);
   });
 
-  it("draws no selector and calls no service", async () => {
+  it("changes the mode through select.select_option without optimistically changing the selected value", async () => {
     const hass = homeHass();
     const central = addCentral(hass);
     const element = await render(IDS.centralMode, hass, central);
-    expect(deepFindAll(element, "select, ha-select, button, ha-button, input")).toHaveLength(0);
-    expect(hass.serviceCalls).toEqual([]);
+    const select = deepFindAll<HTMLSelectElement>(element, "select")[0] as HTMLSelectElement;
+    expect(select.value).toBe("Auto");
+    select.value = "Heat only";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle(element);
+    expect(hass.serviceCalls).toEqual([{ domain: "select", service: "select_option", data: { entity_id: CENTRAL.mode, option: "Heat only" } }]);
+    expect(select.value).toBe("Auto");
+    (element as unknown as HTMLElement & { hass: Hass }).hass = withState(hass, CENTRAL.mode, "Heat only", {
+      options: ["Auto", "Stopped", "Heat only", "Cool only", "Frost protection"],
+    });
+    await settle(element);
+    expect(select.value).toBe("Heat only");
+  });
+
+  it("reports a rejected service call and keeps the published value selected", async () => {
+    const hass = homeHass();
+    const central = addCentral(hass);
+    vi.spyOn(hass, "callService").mockRejectedValue(new Error("service unavailable"));
+    const element = await render(IDS.centralMode, hass, central, "fr");
+    const select = deepFindAll<HTMLSelectElement>(element, "select")[0] as HTMLSelectElement;
+    select.value = "Heat only";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle(element);
+    expect(textOf(element)).toContain("Impossible de changer le mode central : service unavailable");
+    expect(select.value).toBe("Auto");
+    expect(deepFindAll(element, '[role="alert"]')).toHaveLength(1);
+  });
+
+  it("disables the selector when the entity publishes no options", async () => {
+    const hass = homeHass();
+    const central = addCentral(hass);
+    hass.setState(CENTRAL.mode, "Auto", {});
+    const select = deepFindAll<HTMLSelectElement>(await render(IDS.centralMode, hass, central), "select")[0];
+    expect(select?.disabled).toBe(true);
   });
 });
 
@@ -479,7 +574,7 @@ describe("the widget Central boiler", () => {
   it("shows the boiler on, three requesters on a gauge with the threshold 2, and their names with a link", async () => {
     const { hass, central } = calledHome();
     const element = await render(IDS.boiler, hass, central);
-    expect(stateIcon(element, ".boiler")).toMatchObject({ icon: "mdi:water-boiler", label: "Boiler on" });
+    expect(stateIcon(element, ".boiler")).toMatchObject({ icon: "mdi:water-boiler", label: "Boiler: on" });
     expect(meterName(element)).toBe("3 on a range of 0 to 4, threshold 2");
     const links = deepFindAll<HTMLAnchorElement>(element, ".requesters a");
     expect(links.map((link) => link.textContent)).toEqual(["Salon", "Kitchen", "Office"]);
@@ -671,7 +766,10 @@ describe("the global widgets in German and in the dark theme", () => {
     expect(titles).toEqual(["Zentraler Modus", "Anwesenheit", "Thermostate", "Zentraler Heizkessel", "Vom Heizkessel angeforderte Leistung", "Leistung des Hauses", "Außentemperatur"]);
     const hass = homeHass();
     const central = addCentral(hass, { mode: "Frost protection" });
-    expect(stateIcon(await render(IDS.centralMode, hass, central, "de"), ".central-mode")?.label).toBe("Frostschutz");
+    const centralMode = await render(IDS.centralMode, hass, central, "de");
+    expect(stateIcon(centralMode, ".central-mode")?.label).toBe("Zentraler Modus");
+    expect(deepFindAll<HTMLSelectElement>(centralMode, "select")[0]?.value).toBe("Frost protection");
+    expect(textOf(deepFindAll(centralMode, "select")[0] as HTMLElement)).toContain("Frostschutz");
     const { hass: home, central: homeCentral } = fullHome("de");
     const summary = textOf(await render(IDS.summary, home, homeCentral, "de"));
     expect(summary).toContain("Heizen 1");

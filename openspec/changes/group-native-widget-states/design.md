@@ -11,12 +11,13 @@ The thermostat's measurement ages currently belong to Alerts; window, safety, mo
 **Goals:**
 
 - Compose the two shared presentations from independently visible native contributions without discarding their identity or details.
+- Give global status rows and thermostat measurement-age rows a consistent icon, title and value presentation, and make the global central-mode row changeable.
 - Preserve existing third-party contribution formats, components and per-target removal or replacement while applying the agreed card-edge placement rule.
-- Avoid interpreting unknown values as inactive and preserve error reporting, accessibility and existing localization.
+- Omit unknown values from thermostat Status without interpreting them as inactive; preserve unavailable states, error reporting, accessibility and existing localization.
 
 **Non-Goals:**
 
-- A public API for third-party rows, automatic inspection of plugin contents, configurable grouping or new controls.
+- A public API for third-party rows, automatic inspection of plugin contents, configurable grouping or controls other than the global central-mode selector.
 - Changing how placement operations resolve, how thermostat alerts are evaluated, or how history is fetched.
 
 ## Decisions
@@ -25,7 +26,13 @@ The thermostat's measurement ages currently belong to Alerts; window, safety, mo
 
 Keep the original native contributions and IDs in the placement engine, including their individual visibility predicates. Add a private, explicit native presentation mapping from contribution ID to its primary card and to its state, mode/action and residual-detail fragments. A new native thermostat presence contribution supplies the local presence row. Each fragment retains its owning contribution ID: if that contribution is removed, replaced or invisible, none of its fragments is rendered.
 
-Build a page-level presentation model after placement resolution, using the resolved slots and visibility results. Gather all visible native state fragments into one status card per page and gather thermostat mode, preset and TPI fragments into one Mode and action card. Preserve the resolved relative order of fragments within each card. Render residual details in their existing detailed cards where useful, without an empty card when no residual detail remains. A card has a translated title, one vertical list, an accessible row label and value, and grows with its content.
+Build a page-level presentation model after placement resolution, using the resolved slots and visibility results. Gather all visible native state fragments into one status card per page and gather thermostat mode, preset and TPI fragments into one Mode and action card. Preserve the resolved relative order of fragments within each card. Render residual details in their existing detailed cards where useful, without an empty card when no residual detail remains. Global status rows and thermostat measurement ages use a consistent icon, translated title and value; the row's accessible name includes its title and value. Cards grow with their content.
+
+### Change the global central mode and separate boiler details
+
+Render the global central-mode row with the current option and the options published by its `select` entity. Selecting an option calls Home Assistant's `select.select_option` service; the row continues to reflect the entity state rather than optimistically claiming success. A missing or unavailable entity, or an entity with no options, is not interactive. Surface a service failure through a translated error in the row.
+
+Keep only the central boiler's on/off row in the global status card. The same native contribution owns a separate autonomous details card for boiler readiness, activation delay, the active-equipment gauge and requester list. Preserve its native ID and the existing power-request chart contribution. This retains the placement target while avoiding an extra status-card control or loss of boiler diagnostics.
 
 This explicit mapping avoids inferring meaning from rendered DOM, and leaves third-party custom elements, their `hass` properties, sizes, error isolation and card surfaces unchanged. A monolithic replacement native widget was rejected: it would bypass the individual visibility and replacement/removal semantics of contributions from different plugins.
 
@@ -41,11 +48,11 @@ The old global placement order cannot simultaneously put one physical card aroun
 
 ### Preserve ownership, details and source semantics
 
-- Keep global presence based on the configured central sensor. For local presence, read the configured thermostat's `presence_manager.presence_state` from the thermostat climate attributes, using `is_presence_configured` and effective configuration to establish applicability. Preserve `on`, `off`, `unknown` and `unavailable` distinctly. Do not infer local presence from the central sensor or a stale binary sensor; if the manager is missing or the thermostat unavailable, report an unavailable state rather than absence.
-- Move the two measurement ages out of Alerts into the status card with the existing relative-age component, refresh, tooltip, safety-delay warning and effective inherited safety settings. Keep all other alerts, severity and underlying-equipment tooltips.
-- Move the window, motion, safety, boiler and equipment state lines into the status card. Preserve their remaining details: automatic window detection, bypass and effect; motion activity; imposed safety share; boiler readiness, scheduled activation, threshold and requester links; equipment states and fan-related details. Avoid empty residual cards. Alerts that repeat an active state remain when needed to preserve severity or diagnostic context.
-- Place mode, action, reason, preset, timed-preset details, TPI requested power and available ON/OFF durations in Mode and action. Move applied central mode, sleep and override state to the status card; retain override-resumption details. Display fan mode and, when provided, ventilation action in the status card; ventilation action is also retained in Mode and action by explicit decision.
-- Preserve each condition separately: a missing optional feature hides its row, while an applicable unavailable source reports unavailable. An unavailable climate must not yield inactive sleep, inhibition, override or boiler demand. Existing unrecognized mode values remain visible rather than being coerced.
+- Keep global presence based on the configured central sensor. For local presence, read the configured thermostat's `presence_manager.presence_state` from the thermostat climate attributes, using `is_presence_configured` and effective configuration to establish applicability. Preserve `on`, `off` and `unavailable` distinctly; omit an `unknown` value from thermostat Status. Do not infer local presence from the central sensor or a stale binary sensor; if the manager is missing or the thermostat unavailable, report an unavailable state rather than absence.
+- Move the two measurement ages out of Alerts into the status card with the existing relative-age component, refresh, tooltip, safety-delay warning and effective inherited safety settings. Present each as an icon, a translated indoor/outdoor measurement title and its relative age. Keep all other alerts, severity and underlying-equipment tooltips.
+- Move the window, motion, safety, boiler and equipment state lines into the status card. Preserve their remaining details: temperature-based automatic window detection, bypass and the configured `window_action`; motion activity; imposed safety share; thermostat boiler demand; equipment states and alert details. The window sensor falls back to its entity state when the manager has no sensor value. Use a window icon and the title “Temperature” for the automatic-detection row; omit `unknown` values and never show “Effect: None”. The “Effect” value is the effective configured action, not the instantaneous state of the thermostat.
+- Place mode, action, reason, applied central mode, current fan mode, preset, timed-preset details, TPI requested power and available ON/OFF durations in Mode and action. Keep sleep and override state in Status and retain override-resumption details. Display the HVAC ventilation action in both cards by explicit decision.
+- Preserve each condition separately: a missing optional feature hides its row, while an applicable unavailable source reports unavailable. Omit only `unknown` values from thermostat Status; do not treat them as inactive. An unavailable climate must not yield inactive sleep, inhibition, override or boiler demand. Existing unrecognized mode values remain visible rather than being coerced.
 
 Use the existing plugin catalogs and translated shared components rather than cross-plugin hard-coded strings. Keep relative age dates keyboard-accessible, status text and icons alongside semantic color, and the 360 px no-horizontal-overflow behavior. Row fragments subscribe only to entities and configuration they read; avoid remounting charts or restarting history fetches when another row changes.
 
@@ -60,6 +67,8 @@ Use one-column-wide cards in the current responsive grid; their height expands t
 - **Information or alert loss while moving fields** → Inventory each moved contribution and its residual content; compare old and new rendered output for active, inactive, unavailable and inherited configurations.
 - **Large card stretches neighboring grid rows** → Exercise long lists, responsive widths and long translations with the real grid; retain the existing growing-row behavior and no clipping.
 - **Cross-plugin translations or unnecessary redraws** → Resolve texts through their owning catalogs and test live language/theme changes and unrelated entity updates.
+- **Central-mode service failure or option drift** → Read options and current value from the Home Assistant entity, wait for its published state, and show service failures explicitly.
+- **Window configuration confused with current behavior** → Label the temperature-based detector explicitly, show its configured action from effective values, and test inherited actions and absent/unknown manager values.
 
 ## Migration Plan
 

@@ -121,6 +121,7 @@ const OVERPOWERING: Readonly<Record<FeatureState, { readonly icon: string; reado
   on: { icon: "mdi:flash-alert", key: "widget.overpowering.active", tone: "warning" },
   off: { icon: "mdi:check-circle-outline", key: "widget.overpowering.inactive", tone: "success" },
   unknown: { icon: "mdi:help-circle-outline", key: "widget.overpowering.unknown", tone: "normal" },
+  unavailable: { icon: "mdi:help-circle-outline", key: "widget.unavailable", tone: "normal" },
 };
 
 /** The load shedding of a thermostat: active, in the color of a warning, or not. */
@@ -131,13 +132,15 @@ export class OverpoweringWidget extends NativeWidget {
     const runtime = this.runtime;
     const { climate } = runtime;
     const sensorId = runtime.entities.byKey["overpowering_state"];
-    const state = featureAttributes.overpowering(climate) ?? featureStateOf(sensorId === undefined ? undefined : this.hass?.states[sensorId]?.state);
+    const state = isUnavailable(climate) ? "unavailable" : featureAttributes.overpowering(climate) ?? featureStateOf(sensorId === undefined ? undefined : this.hass?.states[sensorId]?.state);
+    if (this.presentation === "status" && state === "unknown") {
+      return html``;
+    }
     const shown = OVERPOWERING[state];
-    return html`<vtherm-widget-card .heading=${this.text("widget.overpowering.title")} .status=${climate === undefined || isUnavailable(climate) ? "unavailable" : "ready"} .text=${this.text}>
-      <div class="lines">
-        <vtherm-state-icon class="overpowering ${state}" .icon=${shown.icon} .label=${this.text(shown.key)} tone=${shown.tone}></vtherm-state-icon>
-      </div>
-    </vtherm-widget-card>`;
+    const content = html`<vtherm-state-icon class="overpowering ${state}" .icon=${shown.icon} .label=${this.text(shown.key)} tone=${shown.tone}></vtherm-state-icon>`;
+    return this.presentation === "status"
+      ? html`<div class="lines">${content}</div>`
+      : html`<vtherm-widget-card .heading=${this.text("widget.overpowering.title")} .status=${climate === undefined || isUnavailable(climate) ? "unavailable" : "ready"} .text=${this.text}><div class="lines">${content}</div></vtherm-widget-card>`;
   }
 }
 

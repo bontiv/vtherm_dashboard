@@ -79,6 +79,18 @@ export interface PlacedEntry {
   readonly size?: ResolvedWidgetSize;
 }
 
+/** A widget contribution's resolved slot, including slots that are hidden, removed or replaced. */
+export interface PlacementLineage {
+  /** The contribution that owns this slot. */
+  readonly entry: PlacedEntry;
+  /** Whether this slot is shown, removed, or replaced by another contribution. */
+  readonly state: "active" | "removed" | "replaced";
+  /** The identifiers of successive replacements, from the immediate replacement to the current slot. */
+  readonly replacementChain: readonly string[];
+  /** The state of the last slot in the replacement chain, or this slot when it has no replacement. */
+  readonly resolvedState: "active" | "removed" | "replaced";
+}
+
 /** The size of a widget once resolved: both values are given. */
 export interface ResolvedWidgetSize {
   /** How many columns the widget takes, or `full` for the whole row. */
@@ -136,6 +148,11 @@ export interface PlacementEngine {
   menu(tabId: string): readonly PlacedEntry[];
   /** The widgets of the Overview page (`global_widget`) or of the overview of a thermostat (`thermostat_widget`). */
   widgets(hook: "global_widget" | "thermostat_widget"): readonly PlacedEntry[];
+  /**
+   * The resolved slots of a widget hook, including hidden, removed and replaced contributions.
+   * This is presentation metadata; it does not change the entries returned by `widgets`.
+   */
+  widgetLineage(hook: "global_widget" | "thermostat_widget"): readonly PlacementLineage[];
   /**
    * Keep the entries whose visibility condition is true. A condition that raises hides the entry and records an issue.
    * The hidden entries keep their place, so the positions of the others do not move.
@@ -205,6 +222,20 @@ export function createPlacementEngine(): PlacementEngine {
       found = next;
     }
     return found;
+  };
+
+  const replacementChain = (slot: Slot): { readonly ids: readonly string[]; readonly resolvedState: State } => {
+    const ids: string[] = [];
+    let found = slot;
+    while (found.state === "replaced" && found.replacedBy !== undefined) {
+      ids.push(found.replacedBy);
+      const next = listOf(found.list).find((candidate) => candidate.entry.id === found.replacedBy);
+      if (next === undefined) {
+        break;
+      }
+      found = next;
+    }
+    return { ids, resolvedState: found.state };
   };
 
   const topTabSlot = (id: string): Slot | undefined => {
@@ -419,6 +450,18 @@ export function createPlacementEngine(): PlacementEngine {
 
     widgets(hook) {
       return (lists.get(hook) ?? []).filter((slot) => slot.state === "active").map((slot) => slot.entry);
+    },
+
+    widgetLineage(hook) {
+      return (lists.get(hook) ?? []).map((slot) => {
+        const replacement = replacementChain(slot);
+        return {
+          entry: slot.entry,
+          state: slot.state,
+          replacementChain: replacement.ids,
+          resolvedState: replacement.resolvedState,
+        };
+      });
     },
 
     visible(entries, contextOf) {

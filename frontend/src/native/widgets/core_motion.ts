@@ -13,7 +13,12 @@ import { climateAttributes as read, featureAttributes, featureStateOf, isUnavail
 import type { FeatureState } from "./runtime.ts";
 
 /** The icons of the motion, as Versatile Thermostat gives them to its binary sensor. */
-const MOTION_ICONS: Readonly<Record<FeatureState, string>> = { on: "mdi:motion-sensor", off: "mdi:motion-sensor-off", unknown: "mdi:help-circle-outline" };
+const MOTION_ICONS: Readonly<Record<FeatureState, string>> = {
+  on: "mdi:motion-sensor",
+  off: "mdi:motion-sensor-off",
+  unknown: "mdi:help-circle-outline",
+  unavailable: "mdi:help-circle-outline",
+};
 
 /** The motion, and the label of the preset of activity while it is in force. */
 export class MotionWidget extends NativeWidget {
@@ -23,19 +28,23 @@ export class MotionWidget extends NativeWidget {
     const runtime = this.runtime;
     const { climate } = runtime;
     const sensorId = runtime.entities.byKey["motion_state"];
-    const motion = featureAttributes.motion(climate) ?? featureStateOf(sensorId === undefined ? undefined : this.hass?.states[sensorId]?.state);
-    const activity = read.messages(climate).includes("target_temp_activity_detected");
-    return html`<vtherm-widget-card .heading=${this.text("widget.motion.title")} .status=${climate === undefined || isUnavailable(climate) ? "unavailable" : "ready"} .text=${this.text}>
-      <div class="lines">
+    const motion = isUnavailable(climate) ? "unavailable" : featureAttributes.motion(climate) ?? featureStateOf(sensorId === undefined ? undefined : this.hass?.states[sensorId]?.state);
+    if (this.presentation === "status" && motion === "unknown") {
+      return html``;
+    }
+    const activity = !isUnavailable(climate) && read.messages(climate).includes("target_temp_activity_detected");
+    const content = html`
         <vtherm-state-icon
           class="motion ${motion}"
           .icon=${MOTION_ICONS[motion]}
-          .label=${this.text(`widget.motion.${motion === "on" ? "detected" : motion === "off" ? "none" : "unknown"}`)}
+          .label=${motion === "unavailable" ? this.text("widget.unavailable") : this.text(`widget.motion.${motion === "on" ? "detected" : motion === "off" ? "none" : "unknown"}`)}
           tone=${motion === "on" ? "active" : "normal"}
         ></vtherm-state-icon>
         ${activity ? html`<vtherm-state-icon class="activity" .icon=${"mdi:account-check"} .label=${this.text("widget.motion.activity")} tone="active"></vtherm-state-icon>` : undefined}
-      </div>
-    </vtherm-widget-card>`;
+      `;
+    return this.presentation === "status"
+      ? html`<div class="lines">${content}</div>`
+      : html`<vtherm-widget-card .heading=${this.text("widget.motion.title")} .status=${climate === undefined || isUnavailable(climate) ? "unavailable" : "ready"} .text=${this.text}><div class="lines">${content}</div></vtherm-widget-card>`;
   }
 }
 

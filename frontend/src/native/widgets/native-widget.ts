@@ -49,13 +49,21 @@ export const widgetStyles: CSSResultGroup = [
 
 /** A native widget: it knows the translations of its plugin, and reads its thermostat from `hass`. */
 export abstract class NativeWidget extends VThermOverviewWidget {
-  static override properties = { ...VThermOverviewWidget.properties, language: { type: String }, values: { attribute: false }, centralValues: { attribute: false } };
+  static override properties = {
+    ...VThermOverviewWidget.properties,
+    language: { type: String },
+    values: { attribute: false },
+    centralValues: { attribute: false },
+    presentation: { type: String },
+  };
 
   /** The translations of the plugin of the widget, given when the element is defined. */
   static translations: AnyTranslations | undefined;
 
   /** Changes with the language of the user, so that the texts are drawn again. */
   declare language: string;
+  /** The part of a shared card to render, or `standalone` for the widget's full card. */
+  declare presentation: string;
 
   /**
    * The values of the configuration of the thermostat and of the central configuration, that the grid gives to the widgets of a
@@ -67,6 +75,7 @@ export abstract class NativeWidget extends VThermOverviewWidget {
   constructor() {
     super();
     this.language = "";
+    this.presentation = "standalone";
     this.values = {};
     this.centralValues = {};
   }

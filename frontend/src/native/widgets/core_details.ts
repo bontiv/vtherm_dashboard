@@ -258,8 +258,6 @@ export class DevicesWidget extends NativeWidget {
     // For a switch, should_device_be_active says that the current cycle has an ON part, not that the switch should be on now: it stays
     // true while the relay is off during the OFF part of every cycle. Versatile Thermostat does not publish whether the ON part runs: no warning for a switch.
     const expected = activity.shouldBeActive === true && activity.active === false && !detailAttributes.overSwitch(climate);
-    const fan = detailAttributes.fanMode(climate);
-    const fanKey = `widget.devices.fan.${fan ?? ""}`;
     return html`<vtherm-widget-card .heading=${this.text("widget.devices.title")} .status=${climate === undefined || isUnavailable(climate) ? "unavailable" : "ready"} .text=${this.text}>
       <div class="lines">
         <ul class="equipment">
@@ -284,9 +282,6 @@ export class DevicesWidget extends NativeWidget {
                 .label=${activity.active ? this.text("widget.devices.active", { count: activity.count ?? 1 }) : this.text("widget.devices.inactive")}
                 tone=${activity.active ? "active" : "normal"}
               ></vtherm-state-icon>`}
-        ${fan === undefined
-          ? undefined
-          : html`<vtherm-state-icon class="fan" .icon=${"mdi:fan"} .label=${this.text("widget.devices.fan", { mode: this.knows(fanKey) ? this.text(fanKey) : fan })}></vtherm-state-icon>`}
       </div>
     </vtherm-widget-card>`;
   }

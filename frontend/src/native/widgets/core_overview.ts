@@ -34,7 +34,52 @@ const OUTDOOR_SENSOR = "external_temperature_sensor_entity_id";
 
 /** The central mode: an icon and the translated name of the option, or the option as it is when the dashboard does not know it. */
 export class CentralModeWidget extends NativeWidget {
-  static override styles = widgetStyles;
+  static override properties = {
+    ...NativeWidget.properties,
+    busy: { state: true },
+    error: { state: true },
+  };
+
+  static override styles = [
+    widgetStyles,
+    css`
+      .central-mode-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+      }
+      .central-mode-row vtherm-state-icon {
+        flex: 1;
+      }
+      select {
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
+        padding: 4px 8px;
+        color: var(--primary-text-color);
+        background: var(--card-background-color);
+        border: 1px solid var(--divider-color);
+        border-radius: 4px;
+        font: inherit;
+      }
+      .service-error {
+        margin: 0;
+        color: var(--error-color);
+        overflow-wrap: anywhere;
+      }
+    `,
+  ];
+
+  declare busy: boolean;
+  declare error: string | undefined;
+
+  constructor() {
+    super();
+    this.busy = false;
+    this.error = undefined;
+  }
 
   private get entityId(): string | undefined {
     return centralModeEntity(centralEntities(this.hass, this.central));
@@ -45,20 +90,91 @@ export class CentralModeWidget extends NativeWidget {
     return entityId === undefined ? [] : [entityId];
   }
 
+  private modeLabel(mode: string): string {
+    const key = `widget.mode.central_mode.${mode}`;
+    return this.knows(key) ? this.text(key) : mode;
+  }
+
+  private async setMode(option: string): Promise<void> {
+    const entityId = this.entityId;
+    const state = entityId === undefined ? undefined : this.hass?.states[entityId];
+    const options = state?.attributes["options"];
+    if (
+      this.busy ||
+      this.hass === undefined ||
+      entityId === undefined ||
+      isUnavailable(state) ||
+      !Array.isArray(options) ||
+      !options.includes(option)
+    ) {
+      return;
+    }
+
+    this.busy = true;
+    this.error = undefined;
+    try {
+      await this.hass.callService("select", "select_option", { entity_id: entityId, option });
+    } catch (failure) {
+      const message =
+        typeof failure === "object" && failure !== null && "message" in failure && typeof failure.message === "string" ? failure.message : String(failure);
+      this.error = this.text("widget.central_mode.error", { message });
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private onModeChange(event: Event): void {
+    const select = event.currentTarget as HTMLSelectElement;
+    const option = select.value;
+    const entityId = this.entityId;
+    const current = entityId === undefined ? undefined : this.hass?.states[entityId]?.state;
+    select.value = current ?? "";
+    void this.setMode(option);
+  }
+
+  protected override updated(): void {
+    const entityId = this.entityId;
+    const state = entityId === undefined ? undefined : this.hass?.states[entityId];
+    const mode = state === undefined || isUnavailable(state) ? undefined : state.state;
+    const select = this.renderRoot.querySelector<HTMLSelectElement>(".central-mode-row select");
+    if (mode !== undefined && select !== null && select.value !== mode) {
+      select.value = mode;
+    }
+  }
+
   protected override render(): TemplateResult {
     const entityId = this.entityId;
     const state = entityId === undefined ? undefined : this.hass?.states[entityId];
     const mode = state === undefined || isUnavailable(state) ? undefined : state.state;
-    const key = `widget.mode.central_mode.${mode ?? ""}`;
-    return html`<vtherm-widget-card .heading=${this.text("widget.central_mode.title")} .status=${mode === undefined ? "unavailable" : "ready"} .text=${this.text}>
-      ${mode === undefined
-        ? undefined
-        : html`<vtherm-state-icon
+    const options = Array.isArray(state?.attributes["options"]) ? state.attributes["options"].filter((option): option is string => typeof option === "string") : [];
+    const availableOptions = mode === undefined || options.includes(mode) ? options : [mode, ...options];
+    const title = this.text("widget.central_mode.title");
+    const content = mode === undefined
+      ? html`<div class="central-mode-row">
+          <vtherm-state-icon class="central-mode unavailable" .icon=${GENERIC_ICON} .label=${title}></vtherm-state-icon>
+          <span class="mode-unavailable">${this.text("widget.unavailable")}</span>
+        </div>`
+      : html`<div class="central-mode-row">
+          <vtherm-state-icon
             class="central-mode"
             .icon=${CENTRAL_MODE_ICONS[mode] ?? GENERIC_ICON}
-            .label=${this.knows(key) ? this.text(key) : mode}
+            .label=${title}
             tone=${mode === "Stopped" ? "normal" : "active"}
-          ></vtherm-state-icon>`}
+          ></vtherm-state-icon>
+          <select
+            aria-label=${title}
+            ?disabled=${this.busy || options.length === 0}
+            @change=${(event: Event) => this.onModeChange(event)}
+          >
+            ${availableOptions.map((option) => html`<option value=${option}>${this.modeLabel(option)}</option>`)}
+          </select>
+        </div>`;
+    const error = this.error === undefined ? undefined : html`<p class="service-error" role="alert">${this.error}</p>`;
+    if (this.presentation === "status") {
+      return html`<div class="lines">${content}${error}</div>`;
+    }
+    return html`<vtherm-widget-card .heading=${title} .status=${mode === undefined ? "unavailable" : "ready"} .text=${this.text}>
+      <div class="lines">${content}${error}</div>
     </vtherm-widget-card>`;
   }
 }

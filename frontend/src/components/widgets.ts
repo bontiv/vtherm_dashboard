@@ -11,6 +11,7 @@ import { isDefined } from "./ha.ts";
 import { buildNativeWidgetPresentation, nativeCardHeading } from "./native-presentation.ts";
 import type { NativePresentationCard, NativeWidgetFragment, WidgetPresentationItem } from "./native-presentation.ts";
 import { NARROW_QUERY, narrowStyles } from "./narrow-styles.ts";
+import { localeOf } from "./overview/format.ts";
 import { SURFACE_BACKGROUND, SURFACE_BORDER, SURFACE_RADIUS } from "./surface-styles.ts";
 
 /** The smallest width of a column of the grid of the widgets, in pixels. */
@@ -298,7 +299,7 @@ export class VThermWidgets extends LitElement {
   private renderNativeCard(item: NativePresentationCard, card: boolean, props: Record<string, unknown>): TemplateResult {
     const style = styleMap({ gridColumn: spanOf(undefined, this.gridColumns), gridRow: rowSpanOf(undefined) });
     const fragments = item.fragments.map(({ entry, kind }) => this.renderContribution(entry, kind, props));
-    const heading = nativeCardHeading(item.id, this.language);
+    const heading = nativeCardHeading(item.id, localeOf(this.hass));
     const content = html`<section class="native-card">
       <h3>${heading}</h3>
       <div class="native-fragments">${fragments}</div>

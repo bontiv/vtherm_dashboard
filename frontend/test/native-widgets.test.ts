@@ -777,6 +777,38 @@ describe("the languages of the widgets", () => {
   });
 });
 
+describe("the titles of the grouped native cards", () => {
+  /** The grouped cards of the overview of a thermostat, drawn the way the panel does: `language` is a counter, not a language code. */
+  async function groupedTitles(language: string): Promise<(string | null | undefined)[]> {
+    const hass = vthermHass();
+    hass.setLanguage(language);
+    const values = { thermostat_type: "thermostat_over_switch", proportional_function: "tpi" };
+    const grid = document.createElement("vtherm-widgets") as HTMLElement & Record<string, unknown> & { updateComplete: Promise<unknown> };
+    Object.assign(grid, {
+      entries: host.visible(host.resolved("thermostat_widget"), contextOf(hass, values)),
+      lineage: host.widgetLineage("thermostat_widget"),
+      hass,
+      thermostatId: ENTRY,
+      values,
+      centralValues: {},
+      language: "2",
+    });
+    document.body.append(grid);
+    await grid.updateComplete;
+    return deepFindAll(grid, ".widget")
+      .filter((card) => ["native:mode-action", "native:thermostat-status"].includes((card as HTMLElement).dataset["widget"] ?? ""))
+      .map((card) => deepFindAll(card, "h3.native-card, .native-card h3")[0]?.textContent);
+  }
+
+  it.each([
+    ["en", ["Mode and action", "Status"]],
+    ["fr", ["Mode et action", "État"]],
+    ["de", ["Modus und Aktion", "Status"]],
+  ])("follow the language of Home Assistant, not the redraw counter (%s)", async (language, expected) => {
+    expect(await groupedTitles(language)).toEqual(expected);
+  });
+});
+
 describe("the widgets only show", () => {
   it("never call a service of Home Assistant, whatever the user clicks", async () => {
     const hass = vthermHass("over_valve");

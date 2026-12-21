@@ -102,7 +102,7 @@ export class VThermWidgetsPage extends LitElement {
     if (entries.length === 0 && this.emptyMessage !== "") {
       return html`<p class="empty" role="status">${this.emptyMessage}</p>`;
     }
-    return html`<vtherm-widgets .entries=${entries} .hass=${this.hass} .thermostatId=${global ? "" : this.thermostatId} .central=${global ? this.central : undefined} .values=${global ? undefined : this.values} .centralValues=${global ? undefined : this.centralValues} .narrow=${this.narrow} .language=${this.language}></vtherm-widgets>`;
+    return html`<vtherm-widgets .entries=${entries} .lineage=${registry.engine.widgetLineage(this.hook)} .hass=${this.hass} .thermostatId=${global ? "" : this.thermostatId} .central=${global ? this.central : undefined} .values=${global ? undefined : this.values} .centralValues=${global ? undefined : this.centralValues} .narrow=${this.narrow} .language=${this.language}></vtherm-widgets>`;
   }
 }
 

@@ -103,7 +103,8 @@ export class BoilerWidget extends NativeWidget {
     const entities = centralEntities(this.hass, this.central);
     const stateId = entities.byKey[BOILER_STATE];
     const state = stateId === undefined ? undefined : this.hass?.states[stateId];
-    const unavailable = state === undefined || isUnavailable(state);
+    const unavailable = state === undefined || state.state === "unavailable";
+    const unknown = state?.state === "unknown";
     const boiler = boilerStateOf(state);
     const countState = entities.byKey[ACTIVE_DEVICES] === undefined ? undefined : this.hass?.states[entities.byKey[ACTIVE_DEVICES] as string];
     const count = valueOf(countState);
@@ -111,43 +112,46 @@ export class BoilerWidget extends NativeWidget {
     const devices = countState?.attributes["active_device_ids"];
     const requesters = requestersOf(this.hass, Array.isArray(devices) ? devices.filter((device): device is string => typeof device === "string") : []);
     const on = state?.state === "on";
+    const boilerStateKey = unavailable ? "unavailable" : unknown ? "unknown" : on ? "on" : "off";
+    const boilerLabel = this.text("widget.boiler.status", { state: this.text(`widget.boiler.state.${boilerStateKey}`) });
+    const boilerIcon = unavailable || unknown ? "mdi:help-circle-outline" : on ? "mdi:water-boiler" : "mdi:water-boiler-off";
+    const status = html`<vtherm-state-icon class="boiler" .icon=${boilerIcon} .label=${boilerLabel} tone=${on ? "active" : "normal"}></vtherm-state-icon>`;
+    const details = html`
+      ${boiler.ready === false
+        ? html`<vtherm-state-icon class="not-ready" .icon=${"mdi:water-boiler-alert"} .label=${this.text("widget.boiler.not_ready")} tone="warning"></vtherm-state-icon>`
+        : undefined}
+      ${boiler.scheduled
+        ? html`<vtherm-state-icon class="scheduled" .icon=${"mdi:timer-sand"} .label=${this.text("widget.boiler.scheduled", { seconds: formatNumber(this.hass, boiler.delaySec ?? 0, 0) })}></vtherm-state-icon>`
+        : undefined}
+      <vtherm-gauge
+        .hass=${this.hass}
+        .value=${count}
+        .min=${0}
+        .max=${gaugeMax(count, threshold)}
+        .marker=${threshold}
+        .markerLabel=${this.text("widget.boiler.threshold")}
+        .label=${this.text("widget.boiler.devices")}
+        .text=${this.text}
+      ></vtherm-gauge>
+      ${requesters.length === 0
+        ? html`<p class="note">${this.text("widget.boiler.no_requester")}</p>`
+        : html`<ul class="requesters" aria-label=${this.text("widget.boiler.requesters")}>
+            ${requesters.map(
+              (requester) =>
+                html`<li>
+                  ${requester.path === undefined
+                    ? requester.name
+                    : html`<a href=${requester.path} @click=${(event: MouseEvent) => followLink(this, event, requester.path as string)}>${requester.name}</a>`}
+                </li>`,
+            )}
+          </ul>`}
+    `;
+    if (this.presentation === "status") {
+      return html`<div class="lines">${status}</div>`;
+    }
+    const content = this.presentation === "details" ? details : html`${status}${details}`;
     return html`<vtherm-widget-card .heading=${this.text("widget.boiler.title")} .status=${unavailable ? "unavailable" : "ready"} .text=${this.text}>
-      <div class="lines">
-        <vtherm-state-icon
-          class="boiler"
-          .icon=${on ? "mdi:water-boiler" : "mdi:water-boiler-off"}
-          .label=${this.text(on ? "widget.boiler.on" : "widget.boiler.off")}
-          tone=${on ? "active" : "normal"}
-        ></vtherm-state-icon>
-        ${boiler.ready === false
-          ? html`<vtherm-state-icon class="not-ready" .icon=${"mdi:water-boiler-alert"} .label=${this.text("widget.boiler.not_ready")} tone="warning"></vtherm-state-icon>`
-          : undefined}
-        ${boiler.scheduled
-          ? html`<vtherm-state-icon class="scheduled" .icon=${"mdi:timer-sand"} .label=${this.text("widget.boiler.scheduled", { seconds: formatNumber(this.hass, boiler.delaySec ?? 0, 0) })}></vtherm-state-icon>`
-          : undefined}
-        <vtherm-gauge
-          .hass=${this.hass}
-          .value=${count}
-          .min=${0}
-          .max=${gaugeMax(count, threshold)}
-          .marker=${threshold}
-          .markerLabel=${this.text("widget.boiler.threshold")}
-          .label=${this.text("widget.boiler.devices")}
-          .text=${this.text}
-        ></vtherm-gauge>
-        ${requesters.length === 0
-          ? html`<p class="note">${this.text("widget.boiler.no_requester")}</p>`
-          : html`<ul class="requesters" aria-label=${this.text("widget.boiler.requesters")}>
-              ${requesters.map(
-                (requester) =>
-                  html`<li>
-                    ${requester.path === undefined
-                      ? requester.name
-                      : html`<a href=${requester.path} @click=${(event: MouseEvent) => followLink(this, event, requester.path as string)}>${requester.name}</a>`}
-                  </li>`,
-              )}
-            </ul>`}
-      </div>
+      <div class="lines">${content}</div>
     </vtherm-widget-card>`;
   }
 }

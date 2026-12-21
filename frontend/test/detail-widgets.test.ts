@@ -350,9 +350,9 @@ describe("the widget Equipment", () => {
     expect(items.map((item) => deepText(item))).toEqual(["Radiator 1 on", "Radiator 2 indisponible"]);
   });
 
-  it("shows the fan mode of a thermostat over a climate", async () => {
+  it("leaves fan mode to the shared status card", async () => {
     const element = await render(D.devices, detailHass("over_climate"), { language: "fr", values: { ...VALUES, thermostat_type: "thermostat_over_climate" } });
-    expect(stateIcon(element, ".fan")).toMatchObject({ icon: "mdi:fan", label: "Ventilation : Auto" });
+    expect(stateIcon(element, ".fan")).toBeUndefined();
   });
 
   it("is hidden when the thermostat publishes no equipment", () => {
@@ -581,6 +581,12 @@ describe("the widget Demand to the boiler", () => {
 
   it("shows Does not call the boiler while the equipment is off", async () => {
     expect(stateIcon(await render(D.boiler, detailHass("over_switch", {}, { is_device_active: false }), { language: "fr" }), ".demand")).toMatchObject({ icon: "mdi:fire-off", label: "Ne demande pas la chaudière" });
+  });
+
+  it("reports boiler demand as unavailable when the thermostat climate is unavailable", async () => {
+    const hass = detailHass();
+    hass.setState(CLIMATE, "unavailable", {});
+    expect(stateIcon(await render(D.boiler, hass), ".demand")?.label).toBe("unavailable");
   });
 
   it("is hidden when the thermostat is not used by the boiler, or the central boiler is off", () => {

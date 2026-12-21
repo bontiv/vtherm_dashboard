@@ -9,7 +9,7 @@
  */
 
 import { CORE_TOP_TABS, createPlacementEngine } from "./placement.js";
-import type { EngineIssue, PlacedEntry, PlacementEngine, PluginRelations } from "./placement.js";
+import type { EngineIssue, PlacedEntry, PlacementEngine, PlacementLineage, PluginRelations } from "./placement.js";
 import { unwrapCatalog } from "./translations.js";
 import type { AnyTranslations, Catalog } from "./translations.js";
 import type { UiPluginRegistry } from "./registry.js";
@@ -165,6 +165,8 @@ export interface FakeHost extends UiPluginRegistry {
   registerPlugin(definition: UiPluginDefinition, relations?: PluginRelations): EngineIssue[];
   /** The contributions of a hook, resolved and in order. For `top_tab`, the zone `start` then the zone `end`. */
   resolved(hook: HookName): readonly PlacedEntry[];
+  /** Every resolved slot of a widget hook, including removed and replaced contributions. */
+  widgetLineage(hook: "global_widget" | "thermostat_widget"): readonly PlacementLineage[];
   /** The entries of the left menu of a top tab, made of the contributions of several hooks. */
   menu(tabId: string): readonly PlacedEntry[];
   /** Keep the entries that are visible for a context. A condition that raises hides the entry and records an issue. */
@@ -239,6 +241,7 @@ export function createFakeHost(options: FakeHostOptions = {}): FakeHost {
       }
       return engine.menu(menuOf(hook) as string).filter((entry) => entry.hook === hook);
     },
+    widgetLineage: (hook) => engine.widgetLineage(hook),
     menu: (tabId) => engine.menu(tabId),
     visible: (entries, context) => engine.visible(entries, () => context),
     status: (entry, context) => sectionStatusOf(entry, context, (error) => statusErrors.push(error)),

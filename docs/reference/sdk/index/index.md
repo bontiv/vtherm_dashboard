@@ -61,6 +61,7 @@ Public entry point of the SDK for the plugins of the Versatile Thermostat dashbo
 - [PlacedEntry](interfaces/PlacedEntry.md)
 - [PlacementEngine](interfaces/PlacementEngine.md)
 - [PlacementForms](interfaces/PlacementForms.md)
+- [PlacementLineage](interfaces/PlacementLineage.md)
 - [PluginRelations](interfaces/PluginRelations.md)
 - [PluralMessage](interfaces/PluralMessage.md)
 - [RemovalContribution](interfaces/RemovalContribution.md)

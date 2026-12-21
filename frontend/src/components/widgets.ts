@@ -3,11 +3,13 @@ import type { PropertyValues, TemplateResult } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 
 import { resolveWidgetSize } from "@vtherm/dashboard-sdk";
-import type { CentralContext, ConfigValues, Hass, PlacedEntry, WidgetSize } from "@vtherm/dashboard-sdk";
+import type { CentralContext, ConfigValues, Hass, PlacementLineage, PlacedEntry, WidgetSize } from "@vtherm/dashboard-sdk";
 
 import "./contribution-host.ts";
 import { defineElement } from "./define.ts";
 import { isDefined } from "./ha.ts";
+import { buildNativeWidgetPresentation, nativeCardHeading } from "./native-presentation.ts";
+import type { NativePresentationCard, NativeWidgetFragment, WidgetPresentationItem } from "./native-presentation.ts";
 import { NARROW_QUERY, narrowStyles } from "./narrow-styles.ts";
 import { SURFACE_BACKGROUND, SURFACE_BORDER, SURFACE_RADIUS } from "./surface-styles.ts";
 
@@ -94,6 +96,7 @@ export function rowSpanOf(rows: WidgetSize["rows"]): string {
 export class VThermWidgets extends LitElement {
   static override properties = {
     entries: { attribute: false },
+    lineage: { attribute: false },
     hass: { attribute: false },
     thermostatId: { type: String },
     central: { attribute: false },
@@ -137,6 +140,30 @@ export class VThermWidgets extends LitElement {
       .widget {
         border-top-width: 3px;
       }
+      .native-card {
+        display: block;
+        box-sizing: border-box;
+        min-width: 0;
+        padding: 16px;
+      }
+      .native-card h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--primary-text-color);
+        overflow-wrap: anywhere;
+      }
+      .native-fragments {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .native-fragments > vtherm-contribution {
+        display: block;
+        min-width: 0;
+      }
       .widget[data-tone="1"] {
         border-top-color: var(--vtherm-block-1-ink);
       }
@@ -165,6 +192,8 @@ export class VThermWidgets extends LitElement {
 
   /** The widgets to show, in order. */
   declare entries: readonly PlacedEntry[];
+  /** All resolved widget slots, when the parent has access to the placement engine. */
+  declare lineage: readonly PlacementLineage[] | undefined;
 
   /** The state of Home Assistant, given to every widget. */
   declare hass: Hass | undefined;
@@ -196,6 +225,7 @@ export class VThermWidgets extends LitElement {
   constructor() {
     super();
     this.entries = [];
+    this.lineage = undefined;
     this.hass = undefined;
     this.thermostatId = "";
     this.central = undefined;
@@ -252,17 +282,48 @@ export class VThermWidgets extends LitElement {
       ...(this.central === undefined ? {} : { central: this.central }),
       ...(this.thermostatId === "" || this.values === undefined ? {} : { values: this.values, centralValues: this.centralValues ?? {} }),
     };
+    const items: readonly WidgetPresentationItem[] =
+      this.lineage === undefined
+        ? this.entries.map((entry) => ({ kind: "entry", entry }))
+        : buildNativeWidgetPresentation(this.lineage, this.entries);
     const card = isDefined("ha-card");
-    return html`${this.entries.map((entry) => {
-      const declared = (entry.contribution as { size?: WidgetSize }).size;
-      const size = entry.size ?? resolveWidgetSize(declared);
-      const style = styleMap({ gridColumn: spanOf(size, this.gridColumns), gridRow: rowSpanOf(size.rows) });
-      const content = html`<vtherm-contribution .tag=${(entry.contribution as { component: string }).component} .contributionId=${entry.id} .props=${props}></vtherm-contribution>`;
-      // The tint of the top border follows the identifier of the contribution, never its position in the grid.
-      const tone = blockTone(entry.id);
-      // The card of Home Assistant when it is defined; otherwise an element with the same border, radius and background.
-      return card ? html`<ha-card class="widget" data-widget=${entry.id} data-tone=${tone} style=${style}>${content}</ha-card>` : html`<div class="widget" data-widget=${entry.id} data-tone=${tone} style=${style}>${content}</div>`;
+    return html`${items.map((item) => {
+      if (item.kind === "native-card") {
+        return this.renderNativeCard(item, card, props);
+      }
+      return this.renderEntry(item.entry, item.presentation, card, props);
     })}`;
+  }
+
+  private renderNativeCard(item: NativePresentationCard, card: boolean, props: Record<string, unknown>): TemplateResult {
+    const style = styleMap({ gridColumn: spanOf(undefined, this.gridColumns), gridRow: rowSpanOf(undefined) });
+    const fragments = item.fragments.map(({ entry, kind }) => this.renderContribution(entry, kind, props));
+    const heading = nativeCardHeading(item.id, this.language);
+    const content = html`<section class="native-card">
+      <h3>${heading}</h3>
+      <div class="native-fragments">${fragments}</div>
+    </section>`;
+    const tone = blockTone(item.id);
+    return card
+      ? html`<ha-card class="widget" data-widget=${`native:${item.id}`} data-tone=${tone} style=${style}>${content}</ha-card>`
+      : html`<div class="widget" data-widget=${`native:${item.id}`} data-tone=${tone} style=${style}>${content}</div>`;
+  }
+
+  private renderEntry(entry: PlacedEntry, presentation: string | undefined, card: boolean, props: Record<string, unknown>): TemplateResult {
+    const declared = (entry.contribution as { size?: WidgetSize }).size;
+    const size = entry.size ?? resolveWidgetSize(declared);
+    const style = styleMap({ gridColumn: spanOf(size, this.gridColumns), gridRow: rowSpanOf(size.rows) });
+    const content = this.renderContribution(entry, presentation, props);
+    const tone = blockTone(entry.id);
+    return card
+      ? html`<ha-card class="widget" data-widget=${entry.id} data-tone=${tone} style=${style}>${content}</ha-card>`
+      : html`<div class="widget" data-widget=${entry.id} data-tone=${tone} style=${style}>${content}</div>`;
+  }
+
+  private renderContribution(entry: PlacedEntry, presentation: NativeWidgetFragment | string | undefined, props: Record<string, unknown>): TemplateResult {
+    const contribution = entry.contribution as { component: string };
+    const widgetProps = presentation === undefined ? props : { ...props, presentation };
+    return html`<vtherm-contribution .tag=${contribution.component} .contributionId=${entry.id} .props=${widgetProps}></vtherm-contribution>`;
   }
 }
 

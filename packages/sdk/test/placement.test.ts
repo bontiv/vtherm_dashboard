@@ -195,6 +195,44 @@ describe("remove", () => {
   });
 });
 
+describe("widget placement lineage", () => {
+  it("retains visibility-hidden slots without changing the visible widgets", () => {
+    const engine = engineWith(
+      core,
+      plugin("smartpi", {
+        thermostat_widget: [widget("smartpi.hidden", { visible: () => false, placement: { after: "core.widget.cycle" } })],
+      }),
+    );
+    expect(ids(engine.widgets("thermostat_widget"))).toEqual(["core.widget.cycle", "smartpi.hidden"]);
+    expect(ids(engine.visible(engine.widgets("thermostat_widget"), () => ({} as never)))).toEqual(["core.widget.cycle"]);
+    expect(engine.widgetLineage("thermostat_widget").map(({ entry, state }) => [entry.id, state])).toEqual([
+      ["core.widget.cycle", "active"],
+      ["smartpi.hidden", "active"],
+    ]);
+  });
+
+  it("exposes each replacement in order through a replacement chain", () => {
+    const engine = engineWith(
+      core,
+      plugin("one", { thermostat_widget: [widget("one.widget", { placement: { replace: "core.widget.cycle" } })] }),
+      plugin("two", { thermostat_widget: [widget("two.widget", { placement: { replace: "one.widget" } })] }),
+    );
+    const lineage = engine.widgetLineage("thermostat_widget");
+    expect(lineage.map(({ entry, state, replacementChain, resolvedState }) => [entry.id, state, replacementChain, resolvedState])).toEqual([
+      ["two.widget", "active", [], "active"],
+      ["one.widget", "replaced", ["two.widget"], "active"],
+      ["core.widget.cycle", "replaced", ["one.widget", "two.widget"], "active"],
+    ]);
+    expect(ids(engine.widgets("thermostat_widget"))).toEqual(["two.widget"]);
+  });
+
+  it("retains removed slots as landmarks without making them active", () => {
+    const engine = engineWith(core, plugin("quiet", { thermostat_widget: [{ id: "quiet.remove", placement: { remove: "core.widget.cycle" } }] }));
+    expect(ids(engine.widgets("thermostat_widget"))).toEqual([]);
+    expect(engine.widgetLineage("thermostat_widget")).toMatchObject([{ entry: { id: "core.widget.cycle" }, state: "removed", replacementChain: [], resolvedState: "removed" }]);
+  });
+});
+
 describe("a target that does not exist", () => {
   it("goes last and records a warning by default", () => {
     const engine = engineWith(core, plugin("smartpi", { thermostat_config: [page("smartpi.tab", { placement: { after: "absent.tab" } })] }));

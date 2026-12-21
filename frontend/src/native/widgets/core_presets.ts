@@ -45,9 +45,10 @@ export class PresetWidget extends NativeWidget {
     const preset = read.presetMode(climate) ?? "none";
     const timed = read.timedPreset(climate);
     const end = this.timeOf(timed?.endTime);
-    return html`<vtherm-widget-card .heading=${this.text("widget.preset.title")} .status=${unavailable ? "unavailable" : "ready"} .text=${this.text}>
-      <div class="lines">
-        <vtherm-state-icon class="preset" .icon=${PRESET_ICONS[preset] ?? "mdi:help-circle-outline"} .label=${this.presetName(preset)} tone=${preset === "none" ? "normal" : "active"}></vtherm-state-icon>
+    const presetContent = unavailable
+      ? html`<vtherm-state-icon class="preset unavailable" .icon=${"mdi:help-circle-outline"} .label=${this.text("widget.unavailable")}></vtherm-state-icon>`
+      : html`
+      <vtherm-state-icon class="preset" .icon=${PRESET_ICONS[preset] ?? "mdi:help-circle-outline"} .label=${this.presetName(preset)} tone=${preset === "none" ? "normal" : "active"}></vtherm-state-icon>
         ${timed?.active === true
           ? html`<vtherm-state-icon
                 class="timed"
@@ -57,18 +58,25 @@ export class PresetWidget extends NativeWidget {
               <p class="note remaining">
                 ${this.text("widget.preset.remaining", { minutes: Math.round(timed.remainingMin ?? 0) })}${end === undefined ? undefined : html` · ${this.text("widget.preset.ends", { time: end })}`}
               </p>`
-          : undefined}
-        ${timed?.manualOverride === true
-          ? html`<vtherm-state-icon class="override" .icon=${"mdi:hand-back-right"} .label=${this.text("widget.preset.manual_override")}></vtherm-state-icon>
-              ${timed.resumePreset === undefined
-                ? undefined
-                : html`<p class="note resume">
-                    ${this.text("widget.preset.resume", { preset: this.presetName(timed.resumePreset) })}${this.timeOf(timed.resumeEndTime) === undefined
-                      ? undefined
-                      : html` · ${this.text("widget.preset.ends", { time: this.timeOf(timed.resumeEndTime) as string })}`}
-                  </p>`}`
-          : undefined}
-      </div>
+          : undefined}`;
+    const overrideContent = timed?.manualOverride === true
+      ? html`<vtherm-state-icon class="override" .icon=${"mdi:hand-back-right"} .label=${this.text("widget.preset.manual_override")}></vtherm-state-icon>
+          ${timed.resumePreset === undefined
+            ? undefined
+            : html`<p class="note resume">
+                ${this.text("widget.preset.resume", { preset: this.presetName(timed.resumePreset) })}${this.timeOf(timed.resumeEndTime) === undefined
+                  ? undefined
+                  : html` · ${this.text("widget.preset.ends", { time: this.timeOf(timed.resumeEndTime) as string })}`}
+              </p>`}`
+      : undefined;
+    if (this.presentation === "mode-action") {
+      return html`<div class="lines">${presetContent}</div>`;
+    }
+    if (this.presentation === "status") {
+      return html`<div class="lines">${overrideContent}</div>`;
+    }
+    return html`<vtherm-widget-card .heading=${this.text("widget.preset.title")} .status=${unavailable ? "unavailable" : "ready"} .text=${this.text}>
+      <div class="lines">${presetContent}${overrideContent}</div>
     </vtherm-widget-card>`;
   }
 }

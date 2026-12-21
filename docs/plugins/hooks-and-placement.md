@@ -346,6 +346,11 @@ in the list. So the [load order](loading-and-dependencies.md) matters when two p
 - A plugin that replaces or removes a contribution of another plugin should `require` it or `load_after` it. Otherwise the
   result depends on the load order, and the plugin gets the warning `undeclared_dependency`.
 
+The contribution format and identifiers of the native widgets remain unchanged when several native contributions share a card.
+Their individual visibility, `remove` and `replace` behavior still applies to the information owned by each identifier. A third-party
+widget placed `before` or `after` a grouped native widget is shown at the corresponding edge of that shared card; it cannot be inserted
+between the card's native rows. A replacement remains an independent third-party card at the target's resolved position.
+
 ### A target that does not exist
 
 When the target of `before`, `after` or `replace` does not exist, `on_missing` decides: `last` (the default) puts the contribution

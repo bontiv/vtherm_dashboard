@@ -43,8 +43,7 @@ export class HeatingWidget extends NativeWidget {
     const on = cycleTime(this.hass, runtime, read.onTimeSec(runtime.climate), "on_time");
     const off = cycleTime(this.hass, runtime, read.offTimeSec(runtime.climate), "off_time");
     const seconds = (value: number) => `${formatNumber(this.hass, value, 0)} s`;
-    return html`<vtherm-widget-card .heading=${this.text("widget.heating.title")} .text=${this.text}>
-      <div class="lines">
+    const content = html`
         <vtherm-bar class="power" .hass=${this.hass} .label=${this.text("widget.heating.power")} .value=${power.value} .max=${100} .unit=${"%"} .text=${this.text}></vtherm-bar>
         ${on === undefined || off === undefined
           ? undefined
@@ -58,8 +57,10 @@ export class HeatingWidget extends NativeWidget {
               ]}
               .text=${this.text}
             ></vtherm-bar>`}
-      </div>
-    </vtherm-widget-card>`;
+      `;
+    return this.presentation === "mode-action"
+      ? html`<div class="lines">${content}</div>`
+      : html`<vtherm-widget-card .heading=${this.text("widget.heating.title")} .text=${this.text}><div class="lines">${content}</div></vtherm-widget-card>`;
   }
 }
 

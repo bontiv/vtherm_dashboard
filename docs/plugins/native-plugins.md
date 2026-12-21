@@ -40,32 +40,34 @@ For example, `placement: { after: "core_tpi.tab.main" }` puts a tab right after 
 puts yours in place of the lock tab.
 
 ### The widgets of the overview of a thermostat
-Twelve native plugins add widgets to the overview of a thermostat (`thermostat_widget`). They only show how Versatile Thermostat works;
-the only command is the button of `core_tpi.widget.auto_tpi`, which starts and stops the learning of Auto TPI. Their order, from the placements, is:
+Thirteen native plugins add widgets to the overview of a thermostat (`thermostat_widget`). They only show how Versatile Thermostat
+works; the only command is the button of `core_tpi.widget.auto_tpi`, which starts and stops the learning of Auto TPI. Their contribution
+order, from the placements, is:
 
 | Order | Widget                                  | Plugin                  | Placement               | Shown when                                                                                         |
 | ----- | --------------------------------------- | ----------------------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
 | 1     | `core.widget.temperature`               | `core`                  | `first`                 | the thermostat exists                                                                              |
 | 2     | `core.widget.mode`                      | `core`                  | after the temperature   | the thermostat exists                                                                              |
 | 3     | `core.widget.alerts`                    | `core`                  | after the mode          | the thermostat exists                                                                              |
-| 4     | `core_tpi.widget.heating`               | `core_tpi`              | after the alerts        | the algorithm is TPI and the thermostat has a heating share                                        |
-| 5     | `core_valve_regulation.widget.valve`    | `core_valve_regulation` | after the heating       | the thermostat has an opening of valve                                                             |
-| 6     | `core_presets.widget.preset`            | `core_presets`          | after the heating       | the thermostat exists                                                                              |
-| 7     | `core_advanced.widget.safety`           | `core_advanced`         | after the preset        | the thermostat has the sensor of the safety mode, and the safety mode is configured                |
-| 8     | `core_window.widget.window`             | `core_window`           | after the preset        | the window detection is on (`use_window_feature`) and the binary sensor `window_state` exists      |
-| 9     | `core_motion.widget.motion`             | `core_motion`           | after the window        | the motion detection is on (`use_motion_feature`) and the binary sensor `motion_state` exists      |
-| 10    | `core_power.widget.overpowering`        | `core_power`            | after the motion        | the power management is on (`use_power_feature`) and the binary sensor `overpowering_state` exists |
-| 11    | `core_lock.widget.lock`                 | `core_lock`             | after the load shedding | the lock is configured (`is_lock_configured`)                                                      |
-| 12    | `core.widget.devices`                   | `core`                  | `last`                  | the thermostat publishes its equipment (`underlying_entities`)                                     |
-| 13    | `core_tpi.widget.auto_tpi`              | `core_tpi`              | after the equipment     | the algorithm is TPI, `auto_tpi_mode` is on and the sensor `auto_tpi_learning` is not `disabled`   |
-| 14    | `core_central_boiler.widget.thermostat` | `core_central_boiler`   | after Auto TPI          | the thermostat is used by the central boiler and the central boiler is on                          |
-| 15    | `core_power.widget.energy`              | `core_power`            | after the boiler        | the sensor `energy` or `mean_power_cycle` exists                                                   |
-| 16    | `core_humidity.widget.humidity`         | `core_humidity`         | after the energy        | the `climate` entity publishes `current_humidity`                                                  |
-| 17    | `core_sync_temp.widget.sync`            | `core_sync_temp`        | after the energy        | the thermostat is over a climate and publishes the tracking of its setpoint or a synchronisation   |
-| 18    | `core.widget.history`                   | `core`                  | `last`                  | the thermostat exists                                                                              |
+| 4     | `core_presence.widget.thermostat_presence` | `core_presence`         | after the alerts        | `use_presence_feature` is enabled and thermostat presence is configured                            |
+| 5     | `core_tpi.widget.heating`               | `core_tpi`              | after the alerts        | the algorithm is TPI and the thermostat has a heating share                                        |
+| 6     | `core_valve_regulation.widget.valve`    | `core_valve_regulation` | after the heating       | the thermostat has an opening of valve                                                             |
+| 7     | `core_presets.widget.preset`            | `core_presets`          | after the heating       | the thermostat exists                                                                              |
+| 8     | `core_advanced.widget.safety`           | `core_advanced`         | after the preset        | the thermostat has the sensor of the safety mode, and the safety mode is configured                |
+| 9     | `core_window.widget.window`             | `core_window`           | after the preset        | the window detection is on (`use_window_feature`) and the binary sensor `window_state` exists      |
+| 10    | `core_motion.widget.motion`             | `core_motion`           | after the window        | the motion detection is on (`use_motion_feature`) and the binary sensor `motion_state` exists      |
+| 11    | `core_power.widget.overpowering`        | `core_power`            | after the motion        | the power management is on (`use_power_feature`) and the binary sensor `overpowering_state` exists |
+| 12    | `core_lock.widget.lock`                 | `core_lock`             | after the load shedding | the lock is configured (`is_lock_configured`)                                                      |
+| 13    | `core.widget.devices`                   | `core`                  | `last`                  | the thermostat publishes its equipment (`underlying_entities`)                                     |
+| 14    | `core_tpi.widget.auto_tpi`              | `core_tpi`              | after the equipment     | the algorithm is TPI, `auto_tpi_mode` is on and the sensor `auto_tpi_learning` is not `disabled`   |
+| 15    | `core_central_boiler.widget.thermostat` | `core_central_boiler`   | after Auto TPI          | the thermostat is used by the central boiler and the central boiler is on                          |
+| 16    | `core_power.widget.energy`              | `core_power`            | after the boiler        | the sensor `energy` or `mean_power_cycle` exists                                                   |
+| 17    | `core_humidity.widget.humidity`         | `core_humidity`         | after the energy        | the `climate` entity publishes `current_humidity`                                                  |
+| 18    | `core_sync_temp.widget.sync`            | `core_sync_temp`        | after the energy        | the thermostat is over a climate and publishes the tracking of its setpoint or a synchronisation   |
+| 19    | `core.widget.history`                   | `core`                  | `last`                  | the thermostat exists                                                                              |
 
 The valve and the preset are both placed after the heating: the valve, loaded after the presets, goes right after the heating, so before
-the preset. The widgets of the features (8 to 11) are each placed after the one before them; the safety, loaded later, is placed after
+the preset. The widgets of the features (9 to 12) are each placed after the one before them; the safety, loaded later, is placed after
 the preset, so it comes before the window. When the preset is not there, the window goes last, and the other widgets of the features
 follow it in their order. `core` loads first: it places the equipment and the history last, so the widgets of the other plugins, placed
 after their targets, come before them. The tracking of the equipment is placed after the energy, and the humidity, loaded later, comes
@@ -75,7 +77,7 @@ The other native plugins have no widget in the overview of a thermostat.
 
 ### The widgets of the Overview page
 Four native plugins add widgets to the Overview page (`global_widget`). They read the central configuration (`central`) and the entities
-of the central device with `getEntryEntities(hass, central.entryId)`; none draws a command. Their order, from the placements, is:
+of the central device with `getEntryEntities(hass, central.entryId)`; the central-mode widget also provides a selector. Their order, from the placements, is:
 
 | Order | Widget                                    | Plugin                | Placement                     | Size              | Shown when                                                                                                |
 | ----- | ----------------------------------------- | --------------------- | ----------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
@@ -92,6 +94,28 @@ later, come in between; the presence, loaded last, comes right after the central
 of yours between two of them with `after`, or take the place of one with `replace`, for example
 `placement: { replace: "core_central_boiler.widget.boiler" }`: the others keep their order. Versatile Thermostat has no central presence
 entity: the presence is the sensor `presence_sensor_entity_id` of the central configuration.
+
+The tables list contribution slots, not physical cards. On a thermostat overview, HVAC mode, action and reasons, applied central mode,
+current fan mode, preset and timed-preset details, requested TPI power and available cycle durations share the read-only **Mode and
+action** card. Each contribution keeps its own visibility: for example, the heating fragment is present only for TPI thermostats with a
+published heating share, and cycle durations are omitted when unavailable. An unavailable climate or preset is not presented as an
+inactive mode or as "no preset".
+
+The read-only **Status** card combines the applicable local presence, measure ages, safety, window, motion, load-shedding, lock, boiler
+demand, sleep, manual override, inhibition and ventilation rows. Rows have an icon, title and value. Disabled optional features add no
+row; an applicable unavailable source is shown as unavailable, while `unknown` values are omitted from this card. The window sensor
+falls back to its entity when the manager has no sensor value. Automatic temperature detection uses a window icon and the title
+**Temperature**; the **Action when open** row shows the effective configured `window_action`, including inherited central configuration, rather than
+the thermostat's instantaneous effect. A ventilation HVAC action intentionally appears in both Status and Mode and action. Equipment
+states and detailed alerts remain in their own cards.
+
+Globally, central mode, global presence and the central boiler's on/off state are separate rows in one status card. The central-mode row
+is a selector using the options from the Home Assistant select entity and calls `select.select_option` for administrators; its value follows the state
+published by Home Assistant. The boiler's readiness, delayed activation, active-device gauge, threshold and requester links are in a
+separate autonomous widget; the power asked of the boiler remains another card. Grouped cards do not change native contribution
+identifiers or the contribution format: plugins can still target each native contribution with `before`, `after`, `replace` or `remove`.
+A `before` or `after` widget targeting a native contribution in a shared card appears before or after the whole card, not between its
+rows; a replacement is shown in its own card.
 
 The table is generated from the code by `frontend/test/native-docs.test.ts`. Do not edit it: run `UPDATE_NATIVE_DOCS=1 npx vitest run frontend/test/native-docs.test.ts`.
 The titles are those of the dashboard: the tab of `core_advanced`, "Safety and manual override", is the step that Versatile Thermostat
@@ -145,6 +169,7 @@ calls "Advanced parameters".
 | `core_presence` | `core_presence.tab.main` | `thermostat_config` | Presence detection |
 | `core_presence` | `core_presence.general.main` | `general_config` | Presence detection |
 | `core_presence` | `core_presence.widget.presence` | `global_widget` | Presence |
+| `core_presence` | `core_presence.widget.thermostat_presence` | `thermostat_widget` | Thermostat presence |
 | `core_valve_regulation` | `core_valve_regulation.tab.main` | `thermostat_config` | Valve regulation configuration |
 | `core_valve_regulation` | `core_valve_regulation.widget.valve` | `thermostat_widget` | Valve |
 | `core_sync_temp` | `core_sync_temp.tab.main` | `thermostat_config` | Synchronize device temperature |

@@ -85,11 +85,24 @@ function shown(hass: FakeHass, values: Record<string, unknown>, from: FakeHost =
 const entryOf = (id: string): PlacedEntry => host.resolved("thermostat_widget").find((entry) => entry.id === id) as PlacedEntry;
 
 /** Show a widget for the thermostat of the tests, in a language. */
-async function render(id: string, hass: FakeHass, language = "en"): Promise<HTMLElement> {
+async function render(
+  id: string,
+  hass: FakeHass,
+  language = "en",
+  presentation?: string,
+  values: Record<string, unknown> = {},
+  centralValues: Record<string, unknown> = {},
+): Promise<HTMLElement> {
   const entry = entryOf(id);
   await (definitions.get(entry.pluginId)?.translations as AnyTranslations).setLanguage(language);
   hass.setLanguage(language);
   const element = await host.render<"thermostat_widget">(entry, { thermostatId: ENTRY, hass });
+  Object.assign(element, { values, centralValues });
+  await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+  if (presentation !== undefined) {
+    (element as HTMLElement & { presentation: string }).presentation = presentation;
+    await (element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+  }
   await new Promise((resolve) => setTimeout(resolve, 0));
   for (const child of deepFindAll<HTMLElement & { updateComplete?: Promise<unknown> }>(element, "*")) {
     await child.updateComplete;
@@ -146,6 +159,7 @@ describe("the widgets of the features", () => {
       WIDGET_IDS.temperature,
       WIDGET_IDS.mode,
       WIDGET_IDS.alerts,
+      WIDGET_IDS.thermostatPresence,
       WIDGET_IDS.heating,
       WIDGET_IDS.valve,
       F.window,
@@ -188,43 +202,81 @@ describe("the place of the widgets of the features", () => {
 });
 
 describe("the widget Window", () => {
-  it("shows the window open, and the effect Off when the window turned the thermostat off", async () => {
+  it("shows the window open and its configured action", async () => {
     const hass = featureHass("over_switch", { window_manager: { window_state: "on", window_auto_state: "off", is_window_bypass: false, window_sensor_entity_id: "binary_sensor.window" } }, { hvac_off_reason: "hvac_off_window_detection", hvac_mode_reason: "hvac_off_window_detection" });
     hass.setState(CLIMATE, "off", hass.states[CLIMATE]?.attributes ?? {});
-    const element = await render(F.window, hass, "fr");
+    const element = await render(F.window, hass, "fr", undefined, { window_action: "window_turn_off" });
     expect(stateIcon(element, ".sensor")).toMatchObject({ icon: "mdi:window-open-variant", label: "Ouverte" });
-    expect(effectOf(element)).toBe("Effet Arrêt");
+    expect(effectOf(element)).toBe("Action si ouverte Eteindre");
   });
 
-  it("shows the frost protection when the window applies the frost setpoint", async () => {
-    const hass = featureHass("over_switch", {}, { messages: ["target_temp_window_frost"], hvac_mode_reason: "hvac_off_window_detection" });
-    expect(effectOf(await render(F.window, hass, "fr"))).toBe("Effet Hors-gel");
+  it("shows the configured frost action", async () => {
+    const hass = featureHass("over_switch");
+    expect(effectOf(await render(F.window, hass, "fr", undefined, { window_action: "window_frost_temp" }))).toBe("Action si ouverte Hors gel");
   });
 
-  it("shows the eco setpoint, and the fan of a thermostat over a climate", async () => {
-    expect(effectOf(await render(F.window, featureHass("over_switch", {}, { messages: ["target_temp_window_eco"] })))).toBe("Effect Eco");
-    const fan = featureHass("over_climate", {}, { hvac_mode_reason: "hvac_off_window_detection" });
-    fan.setState(CLIMATE, "fan_only", fan.states[CLIMATE]?.attributes ?? {});
-    expect(effectOf(await render(F.window, fan))).toBe("Effect Fan only");
+  it("shows the configured eco and fan-only actions", async () => {
+    expect(effectOf(await render(F.window, featureHass("over_switch"), "en", undefined, { window_action: "window_eco_temp" }))).toBe("Action when open Eco");
+    expect(effectOf(await render(F.window, featureHass("over_climate"), "en", undefined, { window_action: "window_fan_only" }))).toBe("Action when open Fan only");
   });
 
-  it("shows the bypass and no effect when the bypass is on while the window is open", async () => {
+  it("shows the bypass separately from the configured action", async () => {
     const hass = featureHass("over_switch", { window_manager: { window_state: "on", window_auto_state: "off", is_window_bypass: true, window_sensor_entity_id: "binary_sensor.window" } });
-    const element = await render(F.window, hass, "fr");
+    const element = await render(F.window, hass, "fr", undefined, { window_action: "window_turn_off" });
     expect(stateIcon(element, ".bypass")?.label).toBe("Contournement actif");
-    expect(effectOf(element)).toBe("Effet Aucun");
+    expect(effectOf(element)).toBe("Action si ouverte Eteindre");
   });
 
   it("shows the automatic detection only when it is configured", async () => {
-    expect(stateIcon(await render(F.window, featureHass()), ".auto")?.label).toBe("No drop of temperature");
+    expect(stateIcon(await render(F.window, featureHass()), ".auto")).toMatchObject({
+      icon: "mdi:window-open-variant",
+      label: "Temperature: Not detected",
+    });
     expect(stateIcon(await render(F.window, featureHass("over_switch", { is_window_auto_configured: false })), ".auto")).toBeUndefined();
   });
 
-  it("shows Unknown and no effect when the sensor is unknown", async () => {
+  it("falls back to the window entity when its manager has no sensor value", async () => {
+    const hass = featureHass("over_switch", { window_manager: { window_auto_state: "off", is_window_bypass: false, window_sensor_entity_id: "binary_sensor.window" } });
+    hass.setState(binary("window_state"), "on");
+    expect(stateIcon(await render(F.window, hass), ".sensor")).toMatchObject({ icon: "mdi:window-open-variant", label: "Open" });
+  });
+
+  it("uses the inherited configured action instead of an instantaneous effect", async () => {
+    const element = await render(F.window, featureHass(), "en", undefined, { use_window_central_config: true }, { window_action: "window_fan_only" });
+    expect(effectOf(element)).toBe("Action when open Fan only");
+  });
+
+  it("does not render a None effect when no action is configured", async () => {
+    expect(deepFindAll(await render(F.window, featureHass()), "vtherm-value-row.effect")).toHaveLength(0);
+  });
+
+  it("keeps unknown states in standalone widgets but omits them from Status", async () => {
     const hass = featureHass("over_switch", { window_manager: { window_state: "unknown", window_auto_state: "off", is_window_bypass: false, window_sensor_entity_id: "binary_sensor.window" } });
     const element = await render(F.window, hass, "fr");
     expect(stateIcon(element, ".sensor")?.label).toBe("Inconnu");
-    expect(effectOf(element)).toBe("Effet Aucun");
+    const status = await render(F.window, hass, "fr", "status");
+    expect(deepFindAll(status, "vtherm-state-icon.sensor")).toHaveLength(0);
+    const unknownAuto = featureHass("over_switch", { is_window_auto_configured: true, window_manager: { window_state: "off", window_auto_state: "unknown", is_window_bypass: false, window_sensor_entity_id: "binary_sensor.window" } });
+    expect(deepFindAll(await render(F.window, unknownAuto, "en", "status"), "vtherm-state-icon.auto")).toHaveLength(0);
+  });
+
+  it("omits unknown motion and load-shedding states from the shared Status card", async () => {
+    const hass = featureHass("over_switch", { motion_manager: { motion_state: "unknown" }, power_manager: { overpowering_state: "unknown" } });
+    for (const [id, selector] of [[F.motion, ".motion"], [F.overpowering, ".overpowering"]] as const) {
+      const element = await render(id, hass, "en", "status");
+      expect(deepFindAll(element, `vtherm-state-icon${selector}`)).toHaveLength(0);
+    }
+  });
+
+  it("omits missing manager values rather than treating them as unavailable", async () => {
+    const hass = featureHass("over_switch", {
+      motion_manager: {},
+      power_manager: {},
+      window_manager: { window_auto_state: undefined, is_window_bypass: false, window_sensor_entity_id: "binary_sensor.window", window_state: "off" },
+    });
+    for (const [id, selector] of [[F.motion, ".motion"], [F.overpowering, ".overpowering"], [F.window, ".auto"]] as const) {
+      expect(deepFindAll(await render(id, hass, "en", "status"), `vtherm-state-icon${selector}`)).toHaveLength(0);
+    }
   });
 
   it("draws no button and no delay", async () => {
@@ -235,6 +287,26 @@ describe("the widget Window", () => {
   it("is hidden when the window detection is off, or its binary sensor does not exist", () => {
     expect(shown(featureHass(), { ...ALL_ON, use_window_feature: false })).not.toContain(F.window);
     expect(shown(vthermHass("over_switch", managers()), ALL_ON)).not.toContain(F.window);
+  });
+
+  it("renders unavailable feature managers in the shared-card fragment", async () => {
+    const hass = featureHass("over_switch", {
+      window_manager: { window_state: "unavailable", window_auto_state: "unavailable", is_window_bypass: false, window_sensor_entity_id: "binary_sensor.salon_window" },
+      motion_manager: { motion_state: "unavailable" },
+      power_manager: { overpowering_state: "unavailable" },
+    });
+    for (const [id, selector] of [[F.window, ".sensor"], [F.motion, ".motion"], [F.overpowering, ".overpowering"]] as const) {
+      const element = await render(id, hass, "en", "status");
+      expect(stateIcon(element, selector)?.label).toBe("unavailable");
+      expect(deepFindAll(element, "vtherm-widget-card")).toHaveLength(0);
+    }
+
+    hass.setState(CLIMATE, "unavailable", climateAttributes());
+    for (const [id, selector] of [[F.window, ".sensor"], [F.motion, ".motion"], [F.overpowering, ".overpowering"]] as const) {
+      const element = await render(id, hass, "en", "status");
+      expect(stateIcon(element, selector)?.label).toBe("unavailable");
+      expect(deepFindAll(element, "vtherm-widget-card")).toHaveLength(0);
+    }
   });
 });
 
@@ -297,7 +369,7 @@ describe("the widgets of the features in German and in the dark theme", () => {
       titles.push(deepFindAll(await render(id, hass, "de"), "h3")[0]?.textContent ?? "");
     }
     expect(titles).toEqual(["Fenster", "Bewegung", "Lastabwurf", "Sperre"]);
-    expect(effectOf(await render(F.window, hass, "de"))).toBe("Wirkung Keine");
+    expect(effectOf(await render(F.window, hass, "de", undefined, { window_action: "window_turn_off" }))).toBe("Aktion bei offenem Fenster Ausschalten");
     expect(stateIcon(await render(F.overpowering, hass, "de"), ".overpowering")?.label).toBe("Kein Lastabwurf");
   });
 

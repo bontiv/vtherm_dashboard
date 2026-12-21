@@ -1,6 +1,6 @@
 /**
  * The widget of the plugin `core_window` in the overview of a thermostat: the window sensor, the automatic detection, the bypass, and what
- * an open window does to the thermostat now. It draws no button, and no remaining delay: Versatile Thermostat does not publish when a
+ * the configured action for an open window. It draws no button, and no remaining delay: Versatile Thermostat does not publish when a
  * window opened.
  */
 
@@ -9,49 +9,63 @@ import { html } from "lit";
 import type { TemplateResult } from "lit";
 
 import { FEATURE_WIDGET_IDS, WIDGET_IDS } from "./ids.ts";
-import { NativeWidget, defineWidget, existingThermostat, sectionApplies, widgetStyles } from "./native-widget.ts";
-import { featureAttributes, featureStateOf, isUnavailable, runtimeOf, windowEffectOf } from "./runtime.ts";
+import { NativeWidget, defineWidget, existingThermostat, sectionApplies, sectionValues, widgetStyles } from "./native-widget.ts";
+import { featureAttributes, featureStateOf, isUnavailable, runtimeOf } from "./runtime.ts";
 import type { FeatureState } from "./runtime.ts";
 
 /** The icons of the window sensor, as Versatile Thermostat gives them to its binary sensor. */
-const WINDOW_ICONS: Readonly<Record<FeatureState, string>> = { on: "mdi:window-open-variant", off: "mdi:window-closed-variant", unknown: "mdi:help-circle-outline" };
+const WINDOW_ICONS: Readonly<Record<FeatureState, string>> = {
+  on: "mdi:window-open-variant",
+  off: "mdi:window-closed-variant",
+  unknown: "mdi:help-circle-outline",
+  unavailable: "mdi:help-circle-outline",
+};
 
-/** The window: its sensor and its automatic detection, the bypass, and the effect of an open window (off, eco, frost, fan, none). */
+/** The action that Versatile Thermostat applies when it detects an open window. */
+const WINDOW_ACTIONS = new Set(["window_turn_off", "window_fan_only", "window_frost_temp", "window_eco_temp"]);
+
+/** The window sensor, automatic temperature detection, bypass and configured action. */
 export class WindowWidget extends NativeWidget {
   static override styles = widgetStyles;
 
   protected override render(): TemplateResult {
     const runtime = this.runtime;
     const { climate } = runtime;
-    const window = featureAttributes.window(climate);
+    const climateUnavailable = isUnavailable(climate);
+    const window = climateUnavailable ? undefined : featureAttributes.window(climate);
     const sensorId = runtime.entities.byKey["window_state"];
-    // Without its manager, the state of the binary sensor of the window.
-    const sensor = window === undefined ? featureStateOf(sensorId === undefined ? undefined : this.hass?.states[sensorId]?.state) : window.sensor;
+    const sensor = climateUnavailable ? "unavailable" : window?.sensor ?? featureStateOf(sensorId === undefined ? undefined : this.hass?.states[sensorId]?.state);
     const bypassId = runtime.entities.byKey["window_bypass_state"];
-    const bypass = window?.bypass ?? (bypassId !== undefined && this.hass?.states[bypassId]?.state === "on");
-    const effect = windowEffectOf(climate, bypass);
-    return html`<vtherm-widget-card .heading=${this.text("widget.window.title")} .status=${climate === undefined || isUnavailable(climate) ? "unavailable" : "ready"} .text=${this.text}>
-      <div class="lines">
-        ${sensor === undefined
+    const bypass = !climateUnavailable && (window?.bypass ?? (bypassId !== undefined && this.hass?.states[bypassId]?.state === "on"));
+    const values = sectionValues(this.values, this.centralValues, "use_window_central_config");
+    const action = values["window_action"];
+    const effectValue = typeof action === "string" && WINDOW_ACTIONS.has(action) ? { text: this.text(`option.window_action.${action}`), available: true } : undefined;
+    const showSensor = sensor !== undefined && !(this.presentation === "status" && sensor === "unknown");
+    const auto = window?.auto;
+    const showAuto = auto !== undefined && !(this.presentation === "status" && auto === "unknown");
+    const autoValue = auto === undefined
+      ? ""
+      : auto === "unavailable"
+        ? this.text("widget.unavailable")
+        : this.text(`widget.window.auto_${auto === "on" ? "open" : auto === "off" ? "closed" : "unknown"}`);
+    const content = html`
+        ${!showSensor
           ? undefined
           : html`<vtherm-state-icon
               class="sensor ${sensor}"
               .icon=${WINDOW_ICONS[sensor]}
-              .label=${this.text(`widget.window.${sensor === "on" ? "open" : sensor === "off" ? "closed" : "unknown"}`)}
+              .label=${sensor === "unavailable" ? this.text("widget.unavailable") : this.text(`widget.window.${sensor === "on" ? "open" : sensor === "off" ? "closed" : "unknown"}`)}
               tone=${sensor === "on" ? "active" : "normal"}
             ></vtherm-state-icon>`}
-        ${window?.auto === undefined
+        ${!showAuto
           ? undefined
-          : html`<vtherm-state-icon
-              class="auto ${window.auto}"
-              .icon=${window.auto === "on" ? "mdi:window-open" : "mdi:thermometer-chevron-down"}
-              .label=${this.text(`widget.window.auto_${window.auto === "on" ? "open" : window.auto === "off" ? "closed" : "unknown"}`)}
-              tone=${window.auto === "on" ? "active" : "normal"}
-            ></vtherm-state-icon>`}
+          : html`<vtherm-state-icon class="auto ${auto}" .icon=${"mdi:window-open-variant"} .label=${this.text("widget.window.auto.label", { value: autoValue })} tone=${auto === "on" ? "active" : "normal"}></vtherm-state-icon>`}
         ${bypass ? html`<vtherm-state-icon class="bypass" .icon=${"mdi:window-shutter-cog"} .label=${this.text("widget.window.bypass")}></vtherm-state-icon>` : undefined}
-        <vtherm-value-row class="effect ${effect}" .label=${this.text("widget.window.effect")} .value=${{ text: this.text(`widget.window.effect.${effect}`), available: true }} .text=${this.text}></vtherm-value-row>
-      </div>
-    </vtherm-widget-card>`;
+        ${effectValue === undefined ? undefined : html`<vtherm-value-row class="effect" .label=${this.text("widget.window.effect")} .value=${effectValue} .text=${this.text}></vtherm-value-row>`}
+      `;
+    return this.presentation === "status"
+      ? html`<div class="lines">${content}</div>`
+      : html`<vtherm-widget-card .heading=${this.text("widget.window.title")} .status=${climate === undefined || isUnavailable(climate) ? "unavailable" : "ready"} .text=${this.text}><div class="lines">${content}</div></vtherm-widget-card>`;
   }
 }
 

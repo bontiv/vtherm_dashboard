@@ -6,6 +6,7 @@ import { defineHaControlMocks } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BLOCK_TONES, VThermWidgets, WIDGET_GAP, blockTone, gridColumns, rowSpanOf, spanOf } from "../src/components/widgets.ts";
+import { WIDGET_IDS } from "../src/native/widgets/ids.ts";
 
 /** A widget that records what it receives. */
 class RecordingWidget extends HTMLElement {
@@ -13,6 +14,7 @@ class RecordingWidget extends HTMLElement {
   narrow: unknown;
   thermostatId: unknown;
   central: unknown;
+  presentation: unknown;
 }
 if (customElements.get("recording-widget") === undefined) {
   customElements.define("recording-widget", RecordingWidget);
@@ -195,6 +197,24 @@ describe("the order of the cards", () => {
 });
 
 describe("the card and what a widget receives", () => {
+  it("keeps split fragments with the same contribution ID as independent hosts", async () => {
+    const mode = entry(WIDGET_IDS.mode);
+    const { grid } = await mount([mode], { thermostatId: "entry_salon" });
+    grid.lineage = [{ entry: mode, state: "active", replacementChain: [], resolvedState: "active" }];
+    await grid.updateComplete;
+    const hosts = [...(grid.shadowRoot as ShadowRoot).querySelectorAll<HTMLElement & { contributionId: string; updateComplete: Promise<unknown> }>("vtherm-contribution")];
+    expect(hosts).toHaveLength(2);
+    await Promise.all(hosts.map((host) => host.updateComplete));
+    const widgets = hosts.map((host) => host.shadowRoot?.querySelector("recording-widget") as RecordingWidget);
+    expect(hosts.map((host) => host.contributionId)).toEqual([WIDGET_IDS.mode, WIDGET_IDS.mode]);
+    expect(widgets[0]).not.toBe(widgets[1]);
+    expect(widgets.map((widget) => widget.presentation)).toEqual(["mode-action", "status"]);
+    grid.narrow = true;
+    await grid.updateComplete;
+    await Promise.all(hosts.map((host) => host.updateComplete));
+    expect(widgets.map((widget) => widget.narrow)).toEqual([true, true]);
+  });
+
   it("draws the widget in an element of the look of a card when ha-card is not defined", async () => {
     expect(customElements.get("ha-card")).toBeUndefined();
     const { cards } = await mount([entry("a.plain")], {}, 1408);

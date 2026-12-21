@@ -13,7 +13,7 @@ import type { WidgetCardStatus } from "../../components/overview/widget-card.ts"
 import { thermostatAlertsOf } from "../../thermostat-alerts.ts";
 import { WIDGET_IDS } from "./ids.ts";
 import { NativeWidget, defineWidget, existingThermostat, widgetStyles } from "./native-widget.ts";
-import { climateAttributes as read, isUnavailable, sensorOf } from "./runtime.ts";
+import { climateAttributes as read, detailAttributes, isUnavailable, sensorOf } from "./runtime.ts";
 
 
 /** The status of the card of a widget that reads the `climate` entity. */
@@ -109,15 +109,45 @@ export class ModeWidget extends NativeWidget {
     const action = read.hvacAction(climate);
     const reason = read.offReason(climate) ?? read.modeReason(climate);
     const central = read.lastCentralMode(climate);
+    const inhibition = read.inhibition(climate);
+    const fan = detailAttributes.fanMode(climate);
+    const fanKey = `widget.devices.fan.${fan ?? ""}`;
+    const fanText = fan === undefined ? undefined : this.text("widget.devices.fan", { mode: this.knows(fanKey) ? this.text(fanKey) : fan });
+    const inhibitionTooltip = [inhibition?.commandGate, inhibition?.lastErrorCode].filter((value): value is string => value !== undefined).join(" · ");
+    const modeAndAction = html`
+      ${mode === undefined ? undefined : html`<vtherm-state-icon class="mode" .icon=${MODE_ICONS[mode] ?? GENERIC_ICON} .label=${this.codeText("widget.mode.hvac", mode)} tone=${mode === "off" ? "normal" : "active"}></vtherm-state-icon>`}
+      ${action === undefined ? undefined : html`<vtherm-state-icon class="action" .icon=${ACTION_ICONS[action] ?? GENERIC_ICON} .label=${this.codeText("widget.mode.action", action)}></vtherm-state-icon>`}
+      ${reason === undefined ? undefined : html`<vtherm-state-icon class="reason" .icon=${REASON_ICONS[reason] ?? GENERIC_ICON} .label=${this.codeText("widget.reason", reason)}></vtherm-state-icon>`}
+      ${central === undefined
+        ? undefined
+        : html`<vtherm-state-icon class="central" .icon=${"mdi:home-thermometer"} .label=${this.text("widget.mode.central", { mode: this.codeText("widget.mode.central_mode", central) })}></vtherm-state-icon>`}
+      ${fanText === undefined ? undefined : html`<vtherm-state-icon class="fan" .icon=${"mdi:fan"} .label=${fanText}></vtherm-state-icon>`}
+    `;
+    const status = html`
+      ${read.isSleeping(climate) === true ? html`<vtherm-state-icon class="sleeping" .icon=${"mdi:sleep"} .label=${this.text("widget.mode.sleeping")}></vtherm-state-icon>` : undefined}
+      ${inhibition?.inhibited === undefined
+        ? undefined
+        : html`<vtherm-state-icon
+            class="inhibition ${inhibition.inhibited ? "active" : "inactive"}"
+            .icon=${inhibition.inhibited ? "mdi:hand-back-left-off" : "mdi:hand-back-left"}
+            .label=${this.text(inhibition.inhibited ? "widget.inhibition.active" : "widget.inhibition.inactive")}
+            .tooltip=${inhibitionTooltip}
+            tone=${inhibition.inhibited ? "warning" : "success"}
+          ></vtherm-state-icon>`}
+      ${this.presentation === "status" && action === "fan"
+        ? html`<vtherm-state-icon class="ventilation-action" .icon=${ACTION_ICONS[action] ?? GENERIC_ICON} .label=${this.codeText("widget.mode.action", action)}></vtherm-state-icon>`
+        : undefined}
+    `;
+    if (this.presentation === "mode-action") {
+      return html`<div class="lines">${modeAndAction}</div>`;
+    }
+    if (this.presentation === "status") {
+      return html`<div class="lines">${status}</div>`;
+    }
     return html`<vtherm-widget-card .heading=${this.text("widget.mode.title")} .status=${statusOf(climate)} .text=${this.text}>
       <div class="lines">
-        ${mode === undefined ? undefined : html`<vtherm-state-icon class="mode" .icon=${MODE_ICONS[mode] ?? GENERIC_ICON} .label=${this.codeText("widget.mode.hvac", mode)} tone=${mode === "off" ? "normal" : "active"}></vtherm-state-icon>`}
-        ${action === undefined ? undefined : html`<vtherm-state-icon class="action" .icon=${ACTION_ICONS[action] ?? GENERIC_ICON} .label=${this.codeText("widget.mode.action", action)}></vtherm-state-icon>`}
-        ${reason === undefined ? undefined : html`<vtherm-state-icon class="reason" .icon=${REASON_ICONS[reason] ?? GENERIC_ICON} .label=${this.codeText("widget.reason", reason)}></vtherm-state-icon>`}
-        ${read.isSleeping(climate) === true ? html`<vtherm-state-icon class="sleeping" .icon=${"mdi:sleep"} .label=${this.text("widget.mode.sleeping")}></vtherm-state-icon>` : undefined}
-        ${central === undefined
-          ? undefined
-          : html`<vtherm-state-icon class="central" .icon=${"mdi:home-thermometer"} .label=${this.text("widget.mode.central", { mode: this.codeText("widget.mode.central_mode", central) })}></vtherm-state-icon>`}
+        ${modeAndAction}
+        ${status}
       </div>
     </vtherm-widget-card>`;
   }
@@ -190,8 +220,14 @@ export class AlertsWidget extends NativeWidget {
     const time = date === undefined ? Number.NaN : Date.parse(date);
     const old = delayMin !== undefined && Number.isFinite(time) && this.now() - time > delayMin * 60_000;
     const label = this.text(`widget.alerts.${kind}_measure`);
+    const icon = old ? "mdi:clock-alert-outline" : kind === "room" ? "mdi:home-thermometer" : "mdi:sun-thermometer";
     return html`<div class="measure ${kind} ${old ? "old" : ""}">
-      ${old ? html`<vtherm-state-icon .icon=${"mdi:clock-alert-outline"} .label=${this.text("widget.alerts.old_measure", { label })} tone="warning"></vtherm-state-icon>` : html`<span class="note">${label}</span>`}
+      <vtherm-state-icon
+        class="measure-label"
+        .icon=${icon}
+        .label=${old ? this.text("widget.alerts.old_measure", { label }) : label}
+        tone=${old ? "warning" : "normal"}
+      ></vtherm-state-icon>
       <vtherm-age .hass=${this.hass} .date=${date} .now=${this.now}></vtherm-age>
     </div>`;
   }
@@ -233,13 +269,17 @@ export class AlertsWidget extends NativeWidget {
       }
     }
     const delay = read.safetyDelayMin(climate);
+    const alertContent =
+      alerts.length === 0
+        ? html`<vtherm-state-icon class="none" .icon=${"mdi:check-circle-outline"} .label=${this.text("widget.alerts.none")} tone="success"></vtherm-state-icon>`
+        : alerts.map((alert) => html`<vtherm-state-icon class="alert" data-code=${alert.code} .icon=${alert.icon} .label=${alert.label} .tooltip=${alert.tooltip} tone=${alert.tone}></vtherm-state-icon>`);
+    const measures = html`${this.renderMeasure("room", read.lastTemperatureDate(climate), delay)} ${this.renderMeasure("outdoor", read.lastExtTemperatureDate(climate), delay)}`;
+    if (this.presentation === "status") {
+      return html`<div class="lines">${measures}</div>`;
+    }
+    const body = this.presentation === "details" ? alertContent : html`${alertContent}${measures}`;
     return html`<vtherm-widget-card .heading=${this.text("widget.alerts.title")} .status=${statusOf(climate)} .text=${this.text}>
-      <div class="lines">
-        ${alerts.length === 0
-          ? html`<vtherm-state-icon class="none" .icon=${"mdi:check-circle-outline"} .label=${this.text("widget.alerts.none")} tone="success"></vtherm-state-icon>`
-          : alerts.map((alert) => html`<vtherm-state-icon class="alert" data-code=${alert.code} .icon=${alert.icon} .label=${alert.label} .tooltip=${alert.tooltip} tone=${alert.tone}></vtherm-state-icon>`)}
-        ${this.renderMeasure("room", read.lastTemperatureDate(climate), delay)} ${this.renderMeasure("outdoor", read.lastExtTemperatureDate(climate), delay)}
-      </div>
+      <div class="lines">${body}</div>
     </vtherm-widget-card>`;
   }
 }

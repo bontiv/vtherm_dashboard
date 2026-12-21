@@ -17,17 +17,20 @@ export class BoilerDemandWidget extends NativeWidget {
 
   protected override render(): TemplateResult {
     const { climate } = this.runtime;
-    const calls = detailAttributes.usedByCentralBoiler(climate) !== false && detailAttributes.activity(climate).active === true;
-    return html`<vtherm-widget-card .heading=${this.text("widget.boiler_demand.title")} .status=${climate === undefined || isUnavailable(climate) ? "unavailable" : "ready"} .text=${this.text}>
-      <div class="lines">
-        <vtherm-state-icon
+    const active = detailAttributes.activity(climate).active;
+    const unavailable = climate === undefined || isUnavailable(climate) || active === undefined;
+    const calls = detailAttributes.usedByCentralBoiler(climate) !== false && active === true;
+    const content = unavailable
+      ? html`<vtherm-state-icon class="demand unavailable" .icon=${"mdi:help-circle-outline"} .label=${this.text("widget.unavailable")}></vtherm-state-icon>`
+      : html`<vtherm-state-icon
           class="demand ${calls ? "on" : "off"}"
           .icon=${calls ? "mdi:fire" : "mdi:fire-off"}
           .label=${this.text(calls ? "widget.boiler_demand.on" : "widget.boiler_demand.off")}
           tone=${calls ? "active" : "normal"}
-        ></vtherm-state-icon>
-      </div>
-    </vtherm-widget-card>`;
+        ></vtherm-state-icon>`;
+    return this.presentation === "status"
+      ? html`<div class="lines">${content}</div>`
+      : html`<vtherm-widget-card .heading=${this.text("widget.boiler_demand.title")} .status=${unavailable ? "unavailable" : "ready"} .text=${this.text}><div class="lines">${content}</div></vtherm-widget-card>`;
   }
 }
 

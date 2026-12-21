@@ -1,7 +1,6 @@
 /**
  * The base of the native widgets of the overview of a thermostat: the translations of their plugin, the thermostat that they read, and
- * the card in which they draw. They only show: none calls a service of Home Assistant, except the learning of Auto TPI
- * (`core_tpi_auto.ts`), which starts and stops the learning.
+ * the card in which they draw. They are read-only except for Auto TPI learning and the central-mode selector.
  */
 
 import type { AnyTranslations, ConfigValues } from "@vtherm/dashboard-sdk";
@@ -49,13 +48,21 @@ export const widgetStyles: CSSResultGroup = [
 
 /** A native widget: it knows the translations of its plugin, and reads its thermostat from `hass`. */
 export abstract class NativeWidget extends VThermOverviewWidget {
-  static override properties = { ...VThermOverviewWidget.properties, language: { type: String }, values: { attribute: false }, centralValues: { attribute: false } };
+  static override properties = {
+    ...VThermOverviewWidget.properties,
+    language: { type: String },
+    values: { attribute: false },
+    centralValues: { attribute: false },
+    presentation: { type: String },
+  };
 
   /** The translations of the plugin of the widget, given when the element is defined. */
   static translations: AnyTranslations | undefined;
 
   /** Changes with the language of the user, so that the texts are drawn again. */
   declare language: string;
+  /** The part of a shared card to render, or `standalone` for the widget's full card. */
+  declare presentation: string;
 
   /**
    * The values of the configuration of the thermostat and of the central configuration, that the grid gives to the widgets of a
@@ -67,6 +74,7 @@ export abstract class NativeWidget extends VThermOverviewWidget {
   constructor() {
     super();
     this.language = "";
+    this.presentation = "standalone";
     this.values = {};
     this.centralValues = {};
   }

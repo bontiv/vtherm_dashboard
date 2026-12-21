@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Positionnement déclaratif par contribution
-Chaque contribution SHALL déclarer sa position avec exactement une des formes `first`, `last`, `before: <id>`, `after: <id>` ou `replace: <id>`. Sans déclaration, la position par défaut est `last`. Aucune valeur numérique d'ordre n'est acceptée. Une carte tierce visant une contribution native regroupée SHALL être affichée au bord correspondant de sa carte principale, sans séparer ses lignes.
+Chaque contribution SHALL déclarer sa position avec exactement une des formes `first`, `last`, `before: <id>`, `after: <id>`, `replace: <id>` ou `remove: <id>`. Sans déclaration, la position par défaut est `last`. Aucune valeur numérique d'ordre n'est acceptée. Une carte tierce visant une contribution native regroupée SHALL être affichée au bord correspondant de sa carte principale, sans séparer ses lignes.
 
 #### Scenario: Ajout en dernier
 - **WHEN** une contribution déclare `last`

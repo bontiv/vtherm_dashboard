@@ -104,6 +104,46 @@ Le regroupement SHALL déplacer les informations sans perdre leurs détails, con
 
 ## MODIFIED Requirements
 
+### Requirement: Affichage seul
+
+Les widgets natifs SHALL être en lecture seule, sauf le widget Apprentissage Auto TPI (`core_tpi.widget.auto_tpi`) et le sélecteur de mode central. Ce dernier SHALL respecter les autorisations et la disponibilité du service Home Assistant. Les widgets tiers SHALL pouvoir appeler les services de Home Assistant et dessiner des commandes.
+
+#### Scenario: Aucun appel de service
+- **WHEN** l'utilisateur interagit avec un widget d'un plugin natif autre que le widget Apprentissage Auto TPI ou le sélecteur de mode central
+- **THEN** aucun appel `callService` n'est émis
+
+#### Scenario: Widget natif sans commande
+- **WHEN** un widget d'un plugin natif autre que le widget Apprentissage Auto TPI ou le sélecteur de mode central est affiché
+- **THEN** aucun bouton de commande (mode, preset, verrou, contournement de fenêtre, mode central, apprentissage) n'est dessiné
+
+#### Scenario: Seul le widget Apprentissage Auto TPI commande
+- **WHEN** le widget Apprentissage Auto TPI est affiché
+- **THEN** il dessine la commande de l'apprentissage, et aucun autre widget natif ne dessine de commande, sauf le sélecteur de mode central
+
+#### Scenario: Widget de plugin tiers qui écrit
+- **WHEN** un widget contribué par un plugin tiers appelle `hass.callService` à la suite d'une action de l'utilisateur
+- **THEN** l'appel est émis vers Home Assistant sans être bloqué par le dashboard
+
+#### Scenario: Widget de plugin tiers qui commande
+- **WHEN** un plugin tiers contribue un widget qui dessine un bouton de commande
+- **THEN** le widget est affiché avec son bouton
+
+### Requirement: Valeurs indisponibles
+
+Un widget SHALL afficher « — » pour une valeur absente, `unavailable` ou `unknown`, avec la mention « indisponible » pour les lecteurs d'écran, et ne SHALL pas afficher « 0 » à la place d'une valeur inconnue. Les lignes d'état natif inconnues ou indisponibles SHALL être masquées conformément à la visibilité des lignes d'état.
+
+#### Scenario: Capteur indisponible
+- **WHEN** l'état d'une entité source est `unavailable` pour une valeur qui n'est pas une ligne d'état natif
+- **THEN** la valeur correspondante affiche « — » et son nom accessible indique qu'elle est indisponible
+
+#### Scenario: Attribut absent
+- **WHEN** un attribut que le widget lit n'existe pas dans l'état de l'entité et n'est pas une ligne d'état natif
+- **THEN** la valeur affiche « — » et les autres valeurs du widget restent affichées
+
+#### Scenario: État natif inconnu ou indisponible
+- **WHEN** l'état d'une ligne native est inconnu ou indisponible
+- **THEN** la ligne est masquée
+
 ### Requirement: Carte de widget commune
 Chaque carte native SHALL montrer un titre traduit et un corps, et gérer les états de chargement, vide et indisponible applicables. Plusieurs contributions natives peuvent partager une carte. Le conteneur SHALL dessiner chaque carte dans un `ha-card`, ou dans un élément de même apparence quand ce composant n'est pas défini.
 

@@ -3,11 +3,13 @@
  * They read the central configuration and the `climate` entities of the thermostats; the central-mode selector can change its value.
  */
 
-import type { AnyTranslations, Contribution, VisibilityContext } from "@vtherm/dashboard-sdk";
+import type { AnyTranslations, Contribution, Hass, VisibilityContext } from "@vtherm/dashboard-sdk";
 import { css, html } from "lit";
-import type { TemplateResult } from "lit";
+import type { PropertyValues, TemplateResult } from "lit";
+import { live } from "lit/directives/live.js";
 
 import { followLink } from "../../components/events.ts";
+import { isDefined } from "../../components/ha.ts";
 import { renderIcon } from "../../components/icon.ts";
 import type { BarSegment, SegmentTone } from "../../components/overview/bar.ts";
 import { MISSING, formatEntityValue, localeOf, temperatureUnit } from "../../components/overview/format.ts";
@@ -53,10 +55,12 @@ export class CentralModeWidget extends NativeWidget {
       .central-mode-row vtherm-state-icon {
         flex: 1;
       }
-      select {
+      select, ha-selector {
         box-sizing: border-box;
         max-width: 100%;
         min-width: 0;
+      }
+      select {
         padding: 4px 8px;
         color: var(--primary-text-color);
         background: var(--card-background-color);
@@ -102,6 +106,7 @@ export class CentralModeWidget extends NativeWidget {
     if (
       this.busy ||
       this.hass === undefined ||
+      this.hass.user?.is_admin !== true ||
       entityId === undefined ||
       isUnavailable(state) ||
       !Array.isArray(options) ||
@@ -117,29 +122,77 @@ export class CentralModeWidget extends NativeWidget {
     } catch (failure) {
       const message =
         typeof failure === "object" && failure !== null && "message" in failure && typeof failure.message === "string" ? failure.message : String(failure);
-      this.error = this.text("widget.central_mode.error", { message });
+      if (this.entityId === entityId && this.hass?.states[entityId]?.state === state?.state) {
+        this.error = this.text("widget.central_mode.error", { message });
+      }
     } finally {
       this.busy = false;
     }
   }
 
-  private onModeChange(event: Event): void {
-    const select = event.currentTarget as HTMLSelectElement;
-    const option = select.value;
+  private onModeChange(option: unknown, control: HTMLSelectElement | (HTMLElement & { value: unknown })): void {
     const entityId = this.entityId;
     const current = entityId === undefined ? undefined : this.hass?.states[entityId]?.state;
-    select.value = current ?? "";
-    void this.setMode(option);
+    control.value = current ?? "";
+    if (typeof option === "string" && option !== current) {
+      void this.setMode(option);
+    }
+  }
+
+  protected override shouldUpdate(changed: PropertyValues): boolean {
+    const previous = changed.get("hass") as Hass | undefined;
+    if (changed.has("hass") && previous?.user?.is_admin !== this.hass?.user?.is_admin) {
+      return true;
+    }
+    return super.shouldUpdate(changed);
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    const previous = changed.get("hass") as Hass | undefined;
+    const entityId = this.entityId;
+    if (changed.has("central") || (changed.has("hass") && entityId !== undefined && previous?.states[entityId]?.state !== this.hass?.states[entityId]?.state)) {
+      this.error = undefined;
+    }
   }
 
   protected override updated(): void {
     const entityId = this.entityId;
-    const state = entityId === undefined ? undefined : this.hass?.states[entityId];
-    const mode = state === undefined || isUnavailable(state) ? undefined : state.state;
+    const mode = entityId === undefined ? undefined : this.hass?.states[entityId]?.state;
     const select = this.renderRoot.querySelector<HTMLSelectElement>(".central-mode-row select");
+    // The fallback's options may be added after Lit assigns the select value.
     if (mode !== undefined && select !== null && select.value !== mode) {
       select.value = mode;
     }
+  }
+
+  private renderModeSelector(mode: string, options: readonly string[], title: string): TemplateResult {
+    const disabled = this.busy || options.length === 0 || this.hass?.user?.is_admin !== true;
+    const availableOptions = options.includes(mode) ? options : [mode, ...options];
+    if (isDefined("ha-selector")) {
+      return html`<ha-selector
+        .hass=${this.hass}
+        .selector=${{ select: { options: availableOptions.map((option) => ({ value: option, label: this.modeLabel(option) })), mode: "dropdown" } }}
+        .value=${live(mode)}
+        .label=${title}
+        .disabled=${disabled}
+        @value-changed=${(event: CustomEvent<{ value: unknown }>) => {
+          event.stopPropagation();
+          this.onModeChange(event.detail.value, event.currentTarget as HTMLElement & { value: unknown });
+        }}
+      ></ha-selector>`;
+    }
+    // fallback: a plain select when ha-selector is not defined.
+    return html`<select
+      aria-label=${title}
+      .value=${live(mode)}
+      ?disabled=${disabled}
+      @change=${(event: Event) => {
+        const select = event.currentTarget as HTMLSelectElement;
+        this.onModeChange(select.value, select);
+      }}
+    >
+      ${availableOptions.map((option) => html`<option value=${option} ?selected=${option === mode}>${this.modeLabel(option)}</option>`)}
+    </select>`;
   }
 
   protected override render(): TemplateResult {
@@ -147,7 +200,6 @@ export class CentralModeWidget extends NativeWidget {
     const state = entityId === undefined ? undefined : this.hass?.states[entityId];
     const mode = state === undefined || isUnavailable(state) ? undefined : state.state;
     const options = Array.isArray(state?.attributes["options"]) ? state.attributes["options"].filter((option): option is string => typeof option === "string") : [];
-    const availableOptions = mode === undefined || options.includes(mode) ? options : [mode, ...options];
     const title = this.text("widget.central_mode.title");
     const content = mode === undefined
       ? html`<div class="central-mode-row">
@@ -161,13 +213,7 @@ export class CentralModeWidget extends NativeWidget {
             .label=${title}
             tone=${mode === "Stopped" ? "normal" : "active"}
           ></vtherm-state-icon>
-          <select
-            aria-label=${title}
-            ?disabled=${this.busy || options.length === 0}
-            @change=${(event: Event) => this.onModeChange(event)}
-          >
-            ${availableOptions.map((option) => html`<option value=${option}>${this.modeLabel(option)}</option>`)}
-          </select>
+          ${this.renderModeSelector(mode, options, title)}
         </div>`;
     const error = this.error === undefined ? undefined : html`<p class="service-error" role="alert">${this.error}</p>`;
     if (this.presentation === "status") {

@@ -28,9 +28,12 @@ Keep the original native contributions and IDs in the placement engine, includin
 
 Build a page-level presentation model after placement resolution, using the resolved slots and visibility results. Gather all visible native state fragments into one status card per page and gather thermostat mode, preset and TPI fragments into one Mode and action card. Preserve the resolved relative order of fragments within each card. Render residual details in their existing detailed cards where useful, without an empty card when no residual detail remains. Global status rows and thermostat measurement ages use a consistent icon, translated title and value; the row's accessible name includes its title and value. Cards grow with their content.
 
+Each fragment has its own contribution host and widget instance, even when two fragments retain the same contribution ID. The host uses
+that ID for display and change detection within each instance, not as a global key; subscriptions and error handling are independent.
+
 ### Change the global central mode and separate boiler details
 
-Render the global central-mode row with the current option and the options published by its `select` entity. Selecting an option calls Home Assistant's `select.select_option` service; the row continues to reflect the entity state rather than optimistically claiming success. A missing or unavailable entity, or an entity with no options, is not interactive. Surface a service failure through a translated error in the row.
+Render the global central-mode row with the current option and the options published by its `select` entity. An administrator selecting an option calls Home Assistant's `select.select_option` service; the row continues to reflect the entity state rather than optimistically claiming success. A missing or unavailable entity, an entity with no options, or a non-administrator session is not interactive. Surface a service failure through a translated error in the row.
 
 Keep only the central boiler's on/off row in the global status card. The same native contribution owns a separate autonomous details card for boiler readiness, activation delay, the active-equipment gauge and requester list. Preserve its native ID and the existing power-request chart contribution. This retains the placement target while avoiding an extra status-card control or loss of boiler diagnostics.
 
@@ -50,7 +53,7 @@ The old global placement order cannot simultaneously put one physical card aroun
 
 - Keep global presence based on the configured central sensor. For local presence, read the configured thermostat's `presence_manager.presence_state` from the thermostat climate attributes, using `is_presence_configured` and effective configuration to establish applicability. Preserve `on`, `off` and `unavailable` distinctly; omit an `unknown` value from thermostat Status. Do not infer local presence from the central sensor or a stale binary sensor; if the manager is missing or the thermostat unavailable, report an unavailable state rather than absence.
 - Move the two measurement ages out of Alerts into the status card with the existing relative-age component, refresh, tooltip, safety-delay warning and effective inherited safety settings. Present each as an icon, a translated indoor/outdoor measurement title and its relative age. Keep all other alerts, severity and underlying-equipment tooltips.
-- Move the window, motion, safety, boiler and equipment state lines into the status card. Preserve their remaining details: temperature-based automatic window detection, bypass and the configured `window_action`; motion activity; imposed safety share; thermostat boiler demand; equipment states and alert details. The window sensor falls back to its entity state when the manager has no sensor value. Use a window icon and the title “Temperature” for the automatic-detection row; omit `unknown` values and never show “Effect: None”. The “Effect” value is the effective configured action, not the instantaneous state of the thermostat.
+- Move the window, motion, safety, boiler and equipment state lines into the status card. Preserve their remaining details: temperature-based automatic window detection, bypass and the configured `window_action`; motion activity; imposed safety share; thermostat boiler demand; equipment states and alert details. The window sensor falls back to its entity state when the manager has no sensor value. Use a window icon and the title “Temperature” for the automatic-detection row; omit `unknown` values and never show “None”. The “Action when open” value is the effective configured action, not the instantaneous state of the thermostat.
 - Place mode, action, reason, applied central mode, current fan mode, preset, timed-preset details, TPI requested power and available ON/OFF durations in Mode and action. Keep sleep and override state in Status and retain override-resumption details. Display the HVAC ventilation action in both cards by explicit decision.
 - Preserve each condition separately: a missing optional feature hides its row, while an applicable unavailable source reports unavailable. Omit only `unknown` values from thermostat Status; do not treat them as inactive. An unavailable climate must not yield inactive sleep, inhibition, override or boiler demand. Existing unrecognized mode values remain visible rather than being coerced.
 
@@ -58,7 +61,11 @@ Use the existing plugin catalogs and translated shared components rather than cr
 
 ### Handle layout as presentation, not an SDK grouping feature
 
-Use one-column-wide cards in the current responsive grid; their height expands to fit all rows. Keep `grid-auto-flow` non-dense and preserve keyboard order in the resulting DOM. Leave chart dimensions and the Home Assistant card fallback unchanged. A grouping field on public widget definitions was rejected because third-party row participation is explicitly out of scope.
+Use one-column-wide cards in the current responsive grid; their height expands to fit all rows. Shared cards deliberately ignore the
+sizes declared by their individual contributions because one card cannot honor conflicting sizes; standalone details retain their own
+declared size. Keep `grid-auto-flow` non-dense and preserve keyboard order in the resulting DOM. Leave chart dimensions and the Home
+Assistant card fallback unchanged. A grouping field on public widget definitions was rejected because third-party row participation is
+explicitly out of scope.
 
 ## Risks / Trade-offs
 

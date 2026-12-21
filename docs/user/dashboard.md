@@ -218,7 +218,7 @@ entity does not exist, is not shown; the other rows and cards keep their order. 
 says that there is nothing to show yet.
 
 - **Status**: separate rows for the central mode, global presence, and the central boiler. The mode row is a selector populated from
-  the Home Assistant select entity; choosing an option calls `select.select_option`, and the selector continues to show the state
+  the Home Assistant select entity; administrators can choose an option to call `select.select_option`, and the selector continues to show the state
   published by Home Assistant until it changes. A mode that the dashboard does not know yet is shown as Versatile Thermostat writes it.
   Presence is read on the central presence sensor (`on` or `home` is present, `off` or `not_home` is absent); an unknown sensor is
   never shown as absent.

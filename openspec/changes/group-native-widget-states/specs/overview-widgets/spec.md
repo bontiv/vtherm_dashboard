@@ -404,7 +404,7 @@ Les cartes de base SHALL avoir leurs titres et libellés en anglais, français e
 - **THEN** les cartes sont en une colonne et aucun texte n'est coupé
 
 ### Requirement: Widget Mode central
-La ligne de mode central globale SHALL montrer le mode actuel par une icône, le titre « Mode central » et un sélecteur dont les options viennent de l'entité `select`. Un changement appelle `select.select_option`; l'interface reflète l'état publié et signale les erreurs. La ligne est masquée sans entité, et non interactive si l'entité est indisponible ou sans option.
+La ligne de mode central globale SHALL montrer le mode actuel par une icône, le titre « Mode central » et un sélecteur dont les options viennent de l'entité `select`. Un changement par un administrateur appelle `select.select_option`; l'interface reflète l'état publié et signale les erreurs. La ligne est masquée sans entité, et non interactive si l'entité est indisponible ou sans option, ou si l'utilisateur n'est pas administrateur.
 
 #### Scenario: Mode affiché
 - **WHEN** le mode central est `Frost protection`
@@ -477,15 +477,15 @@ Les cartes globales SHALL avoir leurs titres et libellés en anglais, français 
 - **THEN** les cartes sont en une colonne, et la liste des thermostats en alerte passe à la ligne sans débordement
 
 ### Requirement: Widget Fenêtre
-Les lignes de fenêtre SHALL refléter l'état publié, avec repli sur l'entité si l'état du manager manque, et l'action effective `window_action`. La détection automatique utilise l'icône de fenêtre et le titre « Température ». `unknown` est omis; `unavailable` reste explicite. L'effet n'est jamais « Aucun », le contournement est distinct, et aucune commande ni estimation de délai n'est affichée. Les lignes sont masquées si leur fonction est désactivée.
+Les lignes de fenêtre SHALL refléter l'état publié, avec repli sur l'entité si l'état du manager manque, et l'action effective `window_action` sous le titre « Action si ouverte ». La détection automatique utilise l'icône de fenêtre et le titre « Température ». `unknown` est omis; `unavailable` reste explicite. L'action n'est jamais « Aucun », le contournement est distinct, et aucune commande ni estimation de délai n'est affichée. Les lignes sont masquées si leur fonction est désactivée.
 
 #### Scenario: Fenêtre ouverte avec arrêt
 - **WHEN** `window_state` est allumé et `window_action` vaut `window_turn_off`
-- **THEN** la ligne de fenêtre indique « Ouverte » et « Effet : Arrêt », que l'action soit déjà appliquée ou non
+- **THEN** la ligne de fenêtre indique « Ouverte » et « Action si ouverte : Eteindre », que l'action soit déjà appliquée ou non
 
 #### Scenario: Effet ventilation
 - **WHEN** `window_action` vaut `window_fan_only`
-- **THEN** l'effet « Ventilation » est affiché
+- **THEN** l'action « Ventilateur seul » est affichée
 
 #### Scenario: Effet hors-gel
 - **WHEN** `window_action` vaut `window_frost_temp`
@@ -497,7 +497,7 @@ Les lignes de fenêtre SHALL refléter l'état publié, avec repli sur l'entité
 
 #### Scenario: Action configurée héritée
 - **WHEN** le thermostat hérite de `window_action: window_turn_off` de la configuration centrale
-- **THEN** le champ « Effet » affiche « Arrêt »
+- **THEN** le champ « Action si ouverte » affiche « Eteindre »
 
 #### Scenario: Contournement actif
 - **WHEN** `window_bypass_state` est allumé alors que la fenêtre est ouverte

@@ -207,24 +207,24 @@ describe("the widget Window", () => {
     hass.setState(CLIMATE, "off", hass.states[CLIMATE]?.attributes ?? {});
     const element = await render(F.window, hass, "fr", undefined, { window_action: "window_turn_off" });
     expect(stateIcon(element, ".sensor")).toMatchObject({ icon: "mdi:window-open-variant", label: "Ouverte" });
-    expect(effectOf(element)).toBe("Effet Eteindre");
+    expect(effectOf(element)).toBe("Action si ouverte Eteindre");
   });
 
   it("shows the configured frost action", async () => {
     const hass = featureHass("over_switch");
-    expect(effectOf(await render(F.window, hass, "fr", undefined, { window_action: "window_frost_temp" }))).toBe("Effet Hors gel");
+    expect(effectOf(await render(F.window, hass, "fr", undefined, { window_action: "window_frost_temp" }))).toBe("Action si ouverte Hors gel");
   });
 
   it("shows the configured eco and fan-only actions", async () => {
-    expect(effectOf(await render(F.window, featureHass("over_switch"), "en", undefined, { window_action: "window_eco_temp" }))).toBe("Effect Eco");
-    expect(effectOf(await render(F.window, featureHass("over_climate"), "en", undefined, { window_action: "window_fan_only" }))).toBe("Effect Fan only");
+    expect(effectOf(await render(F.window, featureHass("over_switch"), "en", undefined, { window_action: "window_eco_temp" }))).toBe("Action when open Eco");
+    expect(effectOf(await render(F.window, featureHass("over_climate"), "en", undefined, { window_action: "window_fan_only" }))).toBe("Action when open Fan only");
   });
 
   it("shows the bypass separately from the configured action", async () => {
     const hass = featureHass("over_switch", { window_manager: { window_state: "on", window_auto_state: "off", is_window_bypass: true, window_sensor_entity_id: "binary_sensor.window" } });
     const element = await render(F.window, hass, "fr", undefined, { window_action: "window_turn_off" });
     expect(stateIcon(element, ".bypass")?.label).toBe("Contournement actif");
-    expect(effectOf(element)).toBe("Effet Eteindre");
+    expect(effectOf(element)).toBe("Action si ouverte Eteindre");
   });
 
   it("shows the automatic detection only when it is configured", async () => {
@@ -243,7 +243,7 @@ describe("the widget Window", () => {
 
   it("uses the inherited configured action instead of an instantaneous effect", async () => {
     const element = await render(F.window, featureHass(), "en", undefined, { use_window_central_config: true }, { window_action: "window_fan_only" });
-    expect(effectOf(element)).toBe("Effect Fan only");
+    expect(effectOf(element)).toBe("Action when open Fan only");
   });
 
   it("does not render a None effect when no action is configured", async () => {
@@ -265,6 +265,17 @@ describe("the widget Window", () => {
     for (const [id, selector] of [[F.motion, ".motion"], [F.overpowering, ".overpowering"]] as const) {
       const element = await render(id, hass, "en", "status");
       expect(deepFindAll(element, `vtherm-state-icon${selector}`)).toHaveLength(0);
+    }
+  });
+
+  it("omits missing manager values rather than treating them as unavailable", async () => {
+    const hass = featureHass("over_switch", {
+      motion_manager: {},
+      power_manager: {},
+      window_manager: { window_auto_state: undefined, is_window_bypass: false, window_sensor_entity_id: "binary_sensor.window", window_state: "off" },
+    });
+    for (const [id, selector] of [[F.motion, ".motion"], [F.overpowering, ".overpowering"], [F.window, ".auto"]] as const) {
+      expect(deepFindAll(await render(id, hass, "en", "status"), `vtherm-state-icon${selector}`)).toHaveLength(0);
     }
   });
 
@@ -358,7 +369,7 @@ describe("the widgets of the features in German and in the dark theme", () => {
       titles.push(deepFindAll(await render(id, hass, "de"), "h3")[0]?.textContent ?? "");
     }
     expect(titles).toEqual(["Fenster", "Bewegung", "Lastabwurf", "Sperre"]);
-    expect(effectOf(await render(F.window, hass, "de", undefined, { window_action: "window_turn_off" }))).toBe("Wirkung Ausschalten");
+    expect(effectOf(await render(F.window, hass, "de", undefined, { window_action: "window_turn_off" }))).toBe("Aktion bei offenem Fenster Ausschalten");
     expect(stateIcon(await render(F.overpowering, hass, "de"), ".overpowering")?.label).toBe("Kein Lastabwurf");
   });
 

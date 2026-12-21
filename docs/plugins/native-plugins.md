@@ -105,12 +105,12 @@ The read-only **Status** card combines the applicable local presence, measure ag
 demand, sleep, manual override, inhibition and ventilation rows. Rows have an icon, title and value. Disabled optional features add no
 row; an applicable unavailable source is shown as unavailable, while `unknown` values are omitted from this card. The window sensor
 falls back to its entity when the manager has no sensor value. Automatic temperature detection uses a window icon and the title
-**Temperature**; the effect row shows the effective configured `window_action`, including inherited central configuration, rather than
+**Temperature**; the **Action when open** row shows the effective configured `window_action`, including inherited central configuration, rather than
 the thermostat's instantaneous effect. A ventilation HVAC action intentionally appears in both Status and Mode and action. Equipment
 states and detailed alerts remain in their own cards.
 
 Globally, central mode, global presence and the central boiler's on/off state are separate rows in one status card. The central-mode row
-is a selector using the options from the Home Assistant select entity and calls `select.select_option`; its value follows the state
+is a selector using the options from the Home Assistant select entity and calls `select.select_option` for administrators; its value follows the state
 published by Home Assistant. The boiler's readiness, delayed activation, active-device gauge, threshold and requester links are in a
 separate autonomous widget; the power asked of the boiler remains another card. Grouped cards do not change native contribution
 identifiers or the contribution format: plugins can still target each native contribution with `before`, `after`, `replace` or `remove`.

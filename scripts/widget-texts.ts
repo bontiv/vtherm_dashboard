@@ -142,10 +142,6 @@ export const CORE_GLOBAL_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
 /** The texts of the widgets of `core_central_boiler`: the boiler and the power asked of it. */
 export const BOILER_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.boiler.title": { en: "Central boiler", fr: "Chaudière centrale", de: "Zentraler Heizkessel" },
-  "widget.boiler.on": { en: "Boiler on", fr: "Chaudière allumée", de: "Heizkessel an" },
-  "widget.boiler.off": { en: "Boiler off", fr: "Chaudière éteinte", de: "Heizkessel aus" },
-  "widget.boiler.unknown": { en: "Boiler state unknown", fr: "État de la chaudière inconnu", de: "Status des Heizkessels unbekannt" },
-  "widget.boiler.unavailable": { en: "Boiler unavailable", fr: "Chaudière indisponible", de: "Heizkessel nicht verfügbar" },
   "widget.boiler.status": { en: "Boiler: {state}", fr: "Chaudière : {state}", de: "Heizkessel: {state}" },
   "widget.boiler.state.on": { en: "on", fr: "allumée", de: "an" },
   "widget.boiler.state.off": { en: "off", fr: "éteinte", de: "aus" },
@@ -194,7 +190,7 @@ export const WINDOW_WIDGET_TEXTS: Readonly<Record<string, Text>> = {
   "widget.window.auto_unknown": { en: "Unknown", fr: "Inconnue", de: "Unbekannt" },
   "widget.window.auto.label": { en: "Temperature: {value}", fr: "Température : {value}", de: "Temperatur: {value}" },
   "widget.window.bypass": { en: "Bypass active", fr: "Contournement actif", de: "Umgehung aktiv" },
-  "widget.window.effect": { en: "Effect", fr: "Effet", de: "Wirkung" },
+  "widget.window.effect": { en: "Action when open", fr: "Action si ouverte", de: "Aktion bei offenem Fenster" },
 };
 
 /** The texts of the widget of `core_motion`: the motion and the preset of activity. */

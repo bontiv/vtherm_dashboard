@@ -2,6 +2,8 @@
 /** The seven widgets of the native plugins on the Overview page: their declarations, their order, their sizes, and what each one shows. */
 import type { AnyTranslations, CentralContext, Hass, PlacedEntry, UiPluginDefinition } from "@vtherm/dashboard-sdk";
 import type { FakeHass, FakeHost } from "@vtherm/dashboard-sdk/testing";
+import { defineHaControlMocks } from "@vtherm/dashboard-sdk/testing";
+import type { MockHaElement } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { NAVIGATE_EVENT } from "../src/components/events.ts";
@@ -351,6 +353,24 @@ describe("the widget Central mode", () => {
     expect(textOf(element)).toContain("Impossible de changer le mode central : service unavailable");
     expect(select.value).toBe("Auto");
     expect(deepFindAll(element, '[role="alert"]')).toHaveLength(1);
+    (element as unknown as HTMLElement & { hass: Hass }).hass = withState(hass, CENTRAL.mode, "Stopped", { options: ["Auto", "Stopped"] });
+    await settle(element);
+    expect(deepFindAll(element, '[role="alert"]')).toHaveLength(0);
+  });
+
+  it("disables and guards the selector for non-admin users, including after a user change", async () => {
+    const hass = homeHass();
+    const central = addCentral(hass);
+    const element = await render(IDS.centralMode, hass, central);
+    (element as unknown as HTMLElement & { hass: Hass }).hass = { ...hass, user: { is_admin: false } };
+    await settle(element);
+    const select = deepFindAll<HTMLSelectElement>(element, "select")[0] as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    select.value = "Stopped";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle(element);
+    expect(hass.serviceCalls).toEqual([]);
+    expect(select.value).toBe("Auto");
   });
 
   it("disables the selector when the entity publishes no options", async () => {
@@ -806,5 +826,59 @@ describe("the global widgets that draw a chart", () => {
     }
     // The charts were drawn: the rule cannot pass because none was found.
     expect(charts.sort()).toEqual([IDS.boilerPower, IDS.outdoor].sort());
+  });
+
+  describe("the central-mode Home Assistant selector", () => {
+    it("uses the HA selector, follows the published value and guards non-admin events", async () => {
+      defineHaControlMocks();
+      const hass = homeHass();
+      const central = addCentral(hass);
+      const element = await render(IDS.centralMode, hass, central);
+      const selector = deepFindAll<MockHaElement>(element, "ha-selector")[0] as MockHaElement;
+      expect(selector).toBeDefined();
+      expect(selector.value).toBe("Auto");
+      expect(selector.disabled).toBe(false);
+      expect(selector.selector).toMatchObject({ select: { mode: "dropdown", options: expect.arrayContaining([{ value: "Stopped", label: "Stopped" }]) } });
+      selector.change("Stopped");
+      await settle(element);
+      expect(hass.serviceCalls).toEqual([{ domain: "select", service: "select_option", data: { entity_id: CENTRAL.mode, option: "Stopped" } }]);
+      expect(selector.value).toBe("Auto");
+      const updated = withState(hass, CENTRAL.mode, "Stopped", { options: ["Auto", "Stopped", "Heat only"] });
+      (element as unknown as HTMLElement & { hass: Hass }).hass = updated;
+      await settle(element);
+      expect(selector.value).toBe("Stopped");
+      (element as unknown as HTMLElement & { hass: Hass }).hass = { ...updated, user: { is_admin: false } };
+      await settle(element);
+      expect(selector.disabled).toBe(true);
+      selector.change("Heat only");
+      await settle(element);
+      expect(hass.serviceCalls).toHaveLength(1);
+      expect(selector.value).toBe("Stopped");
+    });
+
+    it("disables the HA selector without options and hides it when unavailable", async () => {
+      const hass = homeHass();
+      const central = addCentral(hass);
+      hass.setState(CENTRAL.mode, "Auto", {});
+      const element = await render(IDS.centralMode, hass, central);
+      expect(deepFindAll<MockHaElement>(element, "ha-selector")[0]?.disabled).toBe(true);
+      (element as unknown as HTMLElement & { hass: Hass }).hass = withState(hass, CENTRAL.mode, "unavailable");
+      await settle(element);
+      expect(deepFindAll(element, "ha-selector")).toHaveLength(0);
+      expect(textOf(element)).toContain("unavailable");
+    });
+
+    it("reports a rejected HA selector change without changing its published value", async () => {
+      const hass = homeHass();
+      const central = addCentral(hass);
+      vi.spyOn(hass, "callService").mockRejectedValue(new Error("service unavailable"));
+      const element = await render(IDS.centralMode, hass, central);
+      const selector = deepFindAll<MockHaElement>(element, "ha-selector")[0] as MockHaElement;
+      selector.change("Stopped");
+      await settle(element);
+      expect(selector.value).toBe("Auto");
+      expect(textOf(element)).toContain("service unavailable");
+      expect(deepFindAll(element, '[role="alert"]')).toHaveLength(1);
+    });
   });
 });

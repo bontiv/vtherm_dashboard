@@ -1,6 +1,6 @@
 /**
  * The widget of the plugin `core_window` in the overview of a thermostat: the window sensor, the automatic detection, the bypass, and what
- * an open window does to the thermostat now. It draws no button, and no remaining delay: Versatile Thermostat does not publish when a
+ * the configured action for an open window. It draws no button, and no remaining delay: Versatile Thermostat does not publish when a
  * window opened.
  */
 

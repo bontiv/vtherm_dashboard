@@ -8,6 +8,14 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Changed
+- Group native status and thermostat mode information into compact cards, add thermostat-specific presence, and allow administrators to
+  change the central mode from the dashboard. Boiler details remain available in a separate widget.
+
+### For plugin authors
+- `PlacementEngine.widgetLineage` and `PlacementLineage` expose resolved widget placement lineage. Grouped native widget fragments use
+  a `presentation` property; existing contribution identifiers and placement declarations remain supported.
+
 ## [0.5.1-beta1]
 The first beta of the 0.5.1 line adds animated thermostat states and synchronized thermostat alert highlighting.
 

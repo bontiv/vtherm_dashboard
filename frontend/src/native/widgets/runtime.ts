@@ -175,7 +175,7 @@ export type FeatureState = "on" | "off" | "unknown" | "unavailable";
 
 /** The state of a feature, preserving an unavailable source instead of presenting it as unknown or off. */
 export const featureStateOf = (value: unknown): FeatureState =>
-  value === "on" || value === true ? "on" : value === "off" || value === false ? "off" : value === "unavailable" || value === undefined ? "unavailable" : "unknown";
+  value === "on" || value === true ? "on" : value === "off" || value === false ? "off" : value === "unavailable" ? "unavailable" : "unknown";
 
 /** The attributes of a manager of a feature, published at the root of the `climate` entity, or undefined when it is not published. */
 function managerOf(climate: HassState | undefined, name: string): Attributes | undefined {

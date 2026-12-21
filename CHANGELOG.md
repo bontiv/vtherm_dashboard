@@ -8,6 +8,11 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Fixed
+- The titles of the grouped native cards ("Status", "Mode and action") follow the language of the user again (issue #76). They were
+  always shown in English because they were resolved with the redraw counter of the language instead of the language of Home
+  Assistant.
+
 ## [0.5.2-beta1]
 The first beta of the 0.5.2 line groups native widget states into compact cards.
 

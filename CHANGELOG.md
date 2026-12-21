@@ -8,6 +8,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### For contributors
+- The Python tests install `pytest-homeassistant[bluetooth]`: the extra pins `habluetooth` to the version of Home Assistant, which a new
+  major release of `habluetooth` broke in every test. Reinstall `requirements-dev.txt`.
+
 ## [0.5.1-beta1]
 The first beta of the 0.5.1 line adds animated thermostat states and synchronized thermostat alert highlighting.
 

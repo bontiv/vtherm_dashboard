@@ -6,7 +6,9 @@ home-assistant-frontend
 pytest
 pytest-asyncio
 # The test helpers of the core of Home Assistant, for its version: pytest-homeassistant-custom-component stops at 2026.10.
-pytest-homeassistant
+# The bluetooth extra pins habluetooth to the version Home Assistant tests against. Without it habluetooth floats, and
+# habluetooth 10 removed recover_adapter, which this plugin patches in every test.
+pytest-homeassistant[bluetooth]
 pytest-cov
 # The tests in parallel: pytest -n auto.
 pytest-xdist

@@ -12,6 +12,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 - Group native status and thermostat mode information into compact cards, add thermostat-specific presence, and allow administrators to
   change the central mode from the dashboard. Boiler details remain available in a separate widget.
 
+### For contributors
+- The Python tests install `pytest-homeassistant[bluetooth]`: the extra pins `habluetooth` to the version of Home Assistant, which a new
+  major release of `habluetooth` broke in every test. Reinstall `requirements-dev.txt`.
+
 ### For plugin authors
 - `PlacementEngine.widgetLineage` and `PlacementLineage` expose resolved widget placement lineage. Grouped native widget fragments use
   a `presentation` property; existing contribution identifiers and placement declarations remain supported.

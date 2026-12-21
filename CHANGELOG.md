@@ -8,6 +8,9 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.5.2-beta1]
+The first beta of the 0.5.2 line groups native widget states into compact cards.
+
 ### Changed
 - Group native status and thermostat mode information into compact cards, add thermostat-specific presence, and allow administrators to
   change the central mode from the dashboard. Boiler details remain available in a separate widget.

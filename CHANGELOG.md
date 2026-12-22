@@ -8,6 +8,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+### Changed
+- The manifest of the integration declares the category `climate.thermostats_heating`, which the HACS action of CI asked for
+  (issue #81).
+
 ## [0.5.2]
 The stable release of 0.5: compatibility with Versatile Thermostat 13.xx, with the core features that Versatile Thermostat 13 removed
 replaced by plugins, animated thermostat tiles, synchronized thermostat alerts and compact native cards. It contains everything of

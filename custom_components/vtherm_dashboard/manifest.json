@@ -1,6 +1,9 @@
 {
   "domain": "vtherm_dashboard",
   "name": "VTherm Dashboard",
+  "categories": [
+    "climate.thermostats_heating"
+  ],
   "codeowners": [
     "@bontiv"
   ],

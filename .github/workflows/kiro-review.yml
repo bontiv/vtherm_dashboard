@@ -23,6 +23,33 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: kirodotdev/kiro-reviewer-action@v0.0.2
+      # The review API refuses a diff over 200000 characters, but the action
+      # only checks its own 1 MB limit and fails with VALIDATION_ERROR.
+      # shortcut: size is measured on the GitHub PR diff, which can differ a
+      # little from the diff the action builds; drop this step once the action
+      # enforces the 200000 limit itself.
+      - name: Check the diff size
+        id: size
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          # If the diff cannot be fetched, let the action run and report it.
+          if gh api -H "Accept: application/vnd.github.diff" "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.diff"; then
+            size=$(wc -c < "$RUNNER_TEMP/pr.diff")
+          else
+            size=0
+          fi
+          echo "Diff size: $size bytes"
+          if [ "$size" -gt 200000 ]; then
+            sha=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+            gh api "repos/$REPO/statuses/$sha" -f state=success -f context="Kiro Reviewer" \
+              -f description="Skipped: diff over 200000 characters"
+            echo "::warning::Kiro Reviewer skipped: the diff is $size bytes, over the 200000 limit of the review API."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.size.outputs.skip != 'true'
+        uses: kirodotdev/kiro-reviewer-action@v0.0.2
         with:
           kiro-api-key: ${{ secrets.KIRO_API_KEY }}

@@ -8,41 +8,10 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
-### Fixed
-- The titles of the grouped native cards ("Status", "Mode and action") follow the language of the user again (issue #76). They were
-  always shown in English because they were resolved with the redraw counter of the language instead of the language of Home
-  Assistant.
-
-## [0.5.2-beta1]
-The first beta of the 0.5.2 line groups native widget states into compact cards.
-
-### Changed
-- Group native status and thermostat mode information into compact cards, add thermostat-specific presence, and allow administrators to
-  change the central mode from the dashboard. Boiler details remain available in a separate widget.
-
-### For contributors
-- The Python tests install `pytest-homeassistant[bluetooth]`: the extra pins `habluetooth` to the version of Home Assistant, which a new
-  major release of `habluetooth` broke in every test. Reinstall `requirements-dev.txt`.
-
-### For plugin authors
-- `PlacementEngine.widgetLineage` and `PlacementLineage` expose resolved widget placement lineage. Grouped native widget fragments use
-  a `presentation` property; existing contribution identifiers and placement declarations remain supported.
-
-## [0.5.1-beta1]
-The first beta of the 0.5.1 line adds animated thermostat states and synchronized thermostat alert highlighting.
-
-### Changed
-- Thermostat tiles now animate their HVAC and status changes, with a subtle ambient visual effect for the current heating or cooling
-  state and smoother transitions between states.
-- Thermostat alerts are highlighted consistently across the overview widgets and the thermostat list, and selecting or inspecting
-  an alert keeps the corresponding thermostat and widget synchronized.
-
-### For plugin authors
-- Nothing changes for plugins.
-
-## [0.5.0-beta1]
-First beta of the 0.5.0 line, compatible with Versatile Thermostat 13.xx, with breaking changes due to core features being removed and
-replaced by dedicated plugins.
+## [0.5.2]
+The stable release of 0.5: compatibility with Versatile Thermostat 13.xx, with the core features that Versatile Thermostat 13 removed
+replaced by plugins, animated thermostat tiles, synchronized thermostat alerts and compact native cards. It contains everything of
+0.5.0-beta1, 0.5.1-beta1 and 0.5.2-beta1.
 
 ### Changed
 - **BREAKING**: Configuration editing now targets Versatile Thermostat `>=13.0,<14.0` (V13.xx, configuration version `2.6`) instead of
@@ -63,6 +32,12 @@ replaced by dedicated plugins.
     `jmcollin78/vtherm_auto_fan_extended` instead.
   - Remove the obsolete deprecation notice for the `"Follow underlying temp change"` switch from the **Underlyings** section of a
     climate thermostat (`core.tab.type`), replaced by `jmcollin78/vtherm_climate_replication`.
+- Thermostat tiles now animate their HVAC and status changes, with a subtle ambient visual effect for the current heating or cooling
+  state and smoother transitions between states.
+- Thermostat alerts are highlighted consistently across the overview widgets and the thermostat list, and selecting or inspecting
+  an alert keeps the corresponding thermostat and widget synchronized.
+- Group native status and thermostat mode information into compact cards, add thermostat-specific presence, and allow administrators to
+  change the central mode from the dashboard. Boiler details remain available in a separate widget.
 
 ### Fixed
 - The **Equipment** widget of a thermostat over a switch no longer shows "Expected active, off" while its switches are off during the
@@ -71,11 +46,16 @@ replaced by dedicated plugins.
 - The dashboard no longer stays on "The plugins could not be loaded: Connection lost" after the tab comes back from the background
   (issue #66). It says that it is reconnecting to Home Assistant, loads the plugins again when the connection is ready and Home
   Assistant runs, and shows a **Retry** button when the load fails.
+- The titles of the grouped native cards ("Status", "Mode and action") follow the language of the user again (issue #76). They were
+  always shown in English because they were resolved with the redraw counter of the language instead of the language of Home
+  Assistant.
 
 ### For contributors
 - The HACS action in CI runs every check, including `brands` (PR #69).
 - `external-refs.txt` targets Versatile Thermostat `13.0.0-alpha1`, and `frontend/test/diagrams.test.ts` exempts the legacy SDK
   `failure` diagram from checking `feature_heating_failure_detection_manager.py` in Versatile Thermostat 13.
+- The Python tests install `pytest-homeassistant[bluetooth]`: the extra pins `habluetooth` to the version of Home Assistant, which a new
+  major release of `habluetooth` broke in every test. Reinstall `requirements-dev.txt`.
 
 ### For plugin authors
 - The native plugin `core_auto_start_stop` and its contributions (`core_auto_start_stop.tab.main` and
@@ -85,6 +65,8 @@ replaced by dedicated plugins.
 - The native plugin `core_heating_failure` and its contributions (`core_heating_failure.tab.main`,
   `core_heating_failure.general.main`, and `core_heating_failure.widget.failure`) have been removed. Plugins placing relative to them
   should target another anchor such as `core_humidity.tab.main` or `core_lock.widget.lock`.
+- `PlacementEngine.widgetLineage` and `PlacementLineage` expose resolved widget placement lineage. Grouped native widget fragments use
+  a `presentation` property; existing contribution identifiers and placement declarations remain supported.
 
 ## [0.4.0]
 The widgets get real rows, the settings of each underlying device get their own card, and the **Algorithm** field offers the

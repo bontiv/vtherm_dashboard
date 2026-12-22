@@ -25,9 +25,12 @@ jobs:
           persist-credentials: false
       # The review API refuses a diff over 200000 characters, but the action
       # only checks its own 1 MB limit and fails with VALIDATION_ERROR.
-      # shortcut: size is measured on the GitHub PR diff, which can differ a
-      # little from the diff the action builds; drop this step once the action
-      # enforces the 200000 limit itself.
+      # shortcut: the head sha is read once, before the diff, so the diff that
+      # is measured and the commit that gets the status are the same. A push
+      # after that read is not covered: the new commit gets no status and its
+      # review is not skipped. The size is measured on the GitHub PR diff, which
+      # can differ a little from the diff the action builds. Drop this step
+      # once the action enforces the 200000 limit itself.
       - name: Check the diff size
         id: size
         env:
@@ -35,18 +38,20 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.issue.number }}
         run: |
-          # If the diff cannot be fetched, let the action run and report it.
-          if gh api -H "Accept: application/vnd.github.diff" "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.diff"; then
-            size=$(wc -c < "$RUNNER_TEMP/pr.diff")
+          # If the head sha or the diff cannot be read, let the action run.
+          chars=0
+          if sha=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha) \
+            && gh api -H "Accept: application/vnd.github.diff" "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.diff"; then
+            # Count characters, not bytes: the API limit is in characters.
+            chars=$(python3 -c 'import sys; print(len(sys.stdin.buffer.read().decode("utf-8", "replace")))' < "$RUNNER_TEMP/pr.diff")
           else
-            size=0
+            echo "::notice::Could not read the PR head or diff; the review is not skipped."
           fi
-          echo "Diff size: $size bytes"
-          if [ "$size" -gt 200000 ]; then
-            sha=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+          echo "Diff size: $chars characters"
+          if [ "$chars" -gt 200000 ]; then
             gh api "repos/$REPO/statuses/$sha" -f state=success -f context="Kiro Reviewer" \
               -f description="Skipped: diff over 200000 characters"
-            echo "::warning::Kiro Reviewer skipped: the diff is $size bytes, over the 200000 limit of the review API."
+            echo "::warning::Kiro Reviewer skipped: the diff is $chars characters, over the 200000 limit of the review API."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.size.outputs.skip != 'true'

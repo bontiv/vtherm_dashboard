@@ -63,6 +63,25 @@ function specificOf(climate: HassState | undefined): Attributes {
   return isRecord(specific) ? specific : {};
 }
 
+const hasBoilerDemand = (specific: Attributes): boolean => "is_calling_for_boiler" in specific || "devices_calling_for_boiler" in specific;
+
+/** Boiler demand is separate from observed activity when either VTherm 14 demand field is present. */
+export const boilerDemand = {
+  reported: (climate: HassState | undefined): boolean => hasBoilerDemand(specificOf(climate)),
+  calling: (climate: HassState | undefined): boolean | undefined => {
+    const specific = specificOf(climate);
+    return boolOf(specific[hasBoilerDemand(specific) ? "is_calling_for_boiler" : "is_device_active"]);
+  },
+  devices: (climate: HassState | undefined): readonly string[] | undefined => {
+    const specific = specificOf(climate);
+    if (!hasBoilerDemand(specific)) {
+      return listOf(specific["device_actives"]);
+    }
+    const devices = specific["devices_calling_for_boiler"];
+    return Array.isArray(devices) && devices.every((device) => typeof device === "string") ? devices : undefined;
+  },
+} as const;
+
 /** The state of the inhibition of the thermostat, published only once an inhibition plugin used it. */
 export interface Inhibition {
   readonly inhibited: boolean | undefined;

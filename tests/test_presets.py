@@ -5,8 +5,11 @@ from __future__ import annotations
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.vtherm_dashboard import config_flow_driver
 from custom_components.vtherm_dashboard.config_flow_driver import ConfigWriter
 from custom_components.vtherm_dashboard.presets import async_set_presets, read_presets
+from custom_components.vtherm_dashboard.version_constraints import Version
+from custom_components.vtherm_dashboard.vtherm_config import parse_vtherm_version
 
 from .conftest import requires_vtherm
 from .test_config_flow_driver import create_central, create_thermostat, writer_fixture  # noqa: F401  pylint: disable=unused-import
@@ -118,6 +121,28 @@ async def test_create_and_read_through_the_commands(hass: HomeAssistant, writer:
     )
     incomplete = (await client.receive_json())["result"]
     assert incomplete == {"ok": False, "entry_id": None, "errors": [{"tab": None, "field": "base", "code": "configuration_not_complete"}]}
+
+
+@pytest.mark.parametrize(("version", "editable"), [("13.0.2", True), ("14.0.0-beta1", True), ("15.0.0-beta1", False), (None, False)])
+async def test_save_command_enforces_the_package_version(hass: HomeAssistant, client, monkeypatch: pytest.MonkeyPatch, version: str | None, editable: bool) -> None:
+    """The WebSocket save follows the version gate and only saves supported versions."""
+    writer = config_flow_driver.FlowConfigWriter(hass)
+    await create_central(hass, writer)
+    entry = await create_thermostat(hass, writer, "thermostat_over_switch", "Salon", ["switch.heater"])
+    previous_cycle = entry.data["cycle_min"]
+
+    async def fake_version(_hass: HomeAssistant) -> Version | None:
+        return None if version is None else parse_vtherm_version(version)
+
+    monkeypatch.setattr(config_flow_driver, "async_vtherm_version", fake_version)
+    await client.send_json_auto_id({"type": "vtherm_dashboard/save_config", "entry_id": entry.entry_id, "changes": {"main": {"cycle_min": 7}}})
+    result = (await client.receive_json())["result"]
+    assert result["ok"] is editable
+    if editable:
+        assert entry.data["cycle_min"] == 7
+    else:
+        assert result["errors"] == [{"tab": None, "field": "base", "code": "config_version_unsupported"}]
+        assert entry.data["cycle_min"] == previous_cycle
 
 
 @pytest.mark.parametrize(

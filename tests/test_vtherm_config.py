@@ -107,8 +107,11 @@ def test_unknown_entry(hass: HomeAssistant) -> None:
         (2, 5, "11.0.0", True),
         (2, 5, "12.0.0", True),
         (2, 5, "12.9.9", True),
-        (2, 6, "14.0.0-beta1", True),
-        (2, 6, "14.0.0", True),
+        (2, 6, "14.0.0-beta1", False),
+        (2, 6, "14.0.0", False),
+        (2, 99, "14.9.9", False),
+        (2, 6, "15.0.0-beta1", True),
+        (2, 6, "15.0.0", True),
         (2, 6, None, True),
         (1, 9, "13.0.0", True),
         (3, 0, "13.0.0", True),
@@ -164,7 +167,7 @@ def test_views_are_json_serializable(hass: HomeAssistant) -> None:
 def test_the_supported_version_is_declared() -> None:
     """The dashboard declares the version of configuration that it supports."""
     assert SUPPORTED_CONFIG_VERSION == (2, 6)
-    assert SUPPORTED_VTHERM_VERSIONS == ">=13.0,<14.0"
+    assert SUPPORTED_VTHERM_VERSIONS == ">=13.0,<15.0"
     assert READ_ONLY_NEWER_VERSION == "config_version_newer"
 
 

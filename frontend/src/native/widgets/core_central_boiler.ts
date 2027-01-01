@@ -12,8 +12,8 @@ import { formatNumber, localeOf, withUnit } from "../../components/overview/form
 import "./history-curve.ts";
 import { GLOBAL_WIDGET_IDS } from "./ids.ts";
 import { NativeWidget, defineWidget, widgetStyles } from "./native-widget.ts";
-import { activeDevicesOf, boilerStateOf, centralEntities, nameOf, thermostatPath, thermostatsOf, thresholdNumber } from "./home.ts";
-import { detailAttributes, isUnavailable, numberOf } from "./runtime.ts";
+import { boilerStateOf, centralEntities, nameOf, thermostatPath, thermostatsOf, thresholdNumber } from "./home.ts";
+import { boilerDemand, detailAttributes, isUnavailable, numberOf } from "./runtime.ts";
 
 /** The translation keys of the entities of the central boiler (`binary_sensor.py`, `sensor.py`). */
 const BOILER_STATE = "central_boiler_state";
@@ -44,19 +44,21 @@ interface Requester {
 }
 
 /**
- * The thermostats that call the boiler. Versatile Thermostat gives the active equipment (`active_device_ids`); each thermostat gives its
- * own (`specific_states.device_actives`). An equipment that no thermostat claims is shown by its name, without a link.
+ * The thermostats that call the boiler. The central sensor identifies counted devices; thermostats identify their demand. An equipment
+ * that no thermostat claims is shown by its name, without a link.
  */
 function requestersOf(hass: Hass | undefined, deviceIds: readonly string[]): Requester[] {
   const thermostats = thermostatsOf(hass);
   const requesters: Requester[] = [];
   const seen = new Set<string>();
   for (const deviceId of deviceIds) {
-    const claiming = thermostats.filter((thermostat) => activeDevicesOf(hass?.states[thermostat.climateId]).includes(deviceId));
+    const claiming = thermostats.filter((thermostat) => boilerDemand.devices(hass?.states[thermostat.climateId])?.includes(deviceId) === true);
     // An equipment can be shared: only a thermostat used by the boiler calls it, as Versatile Thermostat counts them. When the same
     // equipment is listed twice, it is the one of two thermostats.
     const used = claiming.filter((thermostat) => detailAttributes.usedByCentralBoiler(hass?.states[thermostat.climateId]) !== false);
-    const candidates = used.length > 0 ? used : claiming;
+    const eligible = used.length > 0 ? used : claiming;
+    const reported = eligible.filter((thermostat) => boilerDemand.reported(hass?.states[thermostat.climateId]));
+    const candidates = reported.length > 0 ? reported : eligible;
     const owner = candidates.find((thermostat) => !seen.has(thermostat.entryId)) ?? candidates[0];
     const key = owner?.entryId ?? deviceId;
     if (seen.has(key)) {

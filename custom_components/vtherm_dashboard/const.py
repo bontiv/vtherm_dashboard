@@ -8,10 +8,10 @@ DOMAIN = "vtherm_dashboard"
 TITLE = "Versatile Thermostat"
 """The title of the configuration entry."""
 
-SUPPORTED_VTHERM_VERSIONS = ">=13.0,<14.0"
+SUPPORTED_VTHERM_VERSIONS = ">=13.0,<15.0"
 """The versions of the Versatile Thermostat package that the dashboard has verified, as a constraint of `version_constraints`.
 
-The verified line is the 13.x one: everything from 13.0 up to the next major is editable, and earlier or 14.x+ versions are read-only
+The verified lines are 13.x and 14.x: everything from 13.0 up to 15.0 is editable, and earlier or 15.x+ versions are read-only
 until the range is updated. Only the numeric release of the installed version is compared, so a pre-release counts as its release.
 """
 

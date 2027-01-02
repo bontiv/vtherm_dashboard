@@ -8,9 +8,25 @@ WebSocket command that lists the UI plugins) and what to change in a UI plugin t
 
 ## [Unreleased]
 
+## [0.6.0]
+This release is compatible with Versatile Thermostat 13.x and 14.x. The compatibility tests run against VTherm 13.0.2 and
+14.0.0-beta1.
+
 ### Changed
+- Thermostat configurations are editable with Versatile Thermostat `>=13.0,<15.0`, including 14.x and its pre-releases. Earlier
+  versions and 15.x or later remain read-only (#85).
+- The central boiler widgets distinguish VTherm 14's boiler demand from observed equipment activity, while retaining the VTherm 13
+  fallback. Explicitly unknown HVAC actions are shown as unknown instead of being mistaken for idle (#85).
 - The manifest of the integration declares the category `climate.thermostats_heating`, which the HACS action of CI asked for
-  (issue #81).
+  (issue #81, PR #82).
+
+### For contributors
+- CI tests the real VTherm integration against 13.0.2 and 14.0.0-beta1 (#85).
+- The `typescript-eslint` update and a `typedoc` override use a patched `minimatch` version (issue #83, PR #84).
+- Kiro Reviewer skips pull requests whose diff exceeds 200,000 characters (#79).
+
+### For plugin authors
+- Nothing changes for plugins.
 
 ## [0.5.2]
 The stable release of 0.5: compatibility with Versatile Thermostat 13.xx, with the core features that Versatile Thermostat 13 removed

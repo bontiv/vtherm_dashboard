@@ -72,17 +72,18 @@ that fails does not undo the configuration, and is reported on its field.
 ## Versions of Versatile Thermostat
 
 - An entry is editable when its configuration major version is `SUPPORTED_CONFIG_VERSION[0]` and the installed Versatile Thermostat
-  package is in `SUPPORTED_VTHERM_VERSIONS` (`const.py`, `>=13.0,<14.0`). Only its numeric release is compared: `13.0.0.beta1` counts as `13.0.0`. The minor version of the configuration does not matter. Any other
+  package is in `SUPPORTED_VTHERM_VERSIONS` (`const.py`, `>=13.0,<15.0`). Only its numeric release is compared: `14.0.0-beta1` counts as `14.0.0`. The minor version of the configuration does not matter. Any other
   entry, or a package version that is absent or unreadable, is shown read-only (`config_version_newer`), and saving it gives
   `config_version_unsupported`. The package version comes from `async_get_integration` (`async_vtherm_version` in `vtherm_config.py`), so the
   WebSocket commands that read are asynchronous and pass the version to the builders.
 - `SUPPORTED_CONFIG_VERSION` in `vtherm_config.py` is the version of configuration (`CONFIG_VERSION`, `CONFIG_MINOR_VERSION`) that the
   embedded schema describes. It is not the editing rule. It is `(2, 6)` today: configuration 2.6
-  is the one of Versatile Thermostat 13.0.0.
+  matches the verified Versatile Thermostat 13.0.2 and 14.0.0-beta1 references.
 - A test compares this version, the domain and the types with the Versatile Thermostat of the folder of `VTHERM_VERSATILE_THERMOSTAT_DIR`.
 - `custom_components/vtherm_dashboard/vtherm-config-schemas.json` describes every form of the flow (key, kind, default, limits). `tests/test_schema_drift.py`
   compares it with the forms of the Versatile Thermostat of the environment and names every field that was added, removed or changed.
 - The integration tests (`tests/test_config_flow_driver.py`, `tests/test_presets.py`) run the real flow.
+- The dashboard requires `vtherm_api>=0.13.1`; the tested VTherm 13 and 14 references require at least `0.14.1` and `0.15.0` respectively. Recheck the final VTherm 14 release before publishing.
 
 When Versatile Thermostat changes:
 

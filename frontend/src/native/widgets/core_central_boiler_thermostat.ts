@@ -1,6 +1,6 @@
 /**
  * The widget of the plugin `core_central_boiler` in the overview of a thermostat: whether this thermostat calls the central boiler, that
- * is, it is used by the boiler and its equipment is active. It draws no command.
+ * is, it is used by the boiler and has demand. It draws no command.
  */
 
 import type { AnyTranslations, Contribution } from "@vtherm/dashboard-sdk";
@@ -9,17 +9,17 @@ import type { TemplateResult } from "lit";
 
 import { DETAIL_WIDGET_IDS } from "./ids.ts";
 import { NativeWidget, defineWidget, existingThermostat, widgetStyles } from "./native-widget.ts";
-import { detailAttributes, isUnavailable, runtimeOf } from "./runtime.ts";
+import { boilerDemand, detailAttributes, isUnavailable, runtimeOf } from "./runtime.ts";
 
-/** A flame and "Calls the boiler" while the thermostat is used by the boiler and its equipment is active. */
+/** A flame and "Calls the boiler" while the thermostat is used by the boiler and calls it. */
 export class BoilerDemandWidget extends NativeWidget {
   static override styles = widgetStyles;
 
   protected override render(): TemplateResult {
     const { climate } = this.runtime;
-    const active = detailAttributes.activity(climate).active;
-    const unavailable = climate === undefined || isUnavailable(climate) || active === undefined;
-    const calls = detailAttributes.usedByCentralBoiler(climate) !== false && active === true;
+    const calling = boilerDemand.calling(climate);
+    const unavailable = climate === undefined || isUnavailable(climate) || calling === undefined;
+    const calls = detailAttributes.usedByCentralBoiler(climate) !== false && calling === true;
     const content = unavailable
       ? html`<vtherm-state-icon class="demand unavailable" .icon=${"mdi:help-circle-outline"} .label=${this.text("widget.unavailable")}></vtherm-state-icon>`
       : html`<vtherm-state-icon

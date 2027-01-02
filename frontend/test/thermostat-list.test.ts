@@ -341,6 +341,14 @@ describe("the tiles of the thermostats", () => {
     }
   });
 
+  it("keeps the thermostat tile without an active animation when its HVAC action is null", async () => {
+    const list = await mountList([salon], live({ "climate.salon": { state: "heat", attributes: { hvac_action: null } } }));
+    const card = tile(list, "Salon").querySelector("ha-card, div.tile-card") as HTMLElement;
+    expect(card.classList.contains("mode-heat")).toBe(true);
+    expect(card.classList.contains("action-heating")).toBe(false);
+    expect(card.querySelector("holm-fx-card")).toBeNull();
+  });
+
   it("can disable active HVAC animations and keeps the reduced-motion CSS guard", async () => {
     const list = await mountList([salon], live({ "climate.salon": heating }));
     list.hvacAnimations = false;

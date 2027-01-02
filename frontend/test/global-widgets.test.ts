@@ -479,6 +479,21 @@ describe("the widget Summary of the thermostats", () => {
     ]);
   });
 
+  it("counts a null HVAC action as unavailable unless the thermostat is off", async () => {
+    const hass = homeHass();
+    addThermostat(hass, "unknown_action", { attributes: { hvac_action: null } });
+    addThermostat(hass, "off", { state: "off", attributes: { hvac_action: null } });
+    addThermostat(hass, "missing");
+    hass.setState(climateOf("missing"), "heat", { friendly_name: "Missing action" });
+    addThermostat(hass, "fan", { action: "fan" });
+    expect(segmentsOf(await render(IDS.summary, hass, undefined))).toEqual([
+      ["Heating", 0],
+      ["Idle", 2],
+      ["Off", 1],
+      ["Unavailable", 1],
+    ]);
+  });
+
   it("shows the thermostats that cool only when there is one", async () => {
     const hass = home(1, 0, 0);
     addThermostat(hass, "ac", { state: "cool", action: "cooling" });
@@ -621,6 +636,46 @@ describe("the widget Central boiler", () => {
     const links = deepFindAll<HTMLAnchorElement>(await render(IDS.boiler, hass, central), ".requesters a");
     expect(links.map((link) => link.textContent)).toEqual(["Study"]);
     expect(links[0]?.getAttribute("href")).toBe(thermostatPath(entryOf("study")));
+  });
+
+  it("attributes a shared device to actual demand instead of observed or legacy activity", async () => {
+    const hass = homeHass();
+    const central = addCentral(hass, { boiler: true });
+    addThermostat(hass, "legacy", { name: "Legacy", specific: { device_actives: ["switch.shared"] } });
+    addThermostat(hass, "observed", { name: "Observed", specific: { device_actives: ["switch.shared"], is_calling_for_boiler: false, devices_calling_for_boiler: [] } });
+    addThermostat(hass, "calling", { name: "Calling", specific: { device_actives: [], is_calling_for_boiler: true, devices_calling_for_boiler: ["switch.shared"] } });
+    hass.setState(CENTRAL.devices, "1", { active_device_ids: ["switch.shared"] });
+    const element = await render(IDS.boiler, hass, central);
+    const links = deepFindAll<HTMLAnchorElement>(element, ".requesters a");
+    expect(links.map((link) => link.textContent)).toEqual(["Calling"]);
+    expect(links[0]?.getAttribute("href")).toBe(thermostatPath(entryOf("calling")));
+    expect(meterName(element)).toBe("1 on a range of 0 to 4, threshold 2");
+  });
+
+  it.each([
+    { is_calling_for_boiler: false, devices_calling_for_boiler: [] },
+    { is_calling_for_boiler: true },
+    { devices_calling_for_boiler: null },
+    { devices_calling_for_boiler: ["switch.shared", 123] },
+  ])("does not claim observed devices with missing or invalid demand: %o", async (specific) => {
+    const hass = homeHass();
+    const central = addCentral(hass, { boiler: true });
+    addThermostat(hass, "room", { name: "Room", specific: { device_actives: ["switch.shared"], ...specific } });
+    hass.setState("switch.shared", "on", { friendly_name: "Shared heater" });
+    hass.setState(CENTRAL.devices, "1", { active_device_ids: ["switch.shared"] });
+    const element = await render(IDS.boiler, hass, central);
+    expect(deepFindAll(element, ".requesters li").map((item) => item.textContent?.trim())).toEqual(["Shared heater"]);
+    expect(deepFindAll(element, ".requesters a")).toHaveLength(0);
+  });
+
+  it("deduplicates a thermostat calling through several devices", async () => {
+    const hass = homeHass();
+    const central = addCentral(hass, { boiler: true });
+    addThermostat(hass, "room", { name: "Room", specific: { devices_calling_for_boiler: ["switch.one", "switch.two"] } });
+    hass.setState(CENTRAL.devices, "2", { active_device_ids: ["switch.one", "switch.two", "switch.one"] });
+    const element = await render(IDS.boiler, hass, central);
+    expect(deepFindAll<HTMLAnchorElement>(element, ".requesters a").map((link) => link.textContent)).toEqual(["Room"]);
+    expect(meterName(element)).toBe("2 on a range of 0 to 4, threshold 2");
   });
 
   it("shows an hourglass and the delay while the activation is scheduled", async () => {

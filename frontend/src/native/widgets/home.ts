@@ -18,7 +18,6 @@ type Attributes = Readonly<Record<string, unknown>>;
 
 const isRecord = (value: unknown): value is Attributes => typeof value === "object" && value !== null && !Array.isArray(value);
 const textOf = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
-const listOf = (value: unknown): readonly string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
 
 /** A thermostat of Versatile Thermostat: its configuration entry, its `climate` entity and its energy sensor. */
 export interface HomeThermostat {
@@ -89,12 +88,6 @@ function attributesOf(state: HassState | undefined): Attributes {
   return state === undefined || isUnavailable(state) ? {} : state.attributes;
 }
 
-/** The attributes that Versatile Thermostat publishes in `specific_states`. */
-function specificOf(state: HassState | undefined): Attributes {
-  const specific = attributesOf(state)["specific_states"];
-  return isRecord(specific) ? specific : {};
-}
-
 /** What a thermostat is doing, for the summary of the thermostats. */
 export type ThermostatActivity = "heating" | "cooling" | "idle" | "off" | "unavailable";
 
@@ -107,6 +100,9 @@ export function activityOf(state: HassState | undefined): ThermostatActivity {
     return "off";
   }
   const action = state.attributes["hvac_action"];
+  if (action === null) {
+    return "unavailable";
+  }
   return action === "heating" || action === "preheating" ? "heating" : action === "cooling" ? "cooling" : "idle";
 }
 
@@ -116,11 +112,6 @@ export type ThermostatAlert = ThermostatAlertSummary;
 /** Why a thermostat is in alert, or undefined when it is not. */
 export function alertOf(state: HassState | undefined): ThermostatAlert | undefined {
   return thermostatAlertsOf(state);
-}
-
-/** The equipment of a thermostat that is active now, as Versatile Thermostat counts it for the central boiler. */
-export function activeDevicesOf(state: HassState | undefined): readonly string[] {
-  return listOf(specificOf(state)["device_actives"]);
 }
 
 /** The entities of the device of the central configuration, or none without a central configuration. */

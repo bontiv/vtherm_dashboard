@@ -187,7 +187,8 @@ Then the details, and the history last:
 - **Equipment**: each equipment of the thermostat (switches, valves, climates) with its name and its state, "unavailable" for one that
   Home Assistant cannot read, how many are active, "Expected active, off" when the thermostat asks for heat and no equipment is on,
   and whether   it is expected to be active. A thermostat over a switch never shows "Expected active, off": its switches are off during
-  the OFF part of each cycle, and Versatile Thermostat does not publish whether the ON part runs.
+  the OFF part of each cycle, and Versatile Thermostat does not publish whether the ON part runs. Activity is observed equipment
+  activity, which can differ from the thermostat's demand for the central boiler.
 - **Auto TPI learning**: for a thermostat that uses TPI with the option Auto TPI, the state of the learning (active, starting, stopped),
   the heating cycles, the cycles learned for each coefficient, the coefficients computed, the confidence of the model as a percentage
   (it reaches 100 % after 50 cycles of each coefficient), the thermal time constant, the heating capacity, the status of the last
@@ -226,11 +227,15 @@ says that there is nothing to show yet.
   that cools adds its own part), with each number written; then the thermostats in alert (safety mode, load shedding, unavailable
   equipment, heating or cooling failure, not ready, or control withdrawn by a plugin), each with the reasons and a link to its overview.
   The alert icon reflects the highest severity. With none, "No alert". An
-  unavailable thermostat is counted as unavailable, not as off.
+  unavailable thermostat is counted as unavailable, not as off. A running thermostat whose HVAC action is explicitly null is also
+  counted as unavailable; an off thermostat remains off. A missing action keeps the existing idle classification.
 - The **central boiler row** says only whether the boiler is on. A separate autonomous **Central boiler** widget shows the number of active devices on a gauge
   whose marker is the activation threshold, the thermostats that call the boiler (each with a link to its overview; a device that no
   thermostat claims is shown by its name), an hourglass with "Activation in 30 s" while activation is delayed, and "Boiler not ready"
-  when Versatile Thermostat says so. The details widget has no control.
+  when Versatile Thermostat says so. The central sensor supplies the count and counted devices. VTherm 14's demand fields identify
+  the requesting thermostats independently of observed equipment activity; VTherm 13 uses its activity fields instead. If both demand
+  fields are absent the legacy fallback is used; when either is present, a missing or invalid demand field is unknown rather than
+  falling back. The per-thermostat boiler status follows the same rule. The details widget has no control.
 - **Power asked of the boiler**: the power that the active thermostats ask of the boiler on a gauge whose marker is the power threshold,
   and its curve over the last 24 hours with the threshold, in the unit of the sensor (W or kW). The curve is drawn as steps: the power
   jumps when a thermostat starts or stops asking for heat.

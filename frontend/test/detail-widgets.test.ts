@@ -583,6 +583,24 @@ describe("the widget Demand to the boiler", () => {
     expect(stateIcon(await render(D.boiler, detailHass("over_switch", {}, { is_device_active: false }), { language: "fr" }), ".demand")).toMatchObject({ icon: "mdi:fire-off", label: "Ne demande pas la chaudière" });
   });
 
+  it.each([
+    [{ is_device_active: false, is_calling_for_boiler: true, devices_calling_for_boiler: ["switch.radiator_1"] }, "mdi:fire", "Calls the boiler"],
+    [{ is_device_active: true, is_calling_for_boiler: false, devices_calling_for_boiler: [] }, "mdi:fire-off", "Does not call the boiler"],
+    [{ is_device_active: true, devices_calling_for_boiler: [] }, "mdi:help-circle-outline", "unavailable"],
+    [{ is_device_active: true, is_calling_for_boiler: "yes" }, "mdi:help-circle-outline", "unavailable"],
+    [{ is_device_active: true, is_calling_for_boiler: null }, "mdi:help-circle-outline", "unavailable"],
+    [{ is_device_active: undefined }, "mdi:help-circle-outline", "unavailable"],
+  ])("uses independently validated demand for %o", async (specific, icon, label) => {
+    expect(stateIcon(await render(D.boiler, detailHass("over_switch", {}, specific)), ".demand")).toMatchObject({ icon, label });
+  });
+
+  it("keeps the equipment widget on observed activity when there is no boiler demand", async () => {
+    const hass = detailHass("over_switch", {}, { is_device_active: true, is_calling_for_boiler: false, devices_calling_for_boiler: [] });
+    expect(stateIcon(await render(D.boiler, hass), ".demand")?.icon).toBe("mdi:fire-off");
+    const element = await render(D.devices, hass, { language: "fr" });
+    expect(textOf(element)).toContain("actif");
+  });
+
   it("reports boiler demand as unavailable when the thermostat climate is unavailable", async () => {
     const hass = detailHass();
     hass.setState(CLIMATE, "unavailable", {});

@@ -17,7 +17,7 @@ from custom_components.vtherm_dashboard.config_flow_driver import (
     SaveResult,
 )
 from custom_components.vtherm_dashboard.version_constraints import Version, parse_version
-from custom_components.vtherm_dashboard.vtherm_config import CENTRAL_TYPE, VTHERM_DOMAIN, central_entry, entries
+from custom_components.vtherm_dashboard.vtherm_config import CENTRAL_TYPE, VTHERM_DOMAIN, central_entry, entries, parse_vtherm_version
 
 from .conftest import requires_vtherm
 
@@ -503,7 +503,7 @@ async def test_unknown_entry_and_unknown_tab(hass: HomeAssistant, writer: Config
     assert flows_in_progress(hass) == 0
 
 
-@pytest.mark.parametrize(("version", "vtherm_version"), [(3, "13.0.0"), (2, "12.9.9"), (2, "14.0.0"), (2, None)])
+@pytest.mark.parametrize(("version", "vtherm_version"), [(3, "13.0.0"), (2, "12.9.9"), (2, "15.0.0"), (2, None)])
 async def test_a_configuration_that_the_dashboard_cannot_verify_is_not_edited(
     hass: HomeAssistant, writer: ConfigWriter, monkeypatch: pytest.MonkeyPatch, version: int, vtherm_version: str | None
 ) -> None:
@@ -521,8 +521,14 @@ async def test_a_configuration_that_the_dashboard_cannot_verify_is_not_edited(
     assert flows_in_progress(hass) == 0
 
 
-async def test_a_newer_minor_version_of_the_configuration_is_edited(hass: HomeAssistant, writer: ConfigWriter) -> None:
+@pytest.mark.parametrize("vtherm_version", ["13.0.0", "14.0.0-beta1", "14.0.0"])
+async def test_a_newer_minor_version_of_the_configuration_is_edited(hass: HomeAssistant, writer: ConfigWriter, monkeypatch: pytest.MonkeyPatch, vtherm_version: str) -> None:
     """A 2.9 entry on the verified package is not refused as read-only: the flow of Versatile Thermostat is reached and judges the values."""
+
+    async def fake_version(_hass: HomeAssistant) -> Version | None:
+        return parse_vtherm_version(vtherm_version)
+
+    monkeypatch.setattr(config_flow_driver, "async_vtherm_version", fake_version)
     entry = MockConfigEntry(domain=VTHERM_DOMAIN, title="Future", data={"thermostat_type": "thermostat_over_switch", "name": "Future"}, version=2, minor_version=9)
     entry.add_to_hass(hass)
     result = await writer.async_update(entry.entry_id, {"main": {"cycle_min": 3}})

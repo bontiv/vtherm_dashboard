@@ -480,6 +480,14 @@ Le widget `core.widget.summary` SHALL montrer sur une barre segmentée le nombre
 - **WHEN** l'entité `climate` d'un thermostat est `unavailable`
 - **THEN** il est compté comme indisponible et non comme éteint
 
+#### Scenario: Action HVAC inconnue
+- **WHEN** l'entité `climate` d'un thermostat n'est pas éteinte et que `hvac_action` vaut `null`
+- **THEN** il est compté comme indisponible et non comme au repos
+
+#### Scenario: Thermostat éteint et action inconnue
+- **WHEN** l'entité `climate` d'un thermostat est éteinte et que `hvac_action` vaut `null`
+- **THEN** il est compté comme éteint
+
 #### Scenario: Trente thermostats
 - **WHEN** l'état d'une entité qui n'appartient à aucun thermostat change
 - **THEN** le widget n'est pas redessiné
@@ -505,6 +513,14 @@ La carte d'états SHALL montrer uniquement si la chaudière est allumée ou éte
 #### Scenario: Chaudière appelée
 - **WHEN** la chaudière est allumée, avec 3 demandeurs pour un seuil de 2
 - **THEN** la carte d'états affiche la ligne « Chaudière : allumée » et le widget autonome affiche la jauge à « 3 », le repère 2 et les trois noms
+
+#### Scenario: Demandeurs avec VTherm 14
+- **WHEN** le capteur de chaudière liste un équipement et que plusieurs thermostats le revendiquent comme actif, mais qu'un seul le publie dans `devices_calling_for_boiler`
+- **THEN** le widget attribue cet équipement au thermostat qui le publie comme demandeur, sans attribuer la demande à un thermostat seulement actif
+
+#### Scenario: Demandeurs avec VTherm 13
+- **WHEN** les attributs de demande de VTherm 14 sont absents d'un thermostat
+- **THEN** le widget conserve l'attribution fondée sur `device_actives` pour ce thermostat
 
 #### Scenario: Activation différée
 - **WHEN** `activation_scheduled` est vrai avec `delayed_activation_sec` à 30
@@ -839,12 +855,20 @@ Le widget `core_sync_temp.widget.sync` SHALL montrer la température envoyée à
 La ligne de demande à la chaudière SHALL montrer par une icône et un texte si ce thermostat demande la chaudière centrale. Elle SHALL être masquée quand le thermostat n'est pas rattaché à la chaudière centrale.
 
 #### Scenario: Demande active
-- **WHEN** le thermostat est rattaché à la chaudière et que son équipement est actif
+- **WHEN** le thermostat est rattaché à la chaudière et publie `is_calling_for_boiler` vrai
 - **THEN** la ligne affiche une flamme et « Demande la chaudière »
 
 #### Scenario: Pas de demande
-- **WHEN** le thermostat est rattaché à la chaudière et que son équipement est éteint
-- **THEN** la ligne affiche « Ne demande pas la chaudière »
+- **WHEN** le thermostat est rattaché à la chaudière et publie `is_calling_for_boiler` faux
+- **THEN** la ligne affiche « Ne demande pas la chaudière », même si un équipement est observé actif
+
+#### Scenario: VTherm 13 sans attribut de demande
+- **WHEN** les attributs de demande de VTherm 14 sont absents et que le thermostat est rattaché à la chaudière
+- **THEN** la ligne conserve le comportement fondé sur `is_device_active`
+
+#### Scenario: Donnée de demande invalide
+- **WHEN** les attributs de demande de VTherm 14 sont présents mais que `is_calling_for_boiler` n'est pas un booléen
+- **THEN** la demande est affichée comme indisponible, sans la déduire de l'activité observée
 
 #### Scenario: Thermostat non rattaché
 - **WHEN** le thermostat n'est pas rattaché à la chaudière centrale
